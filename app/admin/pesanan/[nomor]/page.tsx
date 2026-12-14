@@ -1,0 +1,299 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ChevronLeft } from "lucide-react";
+import { CatatTunai, StatusRevisi } from "@/components/admin/aksi-pesanan";
+import { FormHarga } from "@/components/admin/form-harga";
+import { FormSerahTerima } from "@/components/admin/form-serah-terima";
+import { FormStatus } from "@/components/admin/form-status";
+import { VerifikasiBukti } from "@/components/admin/verifikasi-bukti";
+import { DaftarItem } from "@/components/pesanan/baris-item";
+import { Pesan } from "@/components/ui/halaman";
+import { Baris, JudulKartu, Kartu } from "@/components/ui/kartu";
+import { LencanaBayar, LencanaRevisi, LencanaStatus, LencanaVerifikasi } from "@/components/ui/lencana";
+import { TombolLuar, TombolTautan } from "@/components/ui/tombol";
+import { labelJenisBayar, labelMetode, labelStatus } from "@/lib/admin-labels";
+import { formatRupiah, formatTanggal } from "@/lib/format";
+import { petaFoto } from "@/lib/foto";
+import { wajibAdmin } from "@/lib/guard";
+import { STATUS_PESANAN, bolehTransisi, butuhStok, statusTerminal } from "@/lib/order-status";
+import { ambilPesananByNomor } from "@/lib/pesanan-baca";
+import { formatNomorWa, siteUrl } from "@/lib/site";
+import { DP_PERSEN, dpTerpenuhi, pilihanBayar, sudahLunas } from "@/lib/tagihan";
+import type { DetailPesanan } from "@/lib/tipe";
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/admin/pesanan/[nomor]">): Promise<Metadata> {
+  return { title: (await params).nomor };
+}
+
+/** Pesan WhatsApp siap kirim sesuai keadaan pesanan. */
+function pesanWa(p: DetailPesanan) {
+  const tautan = `${siteUrl}/pesanan-saya/${p.nomorPesanan}`;
+  const awal = `Halo ${p.namaPemesan}, ini Koes Busana. `;
+  if (!p.invoice) return `${awal}Pesanan ${p.nomorPesanan} sudah kami terima dan sedang kami periksa.`;
+  if (!dpTerpenuhi(p.invoice.statusBayar)) {
+    return `${awal}Harga final pesanan ${p.nomorPesanan} adalah ${formatRupiah(p.invoice.totalTagihan)}. DP ${formatRupiah(p.invoice.jumlahDP)} bisa dibayar di ${tautan}`;
+  }
+  return `${awal}Status pesanan ${p.nomorPesanan}: ${labelStatus[p.status]}. Detailnya di ${tautan}`;
+}
+
+const nomorInternasional = (nomor: string) => nomor.replace(/\D/g, "").replace(/^0/, "62");
+
+export default async function DetailPesananAdmin({ params }: PageProps<"/admin/pesanan/[nomor]">) {
+  await wajibAdmin();
+  const p = await ambilPesananByNomor((await params).nomor);
+  if (!p) notFound();
+
+  const foto = await petaFoto(p.items.map((i) => i.slugSnapshot));
+  const { invoice } = p;
+  const final = statusTerminal(p.status);
+  const menunggu = p.payments.filter((b) => b.statusVerifikasi === "pending");
+  const bolehProduksi = dpTerpenuhi(p.statusPembayaran);
+  // "selesai" lewat formulir serah terima, dan produksi menunggu DP.
+  const pilihanStatus = STATUS_PESANAN.filter(
+    (s) => s !== "selesai" && bolehTransisi(p.status, s) && (bolehProduksi || !butuhStok(s))
+  );
+  const ukuran = p.items[0]?.measurements ?? [];
+
+  return (
+    <>
+      <Link
+        href="/admin/pesanan"
+        className="mb-4 -ml-1 inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-ink"
+      >
+        <ChevronLeft aria-hidden className="size-4" /> Kembali ke daftar pesanan
+      </Link>
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="judul-1">{p.nomorPesanan}</h1>
+          <p className="mt-1 text-sm text-muted">
+            Dibuat {formatTanggal(p.tanggalPesan)}
+            {p.deadline && ` · target ${formatTanggal(p.deadline)}`}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <LencanaStatus status={p.status} />
+          <LencanaBayar status={p.statusPembayaran} />
+          {!final && pilihanStatus.length > 0 && (
+            <FormStatus key={p.status} orderId={p._id} pilihan={pilihanStatus} />
+          )}
+        </div>
+      </header>
+
+      {!final && invoice && !bolehProduksi && (
+        <Pesan className="mb-5" judul="Menunggu DP">
+          Status produksi bisa dimajukan setelah DP {formatRupiah(invoice.jumlahDP)} diterima.
+        </Pesan>
+      )}
+
+      <div className="grid items-start gap-5 lg:grid-cols-[1fr_24rem]">
+        <div className="grid min-w-0 gap-5">
+          {!final && (
+            <Kartu>
+              <JudulKartu>{invoice ? "Harga dan target" : "Tetapkan harga final"}</JudulKartu>
+              {menunggu.length > 0 ? (
+                <p className="text-sm text-muted">
+                  Harga dikunci selama ada pembayaran yang menunggu.
+                </p>
+              ) : (
+                <FormHarga
+                  key={p.hargaDikonfirmasiAt ?? "baru"}
+                  orderId={p._id}
+                  dikirim={p.pengambilan === "kirim"}
+                  sudahAda={Boolean(invoice)}
+                  awal={{
+                    totalHarga: p.totalHarga,
+                    ongkir: p.ongkir,
+                    deadline: p.deadline ?? "",
+                    kesepakatan: p.kesepakatanCustom ?? "",
+                  }}
+                />
+              )}
+            </Kartu>
+          )}
+
+          <Kartu>
+            <JudulKartu>Item pesanan</JudulKartu>
+            <DaftarItem items={p.items} foto={foto} />
+            {p.kesepakatanCustom && (
+              <div className="mt-4 border-t border-line pt-4 text-sm">
+                <p className="font-semibold">Catatan dan kesepakatan</p>
+                <p className="mt-1 whitespace-pre-line text-muted">{p.kesepakatanCustom}</p>
+              </div>
+            )}
+          </Kartu>
+
+          <Kartu>
+            <JudulKartu>Ukuran badan</JudulKartu>
+            {ukuran.length > 0 ? (
+              <dl className="grid gap-x-10 sm:grid-cols-2">
+                {ukuran.map((u) => (
+                  <Baris key={u._id} label={u.namaUkuran}>
+                    {u.nilai.toLocaleString("id-ID")} {u.satuan}
+                  </Baris>
+                ))}
+              </dl>
+            ) : (
+              <p className="text-sm text-muted">Pelanggan tidak mengisi ukuran badan.</p>
+            )}
+          </Kartu>
+
+          {p.revisions.length > 0 && (
+            <Kartu>
+              <JudulKartu>Revisi</JudulKartu>
+              <ul className="divide-y divide-line">
+                {p.revisions.map((r) => (
+                  <li
+                    key={r._id}
+                    className="flex flex-wrap items-center justify-between gap-4 py-4 text-sm first:pt-0 last:pb-0"
+                  >
+                    <div className="max-w-md">
+                      <p className="font-semibold whitespace-pre-line">{r.deskripsi}</p>
+                      <p className="text-muted">Diajukan {formatTanggal(r.createdAt)}</p>
+                    </div>
+                    {final ? (
+                      <LencanaRevisi status={r.status} />
+                    ) : (
+                      <StatusRevisi key={r.status} revisionId={r._id} status={r.status} />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Kartu>
+          )}
+
+          <Kartu>
+            <JudulKartu>Serah terima</JudulKartu>
+            {p.handover ? (
+              <dl>
+                <Baris label="Cara">
+                  {p.handover.metode === "kirim" ? `Dikirim lewat ${p.handover.kurir}` : "Diambil di toko"}
+                </Baris>
+                {p.handover.nomorResi && <Baris label="Nomor resi">{p.handover.nomorResi}</Baris>}
+                <Baris label="Tanggal">{formatTanggal(p.handover.tanggalSerah)}</Baris>
+              </dl>
+            ) : p.status === "siap" && sudahLunas(p.statusPembayaran) ? (
+              <FormSerahTerima orderId={p._id} awal={p.pengambilan} />
+            ) : (
+              <p className="text-sm text-muted">
+                {final
+                  ? "Tidak ada serah terima."
+                  : "Terbuka setelah status “Siap diambil” dan tagihan lunas."}
+              </p>
+            )}
+          </Kartu>
+        </div>
+
+        <div className="grid gap-5">
+          <Kartu>
+            <JudulKartu>Pelanggan</JudulKartu>
+            <dl>
+              <Baris label="Nama">{p.namaPemesan}</Baris>
+              <Baris label="Email">{p.email ?? "-"}</Baris>
+              <Baris label="WhatsApp">{formatNomorWa(p.noWhatsapp)}</Baris>
+              <Baris label="Penerimaan">
+                {p.alamatKirim
+                  ? `${p.alamatKirim.jalan}, ${p.alamatKirim.kecamatan}, ${p.alamatKirim.kota}, ${p.alamatKirim.provinsi} ${p.alamatKirim.kodePos}`
+                  : "Ambil di toko"}
+              </Baris>
+            </dl>
+            <TombolLuar
+              href={`https://wa.me/${nomorInternasional(p.noWhatsapp)}?text=${encodeURIComponent(pesanWa(p))}`}
+              varian="garis"
+              className="mt-4 w-full"
+            >
+              Kabari lewat WhatsApp
+            </TombolLuar>
+          </Kartu>
+
+          <Kartu>
+            <JudulKartu>Pembayaran</JudulKartu>
+            {invoice ? (
+              <>
+                <dl>
+                  <Baris label="Total tagihan">{formatRupiah(invoice.totalTagihan)}</Baris>
+                  <Baris label={`DP ${DP_PERSEN}%`}>{formatRupiah(invoice.jumlahDP)}</Baris>
+                  <Baris label="Sudah dibayar">{formatRupiah(invoice.jumlahDibayar)}</Baris>
+                  <Baris label="Sisa tagihan" besar>
+                    {formatRupiah(invoice.sisaTagihan)}
+                  </Baris>
+                </dl>
+                {invoice.statusBayar === "lebih" && (
+                  <Pesan nada="galat" className="mt-3">
+                    Pelanggan membayar lebih{" "}
+                    {formatRupiah(invoice.jumlahDibayar - invoice.totalTagihan)}. Kembalikan selisihnya.
+                  </Pesan>
+                )}
+              </>
+            ) : (
+              <p className="text-sm text-muted">Tagihan dibuat setelah harga final ditetapkan.</p>
+            )}
+            {p.payments.length > 0 && (
+              <ul className="mt-4 divide-y divide-line border-t border-line">
+                {p.payments.map((b) => (
+                  <li key={b._id} className="py-4 text-sm">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-semibold">
+                          {labelJenisBayar[b.jenis]} · {formatRupiah(b.jumlah)}
+                        </p>
+                        <p className="text-muted">
+                          {labelMetode[b.metode]} · {formatTanggal(b.dibayarAt)}
+                        </p>
+                      </div>
+                      <LencanaVerifikasi status={b.statusVerifikasi} />
+                    </div>
+                    {b.catatanPelanggan && (
+                      <p className="mt-1 text-muted">Catatan: {b.catatanPelanggan}</p>
+                    )}
+                    {b.alasanTolak && <p className="mt-1 text-clay-deep">{b.alasanTolak}</p>}
+                    {b.adaBukti && (
+                      <TombolLuar
+                        href={`/api/pembayaran/${b._id}/bukti`}
+                        varian="polos"
+                        className="-ml-5"
+                      >
+                        Lihat bukti
+                      </TombolLuar>
+                    )}
+                    {b.statusVerifikasi === "pending" && b.metode === "transfer" && (
+                      <VerifikasiBukti paymentId={b._id} nomor={p.nomorPesanan} />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {invoice && !final && menunggu.length === 0 && !sudahLunas(invoice.statusBayar) && (
+              <div className="mt-2 border-t border-line pt-4">
+                <p className="mb-2 text-sm font-semibold">Catat pembayaran tunai</p>
+                <CatatTunai orderId={p._id} opsi={pilihanBayar(invoice)} />
+              </div>
+            )}
+            {invoice && (
+              <TombolTautan href={`/invoice/${p.nomorPesanan}`} varian="garis" className="mt-4 w-full">
+                Buka invoice
+              </TombolTautan>
+            )}
+          </Kartu>
+
+          <Kartu>
+            <JudulKartu>Riwayat status</JudulKartu>
+            <ol className="grid gap-3 text-sm">
+              {p.statusHistory.toReversed().map((s) => (
+                <li key={s._id}>
+                  <div className="flex items-center justify-between gap-3">
+                    <LencanaStatus status={s.status} />
+                    <span className="text-muted">{formatTanggal(s.changedAt)}</span>
+                  </div>
+                  {s.catatan && <p className="mt-1 text-muted">{s.catatan}</p>}
+                </li>
+              ))}
+            </ol>
+          </Kartu>
+        </div>
+      </div>
+    </>
+  );
+}
