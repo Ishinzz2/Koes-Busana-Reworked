@@ -1,0 +1,100 @@
+// Bentuk data pesanan yang dipakai bersama oleh server dan komponen klien.
+
+export type JenisBayar = "dp" | "pelunasan" | "penuh";
+export type MetodeBayar = "transfer" | "qris" | "gopay" | "tunai";
+export type StatusVerifikasi = "pending" | "valid" | "ditolak" | "kedaluwarsa";
+export type StatusBayar =
+  | "menunggu_harga"
+  | "belum_bayar"
+  | "kurang_dp"
+  | "dp_terbayar"
+  | "lunas"
+  | "lebih";
+
+export type Alamat = {
+  jalan: string;
+  kecamatan: string;
+  kota: string;
+  provinsi: string;
+  kodePos: string;
+};
+
+export type Ukuran = { namaUkuran: string; nilai: number; satuan: string };
+
+export type ItemPesanan = {
+  _id: string;
+  namaProdukSnapshot: string;
+  slugSnapshot?: string | null;
+  kategoriSnapshot?: string | null;
+  ukuran?: string | null;
+  jumlah: number;
+  hargaSatuan: number;
+  measurements: (Ukuran & { _id: string })[];
+};
+
+export type Pembayaran = {
+  _id: string;
+  jenis: JenisBayar;
+  metode: MetodeBayar;
+  jumlah: number;
+  statusVerifikasi: StatusVerifikasi;
+  adaBukti: boolean;
+  midtransUrl?: string | null;
+  alasanTolak?: string | null;
+  catatanPelanggan?: string | null;
+  dibayarAt: string;
+  diverifikasiAt?: string | null;
+};
+
+export type Revisi = {
+  _id: string;
+  deskripsi: string;
+  status: "diajukan" | "disetujui" | "ditolak" | "selesai";
+  diajukanOleh: string;
+  createdAt: string;
+};
+
+export type Tagihan = {
+  nomorInvoice: string;
+  totalTagihan: number;
+  jumlahDP: number;
+  jumlahDibayar: number;
+  sisaTagihan: number;
+  statusBayar: StatusBayar;
+};
+
+export type DetailPesanan = {
+  _id: string;
+  nomorPesanan: string;
+  tanggalPesan: string;
+  deadline?: string | null;
+  status: string;
+  statusPembayaran: StatusBayar;
+  namaPemesan: string;
+  noWhatsapp: string;
+  pengambilan: "ambil" | "kirim";
+  alamatKirim?: Alamat | null;
+  ongkir: number;
+  totalHarga: number;
+  hargaDikonfirmasiAt?: string | null;
+  kesepakatanCustom?: string | null;
+  stokTerpotong?: boolean | null;
+  userId: string;
+  email?: string | null;
+  items: ItemPesanan[];
+  statusHistory: {
+    _id: string;
+    status: string;
+    catatan?: string | null;
+    changedAt: string;
+  }[];
+  payments: Pembayaran[];
+  revisions: Revisi[];
+  handover?: {
+    metode: string;
+    kurir?: string | null;
+    nomorResi?: string | null;
+    tanggalSerah: string;
+  } | null;
+  invoice?: Tagihan | null;
+};

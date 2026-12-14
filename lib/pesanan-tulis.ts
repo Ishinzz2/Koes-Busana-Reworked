@@ -1,0 +1,395 @@
+import "server-only";
+import { defineQuery } from "next-sanity";
+import { sanityServerClient } from "@/sanity/lib/server";
+import { idPrivat } from "@/sanity/lib/privat";
+import { GalatApi } from "@/lib/api";
+import { idInvoice, idMutasiPesanan, idPenghitung, rujuk } from "@/lib/kunci";
+import { ambilInvoice } from "@/lib/invoice";
+import {
+  bolehTransisi,
+  butuhStok,
+  pesanTransisiTidakSah,
+  statusTerminal,
+  type StatusPesanan,
+} from "@/lib/order-status";
+import {
+  DP_PERSEN,
+  dpTerpenuhi,
+  jumlahDPDari,
+  nomorInvoiceDari,
+  statusBayarDari,
+  sudahLunas,
+} from "@/lib/tagihan";
+import { tanggalWib } from "@/lib/format";
+import type { Alamat, Ukuran } from "@/lib/tipe";
+
+export type ItemMasukan = { productId: string; ukuran: string | null; jumlah: number };
+
+export type MasukanPesanan = {
+  namaPemesan: string;
+  noWhatsapp: string;
+  pengambilan: "ambil" | "kirim";
+  alamatKirim: Alamat | null;
+  catatan: string | null;
+  ukuranBadan: Ukuran[];
+  items: ItemMasukan[];
+};
+
+const bulat2 = (n: number) => Math.round(n * 100) / 100;
+
+// ---------------------------------------------------------------------------
+// Membuat pesanan
+// ---------------------------------------------------------------------------
+
+/** Nomor KB-YYMMDD-NNNN menurut tanggal WIB. */
+async function buatNomorPesanan(): Promise<string> {
+  const tanggal = tanggalWib().slice(2).replaceAll("-", "");
+  const id = idPenghitung(tanggal);
+  await sanityServerClient.createIfNotExists({
+    _id: id,
+    _type: "orderCounter",
+    tanggal,
+    urutan: 0,
+  });
+  // inc() dievaluasi di server Sanity, jadi dua permintaan bersamaan tidak
+  // mungkin mendapat urutan yang sama.
+  const hasil = (await sanityServerClient.patch(id).inc({ urutan: 1 }).commit()) as {
+    urutan?: number;
+  };
+  if (!hasil.urutan) throw new Error("Penghitung nomor pesanan tidak terbaca");
+  return `KB-${tanggal}-${String(hasil.urutan).padStart(4, "0")}`;
+}
+
+const produkDipesanQuery = defineQuery(`
+  *[_type == "product" && _id in $ids] {
+    _id, name, price, sizes, isAvailable,
+    "slug": slug.current, "kategori": category->title
+  }
+`);
+
+type ProdukDipesan = {
+  _id: string;
+  name: string;
+  price?: number | null;
+  sizes?: string[] | null;
+  isAvailable?: boolean | null;
+  slug?: string | null;
+  kategori?: string | null;
+};
+
+export async function buatPesanan(
+  userId: string,
+  masukan: MasukanPesanan
+): Promise<{ orderId: string; nomorPesanan: string }> {
+  const ids = [...new Set(masukan.items.map((i) => i.productId))];
+  const daftar = await sanityServerClient.fetch<ProdukDipesan[]>(produkDipesanQuery, { ids });
+  const produk = new Map(daftar.map((p) => [p._id, p]));
+
+  const orderId = idPrivat("order");
+  const tx = sanityServerClient.transaction();
+  let totalPerkiraan = 0;
+
+  for (const item of masukan.items) {
+    // Harga dan ukuran selalu diambil dari katalog, bukan dari klien.
+    const p = produk.get(item.productId);
+    if (!p) throw new GalatApi(400, "Ada produk yang tidak ditemukan. Muat ulang halaman.");
+    if (p.isAvailable === false) throw new GalatApi(409, `${p.name} sedang tidak tersedia`);
+    if (p.sizes?.length && !p.sizes.includes(item.ukuran ?? "")) {
+      throw new GalatApi(400, `Pilih ukuran yang tersedia untuk ${p.name}`);
+    }
+    totalPerkiraan += (p.price ?? 0) * item.jumlah;
+
+    const itemId = idPrivat("orderItem");
+    tx.create({
+      _id: itemId,
+      _type: "orderItem",
+      order: rujuk(orderId),
+      product: rujuk(p._id),
+      namaProdukSnapshot: p.name,
+      slugSnapshot: p.slug ?? undefined,
+      kategoriSnapshot: p.kategori ?? undefined,
+      ukuran: item.ukuran ?? undefined,
+      jumlah: item.jumlah,
+      hargaSatuan: p.price ?? 0,
+    });
+    for (const u of masukan.ukuranBadan) {
+      tx.create({
+        _id: idPrivat("orderMeasurement"),
+        _type: "orderMeasurement",
+        orderItem: rujuk(itemId),
+        namaUkuran: u.namaUkuran,
+        nilaiSnapshot: u.nilai,
+        satuan: u.satuan,
+      });
+    }
+  }
+
+  const nomorPesanan = await buatNomorPesanan();
+  tx.create({
+    _id: orderId,
+    _type: "order",
+    user: rujuk(userId),
+    nomorPesanan,
+    tanggalPesan: new Date().toISOString(),
+    status: "baru",
+    statusPembayaran: "menunggu_harga",
+    namaPemesan: masukan.namaPemesan,
+    noWhatsapp: masukan.noWhatsapp,
+    pengambilan: masukan.pengambilan,
+    alamatKirim: masukan.alamatKirim ?? undefined,
+    totalHarga: totalPerkiraan,
+    ongkir: 0,
+    kesepakatanCustom: masukan.catatan ?? undefined,
+    stokTerpotong: false,
+  });
+  tx.create(riwayat(orderId, "baru", userId, "Pesanan dibuat"));
+
+  // Semua dokumen pesanan ditulis sekaligus: tidak ada pesanan tanpa item.
+  await tx.commit();
+  return { orderId, nomorPesanan };
+}
+
+function riwayat(orderId: string, status: string, oleh: string, catatan?: string | null) {
+  return {
+    _id: idPrivat("statusHistory"),
+    _type: "statusHistory",
+    order: rujuk(orderId),
+    status,
+    catatan: catatan || undefined,
+    changedBy: rujuk(oleh),
+    changedAt: new Date().toISOString(),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Menetapkan harga final (admin)
+// ---------------------------------------------------------------------------
+
+type RingkasPesanan = {
+  _id: string;
+  _rev: string;
+  nomorPesanan: string;
+  status: string;
+  statusPembayaran: string;
+  stokTerpotong?: boolean | null;
+  pengambilan: "ambil" | "kirim";
+  menungguBayar: number;
+};
+
+const ringkasPesananQuery = defineQuery(`
+  *[_type == "order" && _id == $id][0] {
+    _id, _rev, nomorPesanan, status, statusPembayaran, stokTerpotong, pengambilan,
+    "menungguBayar": count(*[_type == "payment" && order._ref == ^._id
+      && statusVerifikasi == "pending"])
+  }
+`);
+
+async function ambilRingkas(orderId: string): Promise<RingkasPesanan> {
+  const order = await sanityServerClient.fetch<RingkasPesanan | null>(ringkasPesananQuery, {
+    id: orderId,
+  });
+  if (!order) throw new GalatApi(404, "Pesanan tidak ditemukan");
+  return order;
+}
+
+const KONFLIK = "Data baru saja diubah orang lain. Muat ulang lalu coba lagi.";
+
+export async function tetapkanHarga(
+  orderId: string,
+  input: { totalHarga: number; ongkir: number; deadline: string; kesepakatan: string | null }
+) {
+  const order = await ambilRingkas(orderId);
+  if (statusTerminal(order.status)) {
+    throw new GalatApi(409, "Pesanan sudah final, harga tidak bisa diubah");
+  }
+  // Nominal yang sedang dibayar pelanggan tidak boleh berubah di tengah jalan.
+  if (order.menungguBayar > 0) {
+    throw new GalatApi(409, "Ada pembayaran yang menunggu. Selesaikan dulu sebelum mengubah harga.");
+  }
+
+  const ongkir = order.pengambilan === "kirim" ? input.ongkir : 0;
+  const totalTagihan = input.totalHarga + ongkir;
+  const jumlahDP = jumlahDPDari(totalTagihan);
+  const lama = await ambilInvoice(orderId);
+  const dibayar = lama?.jumlahDibayar ?? 0;
+  const statusBayar = statusBayarDari(totalTagihan, dibayar, jumlahDP);
+  const sekarang = new Date().toISOString();
+
+  const tagihan = {
+    totalTagihan,
+    dpPersen: DP_PERSEN,
+    jumlahDP,
+    jumlahDibayar: dibayar,
+    sisaTagihan: Math.max(0, totalTagihan - dibayar),
+    statusBayar,
+    updatedAt: sekarang,
+  };
+
+  const tx = sanityServerClient.transaction();
+  tx.patch(orderId, (p) =>
+    p.ifRevisionId(order._rev).set({
+      totalHarga: input.totalHarga,
+      ongkir,
+      dpDiminta: jumlahDP,
+      deadline: input.deadline,
+      statusPembayaran: statusBayar,
+      hargaDikonfirmasiAt: sekarang,
+      ...(input.kesepakatan === null ? {} : { kesepakatanCustom: input.kesepakatan }),
+    })
+  );
+  if (lama) {
+    tx.patch(lama._id, (p) => p.ifRevisionId(lama._rev).set(tagihan));
+  } else {
+    tx.create({
+      _id: idInvoice(orderId),
+      _type: "invoice",
+      order: rujuk(orderId),
+      nomorInvoice: nomorInvoiceDari(order.nomorPesanan),
+      createdAt: sekarang,
+      ...tagihan,
+    });
+  }
+  try {
+    await tx.commit();
+  } catch {
+    throw new GalatApi(409, KONFLIK);
+  }
+  return { nomorPesanan: order.nomorPesanan, totalTagihan, jumlahDP };
+}
+
+// ---------------------------------------------------------------------------
+// Mengubah status produksi (admin)
+// ---------------------------------------------------------------------------
+
+const kebutuhanQuery = defineQuery(`
+  *[_type == "orderItem" && order._ref == $orderId] {
+    jumlah,
+    "bahan": *[_type == "materialRequirement" && product._ref == ^.product._ref] {
+      kebutuhanPerUnit,
+      "material": material->{_id, _rev, nama, satuan, stokSaatIni}
+    }
+  }
+`);
+
+type BahanDb = {
+  _id: string;
+  _rev: string;
+  nama: string;
+  satuan: string;
+  stokSaatIni?: number | null;
+};
+type KebutuhanDb = {
+  jumlah: number;
+  bahan: { kebutuhanPerUnit: number; material: BahanDb | null }[];
+};
+
+async function hitungKebutuhan(orderId: string) {
+  const items = await sanityServerClient.fetch<KebutuhanDb[]>(kebutuhanQuery, { orderId });
+  const total = new Map<string, { bahan: BahanDb; pakai: number }>();
+  for (const item of items) {
+    for (const b of item.bahan) {
+      if (!b.material) continue;
+      const sebelumnya = total.get(b.material._id)?.pakai ?? 0;
+      total.set(b.material._id, {
+        bahan: b.material,
+        pakai: bulat2(sebelumnya + b.kebutuhanPerUnit * item.jumlah),
+      });
+    }
+  }
+  return [...total.values()];
+}
+
+export type SerahTerima = {
+  metode: "ambil" | "kirim";
+  kurir: string | null;
+  nomorResi: string | null;
+};
+
+export async function ubahStatus(
+  orderId: string,
+  input: {
+    status: StatusPesanan;
+    catatan: string | null;
+    adminId: string;
+    /** Lanjut walau catatan stok kurang, misalnya bahan belum dicatat masuk. */
+    paksaStok?: boolean;
+    serahTerima?: SerahTerima;
+  }
+) {
+  const order = await ambilRingkas(orderId);
+  const { status, serahTerima } = input;
+  if (!bolehTransisi(order.status, status)) {
+    throw new GalatApi(409, pesanTransisiTidakSah(order.status, status));
+  }
+  if (butuhStok(status) && !dpTerpenuhi(order.statusPembayaran)) {
+    throw new GalatApi(409, "Produksi belum bisa dimulai: DP belum terverifikasi");
+  }
+  if (status === "selesai" && !sudahLunas(order.statusPembayaran)) {
+    throw new GalatApi(409, "Pesanan belum lunas. Catat pelunasan sebelum serah terima.");
+  }
+  if (status === "selesai" && !serahTerima) {
+    throw new GalatApi(409, "Selesaikan pesanan lewat formulir serah terima");
+  }
+
+  const sekarang = new Date().toISOString();
+  const potongStok = butuhStok(status) && !order.stokTerpotong;
+  const tx = sanityServerClient.transaction();
+
+  if (potongStok) {
+    const kebutuhan = await hitungKebutuhan(orderId);
+    const kurang = kebutuhan.filter((k) => k.pakai > (k.bahan.stokSaatIni ?? 0));
+    if (kurang.length > 0 && !input.paksaStok) {
+      const rincian = kurang.map(
+        ({ bahan, pakai }) =>
+          `${bahan.nama} butuh ${pakai} ${bahan.satuan}, tercatat ${bahan.stokSaatIni ?? 0}`
+      );
+      throw new GalatApi(409, `Stok kurang: ${rincian.join("; ")}`, { stokKurang: true });
+    }
+    for (const { bahan, pakai } of kebutuhan) {
+      const stok = bahan.stokSaatIni ?? 0;
+      const selisih = bulat2(pakai - stok);
+      tx.create({
+        _id: idMutasiPesanan(orderId, bahan._id),
+        _type: "stockMutation",
+        material: rujuk(bahan._id),
+        order: rujuk(orderId),
+        jenis: "pemakaian",
+        jumlah: pakai,
+        catatan:
+          selisih > 0
+            ? `Pesanan ${order.nomorPesanan} (stok tercatat kurang ${selisih} ${bahan.satuan})`
+            : `Pesanan ${order.nomorPesanan}`,
+        createdAt: sekarang,
+      });
+      tx.patch(bahan._id, (p) =>
+        p.ifRevisionId(bahan._rev).set({ stokSaatIni: Math.max(0, bulat2(stok - pakai)) })
+      );
+    }
+  }
+
+  tx.patch(orderId, (p) =>
+    p.ifRevisionId(order._rev).set({
+      status,
+      ...(potongStok ? { stokTerpotong: true } : {}),
+    })
+  );
+  tx.create(riwayat(orderId, status, input.adminId, input.catatan));
+  if (serahTerima) {
+    tx.create({
+      _id: idPrivat("handover"),
+      _type: "handover",
+      order: rujuk(orderId),
+      metode: serahTerima.metode,
+      kurir: serahTerima.kurir ?? undefined,
+      nomorResi: serahTerima.nomorResi ?? undefined,
+      tanggalSerah: sekarang,
+    });
+  }
+
+  try {
+    await tx.commit();
+  } catch {
+    throw new GalatApi(409, KONFLIK);
+  }
+  return { nomorPesanan: order.nomorPesanan };
+}
