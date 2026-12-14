@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  periksa:
+    name: Lint, tipe, tes, dan build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v7
+
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Pasang dependensi
+        run: npm ci
+
+      - name: Lint, tipe, dan tes
+        run: npm run check
+
+      # Tanpa Project ID, build memakai data contoh dan tidak butuh rahasia.
+      - name: Build produksi
+        run: npm run build
