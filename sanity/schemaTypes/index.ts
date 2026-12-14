@@ -1,0 +1,34 @@
+import { categoryType } from "./category";
+import { productType } from "./product";
+import { userType } from "./user";
+import { sizeProfileType } from "./size";
+import { orderType, orderItemType, orderMeasurementType } from "./order";
+import { paymentType, statusHistoryType, revisionType } from "./payment";
+import { materialType, materialRequirementType, stockMutationType, handoverType } from "./inventory";
+import { invoiceType, paymentAllocationType, orderCounterType } from "./finance";
+import { authTokenType, notificationType } from "./auth";
+
+import { wishesType } from "./wishes";
+
+export const schemaTypes = [
+  categoryType,
+  productType,
+  userType,
+  sizeProfileType,
+  orderType,
+  orderItemType,
+  orderMeasurementType,
+  paymentType,
+  statusHistoryType,
+  revisionType,
+  materialType,
+  materialRequirementType,
+  stockMutationType,
+  handoverType,
+  invoiceType,
+  paymentAllocationType,
+  orderCounterType,
+  wishesType,
+  authTokenType,
+  notificationType,
+];
