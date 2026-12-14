@@ -1,0 +1,66 @@
+{
+  "name": "koes-busana",
+  "version": "1.0.0",
+  "description": "Katalog, pemesanan, dan pembayaran busana custom Koes Busana",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.21"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run lint && npm run typecheck && npm run test",
+    "setup": "node scripts/setup.mjs",
+    "seed": "node --env-file=.env.local scripts/seed.mjs",
+    "buat-admin": "node --env-file=.env.local scripts/buat-admin.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/fraunces": "5.3.2",
+    "@fontsource-variable/inter": "5.3.2",
+    "@sanity/client": "8.18.0",
+    "@sanity/image-url": "2.2.0",
+    "@sanity/vision": "7.0.0",
+    "@vercel/blob": "2.9.0",
+    "clsx": "2.1.1",
+    "groq-js": "2.0.4",
+    "lucide-react": "1.91.0",
+    "next": "16.5.1",
+    "next-sanity": "13.5.2",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sanity": "7.0.0",
+    "server-only": "0.0.1",
+    "styled-components": "6.7.0",
+    "tailwind-merge": "3.7.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.5",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "@vercel/frameworks": {
+      "js-yaml": "3.15.2",
+      "smol-toml": "1.9.1"
+    },
+    "@oclif/core": {
+      "minimatch": "11.0.13"
+    },
+    "zod": "4.6.7"
+  }
+}
