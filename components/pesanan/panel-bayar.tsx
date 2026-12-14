@@ -1,0 +1,227 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Pesan } from "@/components/ui/halaman";
+import { PilihanKartu } from "@/components/ui/pilihan-kartu";
+import { Tombol, TombolLuar } from "@/components/ui/tombol";
+import { labelJenisBayar, labelMetode } from "@/lib/admin-labels";
+import { formatRupiah, formatTanggal } from "@/lib/format";
+import { kirim, muatPenuh, useAksi } from "@/lib/klien";
+import { pilihanBayar } from "@/lib/tagihan";
+import type { JenisBayar, Pembayaran, Tagihan } from "@/lib/tipe";
+import { FormTransfer, type Rekening } from "./form-transfer";
+
+type Metode = "qris" | "gopay" | "transfer";
+
+const teksJenis: Record<JenisBayar, string> = {
+  dp: "Produksi dimulai setelah DP diterima",
+  penuh: "Lunas sekali bayar",
+  pelunasan: "Sisa tagihan setelah DP",
+};
+
+export function PanelBayar({
+  orderId,
+  tagihan,
+  payments,
+  rekening,
+  online,
+}: {
+  orderId: string;
+  tagihan: Tagihan;
+  payments: Pembayaran[];
+  rekening: Rekening | null;
+  online: boolean;
+}) {
+  const menunggu = payments.find((p) => p.statusVerifikasi === "pending");
+  const terakhir = payments.at(-1);
+  if (menunggu) return <PembayaranMenunggu p={menunggu} />;
+
+  return (
+    <>
+      {terakhir?.statusVerifikasi === "ditolak" && (
+        <Pesan nada="galat" judul="Pembayaran terakhir belum bisa diterima" className="mb-5">
+          {terakhir.alasanTolak ?? "Silakan kirim ulang."}
+        </Pesan>
+      )}
+      {terakhir?.statusVerifikasi === "kedaluwarsa" && (
+        <Pesan className="mb-5">
+          Pembayaran {labelMetode[terakhir.metode]} sebelumnya tidak diselesaikan. Kamu bisa mencoba lagi.
+        </Pesan>
+      )}
+      <PilihCara orderId={orderId} tagihan={tagihan} rekening={rekening} online={online} />
+    </>
+  );
+}
+
+function PilihCara({
+  orderId,
+  tagihan,
+  rekening,
+  online,
+}: {
+  orderId: string;
+  tagihan: Tagihan;
+  rekening: Rekening | null;
+  online: boolean;
+}) {
+  const { memuat, galat, jalankan } = useAksi();
+  const opsi = pilihanBayar(tagihan);
+  const [jenisPilih, setJenis] = useState<JenisBayar | null>(null);
+  const terpilih = opsi.find((o) => o.jenis === jenisPilih) ?? opsi[0];
+  const [metode, setMetode] = useState<Metode | null>(null);
+  if (!terpilih) return null;
+
+  const daftarMetode: { nilai: Metode; judul: string; teks: string }[] = [
+    ...(online
+      ? [
+          {
+            nilai: "qris" as const,
+            judul: "QRIS",
+            teks: "Pindai dengan aplikasi bank atau dompet digital apa pun. Terverifikasi otomatis.",
+          },
+          {
+            nilai: "gopay" as const,
+            judul: "GoPay",
+            teks: "Bayar dari aplikasi Gojek atau GoPay. Terverifikasi otomatis.",
+          },
+        ]
+      : []),
+    ...(rekening
+      ? [
+          {
+            nilai: "transfer" as const,
+            judul: "Transfer bank",
+            teks: "Transfer manual, lalu unggah foto bukti. Diperiksa admin pada jam layanan.",
+          },
+        ]
+      : []),
+  ];
+
+  if (daftarMetode.length === 0) {
+    return <Pesan>Pembayaran online belum aktif. Bayar tunai di toko atau hubungi kami.</Pesan>;
+  }
+
+  const bayar = () =>
+    jalankan(async () => {
+      const { url } = await kirim<{ url: string }>("/api/pembayaran/online", {
+        orderId,
+        jenis: terpilih.jenis,
+        metode,
+      });
+      await muatPenuh(url);
+    });
+
+  return (
+    <div className="grid gap-6">
+      {opsi.length > 1 && (
+        <div>
+          <p aria-hidden className="mb-2 text-sm font-semibold">Jumlah yang dibayar</p>
+          <PilihanKartu
+            label="Jumlah yang dibayar"
+            nilai={terpilih.jenis}
+            onUbah={setJenis}
+            pilihan={opsi.map((o) => ({
+              nilai: o.jenis,
+              judul: `${labelJenisBayar[o.jenis]} · ${formatRupiah(o.jumlah)}`,
+              teks: teksJenis[o.jenis],
+            }))}
+          />
+        </div>
+      )}
+      <div>
+        <p aria-hidden className="mb-2 text-sm font-semibold">Cara membayar</p>
+        <PilihanKartu label="Cara membayar" nilai={metode} onUbah={setMetode} pilihan={daftarMetode} />
+      </div>
+      {galat && <Pesan nada="galat">{galat}</Pesan>}
+      {metode === "transfer" && rekening ? (
+        <FormTransfer
+          orderId={orderId}
+          jenis={terpilih.jenis}
+          jumlah={terpilih.jumlah}
+          rekening={rekening}
+        />
+      ) : (
+        <Tombol onClick={bayar} memuat={memuat} disabled={!metode}>
+          {metode
+            ? `Bayar ${formatRupiah(terpilih.jumlah)} dengan ${labelMetode[metode]}`
+            : "Pilih cara membayar"}
+        </Tombol>
+      )}
+    </div>
+  );
+}
+
+function PembayaranMenunggu({ p }: { p: Pembayaran }) {
+  const router = useRouter();
+  const { memuat, galat, jalankan } = useAksi();
+  const [info, setInfo] = useState<string | null>(null);
+  const transfer = p.metode === "transfer";
+
+  useEffect(() => {
+    if (transfer) return;
+    // Pelanggan yang baru kembali dari Midtrans langsung melihat status terbaru
+    // tanpa menunggu webhook.
+    let batal = false;
+    kirim<{ status: string }>(`/api/pembayaran/${p._id}/periksa`)
+      .then(({ status }) => !batal && status !== "pending" && router.refresh())
+      .catch(() => {});
+    return () => {
+      batal = true;
+    };
+  }, [p._id, transfer, router]);
+
+  const periksa = () =>
+    jalankan(async () => {
+      setInfo(null);
+      const { status } = await kirim<{ status: string }>(`/api/pembayaran/${p._id}/periksa`);
+      if (status === "pending") setInfo("Pembayaran belum kami terima. Coba periksa lagi sebentar lagi.");
+      else router.refresh();
+    });
+
+  const batalkan = () =>
+    jalankan(async () => {
+      const tanya = transfer
+        ? "Batalkan bukti transfer ini? Kamu perlu mengunggah ulang setelahnya."
+        : "Batalkan pembayaran ini dan pilih cara lain? Jangan batalkan bila uang sudah terpotong.";
+      if (!window.confirm(tanya)) return;
+      await kirim(`/api/pembayaran/${p._id}/batal`);
+      router.refresh();
+    });
+
+  return (
+    <div className="grid gap-4">
+      <Pesan judul={transfer ? "Bukti transfer sedang diperiksa" : `Menunggu pembayaran ${labelMetode[p.metode]}`}>
+        {labelJenisBayar[p.jenis]} {formatRupiah(p.jumlah)}, {formatTanggal(p.dibayarAt)}.{" "}
+        {transfer
+          ? "Admin memeriksa bukti pada jam layanan. Kami kabari hasilnya lewat email."
+          : "Status berubah otomatis setelah pembayaran berhasil."}
+      </Pesan>
+      {info && <Pesan>{info}</Pesan>}
+      {galat && <Pesan nada="galat">{galat}</Pesan>}
+      <div className="flex flex-wrap gap-3">
+        {transfer ? (
+          p.adaBukti && (
+            <TombolLuar href={`/api/pembayaran/${p._id}/bukti`} varian="garis">
+              Lihat bukti
+            </TombolLuar>
+          )
+        ) : (
+          <>
+            {p.midtransUrl && (
+              <Tombol onClick={() => muatPenuh(p.midtransUrl!)} disabled={memuat}>
+                Lanjutkan pembayaran
+              </Tombol>
+            )}
+            <Tombol varian="garis" onClick={periksa} memuat={memuat}>
+              Periksa status
+            </Tombol>
+          </>
+        )}
+        <Tombol varian="polos" onClick={batalkan} disabled={memuat}>
+          {transfer ? "Batalkan" : "Ganti cara bayar"}
+        </Tombol>
+      </div>
+    </div>
+  );
+}
