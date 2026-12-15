@@ -1,0 +1,35 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js and build
+/.next/
+/out/
+/build/
+.vercel
+.turbo
+coverage/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Sanity
+.sanity/
+
+# Logs and OS
+*.log
+.DS_Store
+*.pem
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# Folder kerja alat bantu
+.opencode/
+
+# Penyimpanan mode lokal
+/.data/

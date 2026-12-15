@@ -1,0 +1,131 @@
+// Validasi payload server-side yang dipakai bersama oleh route API.
+// Semua fungsi mengembalikan hasil terdiskriminasi agar pemanggil tidak
+// pernah menerima nilai yang belum tervalidasi.
+
+export type Hasil<T> = { ok: true; data: T } | { ok: false; error: string };
+
+export function teks(
+  nilai: unknown,
+  opsi: { min?: number; maks?: number; label: string }
+): Hasil<string> {
+  if (typeof nilai !== "string") {
+    return { ok: false, error: `${opsi.label} harus berupa teks` };
+  }
+  const bersih = nilai.trim();
+  if (opsi.min !== undefined && bersih.length < opsi.min) {
+    return { ok: false, error: `${opsi.label} minimal ${opsi.min} karakter` };
+  }
+  if (opsi.maks !== undefined && bersih.length > opsi.maks) {
+    return { ok: false, error: `${opsi.label} maksimal ${opsi.maks} karakter` };
+  }
+  return { ok: true, data: bersih };
+}
+
+export function angka(
+  nilai: unknown,
+  opsi: { min?: number; maks?: number; bulat?: boolean; label: string }
+): Hasil<number> {
+  if (typeof nilai !== "number" || !Number.isFinite(nilai)) {
+    return { ok: false, error: `${opsi.label} harus berupa angka` };
+  }
+  if (opsi.bulat && !Number.isInteger(nilai)) {
+    return { ok: false, error: `${opsi.label} harus bilangan bulat` };
+  }
+  if (opsi.min !== undefined && nilai < opsi.min) {
+    return { ok: false, error: `${opsi.label} minimal ${opsi.min}` };
+  }
+  if (opsi.maks !== undefined && nilai > opsi.maks) {
+    return { ok: false, error: `${opsi.label} maksimal ${opsi.maks}` };
+  }
+  return { ok: true, data: nilai };
+}
+
+export function email(nilai: unknown): Hasil<string> {
+  const dasar = teks(nilai, { min: 3, maks: 254, label: "Email" });
+  if (!dasar.ok) return dasar;
+  const bersih = dasar.data.toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(bersih)) {
+    return { ok: false, error: "Format email tidak valid" };
+  }
+  return { ok: true, data: bersih };
+}
+
+export function nomorWa(nilai: unknown): Hasil<string> {
+  if (typeof nilai !== "string") {
+    return { ok: false, error: "Nomor WhatsApp harus berupa teks" };
+  }
+  const digit = nilai.replace(/\D/g, "");
+  if (digit.length < 9 || digit.length > 15) {
+    return { ok: false, error: "Nomor WhatsApp harus 9-15 digit" };
+  }
+  return { ok: true, data: digit };
+}
+
+export function satuDari<T extends string>(
+  nilai: unknown,
+  pilihan: readonly T[],
+  label: string
+): Hasil<T> {
+  if (typeof nilai !== "string" || !pilihan.includes(nilai as T)) {
+    return { ok: false, error: `${label} tidak valid` };
+  }
+  return { ok: true, data: nilai as T };
+}
+
+export function objek(nilai: unknown): Hasil<Record<string, unknown>> {
+  if (typeof nilai !== "object" || nilai === null || Array.isArray(nilai)) {
+    return { ok: false, error: "Data tidak valid" };
+  }
+  return { ok: true, data: nilai as Record<string, unknown> };
+}
+
+// Tanggal ISO (YYYY-MM-DD) untuk field bertipe Sanity `date`.
+export function tanggalIso(nilai: unknown, label: string): Hasil<string> {
+  const dasar = teks(nilai, { min: 10, maks: 10, label });
+  if (!dasar.ok) return dasar;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dasar.data)) {
+    return { ok: false, error: `${label} harus format YYYY-MM-DD` };
+  }
+  const d = new Date(`${dasar.data}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) {
+    return { ok: false, error: `${label} bukan tanggal yang valid` };
+  }
+  return { ok: true, data: dasar.data };
+}
+
+export function url(nilai: unknown, label: string): Hasil<string> {
+  const dasar = teks(nilai, { min: 8, maks: 2048, label });
+  if (!dasar.ok) return dasar;
+  try {
+    const u = new URL(dasar.data);
+    if (u.protocol !== "https:" && u.protocol !== "http:") {
+      return { ok: false, error: `${label} harus URL http/https` };
+    }
+    return { ok: true, data: u.toString() };
+  } catch {
+    return { ok: false, error: `${label} bukan URL yang valid` };
+  }
+}
+
+/** Daftar ukuran badan, maksimal 20 baris. Kosong diperbolehkan. */
+export function ukuranBadan(
+  nilai: unknown
+): Hasil<{ namaUkuran: string; nilai: number; satuan: "cm" | "inci" }[]> {
+  if (nilai === undefined || nilai === null) return { ok: true, data: [] };
+  if (!Array.isArray(nilai) || nilai.length > 20) {
+    return { ok: false, error: "Ukuran badan maksimal 20 baris" };
+  }
+  const data: { namaUkuran: string; nilai: number; satuan: "cm" | "inci" }[] = [];
+  for (const mentah of nilai) {
+    const o = objek(mentah);
+    if (!o.ok) return o;
+    const nama = teks(o.data.namaUkuran, { min: 2, maks: 80, label: "Nama ukuran" });
+    if (!nama.ok) return nama;
+    const n = angka(o.data.nilai, { min: 1, maks: 500, label: nama.data });
+    if (!n.ok) return n;
+    const satuan = satuDari(o.data.satuan ?? "cm", ["cm", "inci"] as const, "Satuan");
+    if (!satuan.ok) return satuan;
+    data.push({ namaUkuran: nama.data, nilai: n.data, satuan: satuan.data });
+  }
+  return { ok: true, data };
+}

@@ -1,0 +1,258 @@
+import { defineField, defineType } from "sanity";
+
+export const orderType = defineType({
+  name: "order",
+  title: "Pesanan",
+  type: "document",
+  fields: [
+    defineField({
+      name: "user",
+      title: "Pengguna",
+      type: "reference",
+      to: [{ type: "user" }],
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: "nomorPesanan",
+      title: "Nomor Pesanan",
+      type: "string",
+      validation: (rule) => rule.required().min(3).max(30),
+    }),
+    defineField({
+      name: "tanggalPesan",
+      title: "Tanggal Pesan",
+      type: "datetime",
+      initialValue: () => new Date().toISOString(),
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: "deadline",
+      title: "Deadline",
+      type: "date",
+    }),
+    defineField({
+      name: "status",
+      title: "Status",
+      type: "string",
+      options: {
+        list: [
+          { title: "Baru Masuk", value: "baru" },
+          { title: "Dipotong", value: "dipotong" },
+          { title: "Dijahit", value: "dijahit" },
+          { title: "Finishing", value: "finishing" },
+          { title: "Siap Diambil", value: "siap" },
+          { title: "Selesai", value: "selesai" },
+          { title: "Dibatalkan", value: "dibatalkan" },
+        ],
+      },
+      initialValue: "baru",
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: "namaPemesan",
+      title: "Nama Pemesan",
+      type: "string",
+      validation: (rule) => rule.required().min(2).max(80),
+    }),
+    defineField({
+      name: "noWhatsapp",
+      title: "Nomor WhatsApp",
+      type: "string",
+      validation: (rule) => rule.required().min(9).max(15),
+    }),
+    defineField({
+      name: "pengambilan",
+      title: "Pengambilan",
+      type: "string",
+      options: {
+        list: [
+          { title: "Ambil di tempat", value: "ambil" },
+          { title: "Kirim ke alamat", value: "kirim" },
+        ],
+      },
+      initialValue: "ambil",
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: "alamatKirim",
+      title: "Alamat Kirim",
+      type: "object",
+      hidden: ({ document }) => document?.pengambilan !== "kirim",
+      fields: [
+        defineField({ name: "jalan", title: "Jalan dan nomor", type: "string" }),
+        defineField({ name: "kecamatan", title: "Kecamatan", type: "string" }),
+        defineField({ name: "kota", title: "Kota/Kabupaten", type: "string" }),
+        defineField({ name: "provinsi", title: "Provinsi", type: "string" }),
+        defineField({ name: "kodePos", title: "Kode pos", type: "string" }),
+      ],
+    }),
+    defineField({
+      name: "ongkir",
+      title: "Ongkos Kirim",
+      type: "number",
+      initialValue: 0,
+      validation: (rule) => rule.min(0),
+    }),
+    // Pembayaran baru dibuka setelah admin menetapkan harga final.
+    defineField({
+      name: "hargaDikonfirmasiAt",
+      title: "Harga Final Ditetapkan Pada",
+      type: "datetime",
+      readOnly: true,
+    }),
+    defineField({
+      name: "totalHarga",
+      title: "Total Harga",
+      type: "number",
+      validation: (rule) => rule.min(0),
+    }),
+    defineField({
+      name: "dpDiminta",
+      title: "DP Diminta",
+      type: "number",
+      validation: (rule) => rule.min(0),
+    }),
+    defineField({
+      name: "kesepakatanCustom",
+      title: "Kesepakatan Custom",
+      type: "text",
+      rows: 4,
+    }),
+    // Status pembayaran mengikuti invoice (lib/invoice.ts). Disimpan di
+    // pesanan agar admin/pelanggan melihat satu kebenaran yang sama.
+    defineField({
+      name: "statusPembayaran",
+      title: "Status Pembayaran",
+      type: "string",
+      readOnly: true,
+      options: {
+        list: [
+          { title: "Menunggu harga", value: "menunggu_harga" },
+          { title: "Belum bayar", value: "belum_bayar" },
+          { title: "DP belum tertutup", value: "kurang_dp" },
+          { title: "DP terbayar", value: "dp_terbayar" },
+          { title: "Lunas", value: "lunas" },
+          { title: "Kelebihan bayar", value: "lebih" },
+        ],
+      },
+      initialValue: "menunggu_harga",
+    }),
+    // Diubah setiap kali pembayaran dibuat agar dua permintaan bersamaan bentrok
+    // di revisi dokumen. Bukan sumber data.
+    defineField({
+      name: "pembayaranTerakhir",
+      title: "Pembayaran Terakhir",
+      type: "string",
+      readOnly: true,
+      hidden: true,
+    }),
+    // Stok dipotong sekali, saat pesanan masuk tahap "Dipotong".
+    defineField({
+      name: "stokTerpotong",
+      title: "Stok Sudah Dipotong",
+      type: "boolean",
+      readOnly: true,
+      initialValue: false,
+    }),
+  ],
+  preview: {
+    select: {
+      title: "nomorPesanan",
+      subtitle: "user.name",
+    },
+  },
+});
+
+export const orderItemType = defineType({
+  name: "orderItem",
+  title: "Detail Pesanan",
+  type: "document",
+  fields: [
+    defineField({
+      name: "order",
+      title: "Pesanan",
+      type: "reference",
+      to: [{ type: "order" }],
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: "product",
+      title: "Produk",
+      type: "reference",
+      to: [{ type: "product" }],
+    }),
+    defineField({
+      name: "namaProdukSnapshot",
+      title: "Nama Produk (Snapshot)",
+      type: "string",
+      validation: (rule) => rule.required().min(2).max(160),
+    }),
+    defineField({
+      name: "jumlah",
+      title: "Jumlah",
+      type: "number",
+      validation: (rule) => rule.required().positive().integer(),
+    }),
+    defineField({
+      name: "hargaSatuan",
+      title: "Harga Satuan",
+      type: "number",
+      validation: (rule) => rule.min(0),
+    }),
+    defineField({ name: "ukuran", title: "Ukuran", type: "string" }),
+    defineField({ name: "kategoriSnapshot", title: "Kategori (Snapshot)", type: "string" }),
+    defineField({ name: "slugSnapshot", title: "Slug (Snapshot)", type: "string" }),
+  ],
+  preview: {
+    select: {
+      title: "namaProdukSnapshot",
+      subtitle: "jumlah",
+    },
+  },
+});
+
+export const orderMeasurementType = defineType({
+  name: "orderMeasurement",
+  title: "Ukuran Pesanan",
+  type: "document",
+  fields: [
+    defineField({
+      name: "orderItem",
+      title: "Item Pesanan",
+      type: "reference",
+      to: [{ type: "orderItem" }],
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: "namaUkuran",
+      title: "Nama Ukuran",
+      type: "string",
+      validation: (rule) => rule.required().min(2).max(80),
+    }),
+    defineField({
+      name: "nilaiSnapshot",
+      title: "Nilai (Snapshot)",
+      type: "number",
+      validation: (rule) => rule.required().positive(),
+    }),
+    defineField({
+      name: "satuan",
+      title: "Satuan",
+      type: "string",
+      options: {
+        list: [
+          { title: "cm", value: "cm" },
+          { title: "inci", value: "inci" },
+        ],
+      },
+      initialValue: "cm",
+      validation: (rule) => rule.required(),
+    }),
+  ],
+  preview: {
+    select: {
+      title: "namaUkuran",
+      subtitle: "nilaiSnapshot",
+    },
+  },
+});

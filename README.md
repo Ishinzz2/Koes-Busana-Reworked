@@ -1,0 +1,93 @@
+# Koes Busana
+
+Situs katalog, pemesanan, dan pembayaran untuk penjahit Koes Busana di Pasarkemis, Tangerang.
+
+- **Pelanggan**: katalog, wishlist, profil ukuran, pemesanan beberapa produk sekaligus, pembayaran QRIS, GoPay, atau transfer bank, pantauan produksi, revisi, dan invoice.
+- **Admin**: harga final dan ongkir, verifikasi bukti transfer, status produksi, serah terima, stok bahan, dan deadline.
+
+Dibangun dengan Next.js 16, React 19, TypeScript 6, Tailwind CSS 4, dan Sanity 7, untuk dijalankan di Vercel.
+
+## Menjalankan di komputer sendiri
+
+Butuh Node.js 22.21 atau lebih baru (versi yang dipakai tim tercatat di `.nvmrc`). Tidak perlu akun layanan apa pun.
+
+```bash
+npm run setup
+npm run dev
+```
+
+`npm run setup` memeriksa versi Node.js, memasang dependensi, dan membuat `.env.local`. Aman dijalankan ulang, misalnya setelah `git pull`.
+
+Buka <http://localhost:3000>. Tanpa Project ID Sanity, situs berjalan dalam **mode lokal**:
+
+- Data disimpan di folder `.data/` dan diisi dari `data/contoh.ts`. Hapus folder itu untuk mulai dari awal.
+- QRIS dan GoPay memakai halaman simulasi. Tidak ada uang yang berpindah.
+- Email tidak dikirim, isinya tampil di terminal.
+- Akun contoh untuk admin dan pelanggan ada di `AKUN_CONTOH` pada `data/contoh.ts`. Akun ini tidak pernah dikirim ke Sanity.
+
+## Perintah
+
+| Perintah | Kegunaan |
+| --- | --- |
+| `npm run dev` | Server pengembangan |
+| `npm run build` lalu `npm start` | Build dan server produksi |
+| `npm run check` | Lint, pemeriksaan tipe, dan tes |
+| `npm run setup` | Memasang dependensi dan menyiapkan `.env.local` |
+| `npm run seed` | Mengisi katalog dan bahan awal ke Sanity |
+| `npm run buat-admin` | Membuat akun admin di Sanity |
+
+## Alur pesanan
+
+1. Pelanggan memesan. Status pembayaran **Menunggu harga**.
+2. Admin menetapkan harga final, ongkir, dan target selesai. Tagihan terbit.
+3. Pelanggan membayar DP 50% atau langsung penuh.
+   - QRIS dan GoPay terverifikasi otomatis lewat Midtrans.
+   - Transfer bank: pelanggan mengunggah bukti, admin menerima atau menolak dengan alasan.
+   - Tunai dicatat admin.
+4. Produksi berjalan: dipotong, dijahit, finishing, siap diambil. Kain baru bisa dipotong setelah DP diterima, dan stok bahan berkurang otomatis.
+5. Setelah lunas, admin mencatat serah terima atau nomor resi.
+
+## Menyiapkan produksi
+
+Semua variabel dijelaskan di `.env.example`. Di Vercel, isi lewat **Settings → Environment Variables**.
+
+### 1. Sanity
+
+1. Buat project di <https://www.sanity.io/manage>, lalu salin Project ID ke `NEXT_PUBLIC_SANITY_PROJECT_ID`.
+2. Di **API → Tokens**, buat token dengan izin Editor untuk `SANITY_API_WRITE_TOKEN`.
+3. Di **API → CORS origins**, tambahkan `http://localhost:3000` dan alamat situs, dengan kredensial diizinkan.
+4. Jalankan `npm run seed`, lalu `npm run buat-admin`.
+5. Kelola katalog di `/studio`. Pesanan dan pembayaran dikelola di `/admin`.
+
+Dokumen pelanggan memakai ID berawalan `privat.`, yang tidak bisa dibaca tanpa token walaupun dataset publik.
+
+### 2. Midtrans
+
+1. Ambil Server Key **Sandbox** dan isi `MIDTRANS_SERVER_KEY`.
+2. Pastikan QRIS dan GoPay aktif di akun Midtrans.
+3. Isi Payment Notification URL dengan `https://alamat-situs/api/pembayaran/midtrans`.
+4. Uji satu pembayaran sandbox sampai selesai sebelum memakai kunci produksi dan `MIDTRANS_IS_PRODUCTION=true`.
+
+### 3. Vercel
+
+1. Impor repositori. Pilih versi Node.js di pengaturan project sesuai `engines`.
+2. Buat Blob store dengan akses **private** untuk bukti transfer.
+3. Isi `AUTH_SECRET`, `CRON_SECRET`, `NEXT_PUBLIC_SITE_URL`, data toko, rekening, dan Resend.
+4. Disarankan mengisi Upstash Redis agar pembatas percobaan masuk berlaku di semua server.
+
+Variabel `NEXT_PUBLIC_*` dibaca saat build, jadi deploy ulang setelah mengubahnya.
+
+## Struktur
+
+| Folder | Isi |
+| --- | --- |
+| `app/(situs)` | Halaman publik dan akun pelanggan |
+| `app/admin` | Panel operasional |
+| `app/api` | Route API, webhook Midtrans, dan cron |
+| `components` | Komponen: `ui` dasar, lalu `situs`, `pesanan`, `akun`, `admin` |
+| `lib` | Aturan bisnis: status, tagihan, pembayaran, sesi |
+| `sanity` | Skema, klien, dan penyimpanan mode lokal |
+| `data` | Data contoh |
+| `test` | Tes otomatis |
+
+Cara berkontribusi dan aturan commit ada di [CONTRIBUTING.md](CONTRIBUTING.md).

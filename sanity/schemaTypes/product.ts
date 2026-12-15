@@ -1,0 +1,120 @@
+import { defineField, defineType } from "sanity";
+
+export const productType = defineType({
+  name: "product",
+  title: "Produk",
+  type: "document",
+  fields: [
+    defineField({
+      name: "name",
+      title: "Nama produk",
+      type: "string",
+      validation: (rule) => rule.required().min(2).max(100),
+    }),
+    defineField({
+      name: "slug",
+      title: "Slug",
+      type: "slug",
+      options: { source: "name", maxLength: 96 },
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: "description",
+      title: "Deskripsi produk",
+      type: "text",
+      rows: 4,
+    }),
+    defineField({
+      name: "price",
+      title: "Harga (Rupiah)",
+      type: "number",
+      validation: (rule) => rule.min(0),
+    }),
+    defineField({
+      name: "category",
+      title: "Kategori",
+      type: "reference",
+      to: [{ type: "category" }],
+    }),
+    defineField({
+      name: "sizes",
+      title: "Ukuran tersedia",
+      type: "array",
+      of: [{ type: "string" }],
+      options: {
+        list: ["S", "M", "L", "XL", "XXL"].map((size) => ({
+          title: size,
+          value: size,
+        })),
+      },
+      validation: (rule) => rule.unique(),
+    }),
+    defineField({
+      name: "images",
+      title: "Foto produk",
+      type: "array",
+      of: [{ type: "image", options: { hotspot: true } }],
+    }),
+    defineField({
+      name: "jenis",
+      title: "Jenis busana",
+      type: "string",
+      description: "Contoh: Kemeja, Celana, Dress.",
+    }),
+    defineField({ name: "bahan", title: "Bahan", type: "string" }),
+    defineField({
+      name: "pengerjaan",
+      title: "Estimasi pengerjaan",
+      type: "string",
+      initialValue: "3–7 hari",
+    }),
+    defineField({
+      name: "video",
+      title: "Video produk",
+      type: "object",
+      fields: [
+        defineField({
+          name: "berkas",
+          title: "Berkas video (MP4)",
+          type: "file",
+          options: { accept: "video/mp4" },
+        }),
+        defineField({
+          name: "teks",
+          title: "Teks terjemahan (VTT)",
+          type: "file",
+          options: { accept: ".vtt" },
+        }),
+        defineField({
+          name: "durasiDetik",
+          title: "Durasi (detik)",
+          type: "number",
+          validation: (rule) => rule.positive().integer(),
+        }),
+      ],
+    }),
+    defineField({
+      name: "isAvailable",
+      title: "Produk tersedia",
+      type: "boolean",
+      initialValue: true,
+    }),
+  ],
+  preview: {
+    select: {
+      title: "name",
+      media: "images.0",
+      subtitle: "price",
+    },
+    prepare({ title, media, subtitle }) {
+      return {
+        title,
+        media,
+        subtitle:
+          typeof subtitle === "number"
+            ? `Rp ${subtitle.toLocaleString("id-ID")}`
+            : "Harga belum diatur",
+      };
+    },
+  },
+});
