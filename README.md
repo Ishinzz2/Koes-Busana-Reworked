@@ -16,7 +16,7 @@ npm run setup
 npm run dev
 ```
 
-`npm run setup` memeriksa versi Node.js, memasang dependensi, dan membuat `.env.local`. Aman dijalankan ulang, misalnya setelah `git pull`.
+`npm run setup` memeriksa versi Node.js, memasang dependensi, dan membuat `.env.local`. Aman dijalankan ulang, misalnya setelah `git pull`. Untuk memaksa pasang ulang dependensi: `npm run setup -- --pasang-ulang`.
 
 Buka <http://localhost:3000>. Tanpa Project ID Sanity, situs berjalan dalam **mode lokal**:
 

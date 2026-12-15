@@ -3,8 +3,8 @@
 // berulang kali: dependensi hanya dipasang bila belum ada atau sudah usang,
 // dan nilai yang sudah diisi di .env.local tidak pernah ditimpa.
 import { spawnSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { createHash, randomBytes } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const akar = new URL("../", import.meta.url);
 const berkas = (nama) => new URL(nama, akar);
@@ -21,17 +21,31 @@ if (utama < 22 || (utama === 22 && minor < 21)) {
 }
 
 // 2. Dependensi
-const penanda = berkas("node_modules/.package-lock.json");
-const perluPasang =
-  !existsSync(penanda) || statSync(penanda).mtimeMs < statSync(berkas("package-lock.json")).mtimeMs;
+// Dianggap lengkap hanya bila pemasangan terakhir lewat skrip ini selesai untuk
+// isi package-lock.json yang sama dan paket utama benar-benar ada. Tanggal
+// berkas tidak dipakai karena tidak bisa dipercaya (git, salin, ZIP).
+const sidikLock = createHash("sha256").update(readFileSync(berkas("package-lock.json"))).digest("hex");
+const penanda = berkas("node_modules/.koes-setup");
+const paketUtama = ["next", "react", "sanity", "typescript"].map((p) => `node_modules/${p}/package.json`);
+const paksa = process.argv.includes("--pasang-ulang");
+const alasan = paksa
+  ? "diminta lewat --pasang-ulang"
+  : !existsSync(berkas("node_modules"))
+    ? "folder node_modules belum ada"
+    : paketUtama.some((p) => !existsSync(berkas(p)))
+      ? "ada paket yang belum terpasang"
+      : !existsSync(penanda) || readFileSync(penanda, "utf8").trim() !== sidikLock
+        ? "package-lock.json berubah atau pemasangan sebelumnya tidak selesai"
+        : null;
 
-if (perluPasang) {
-  console.log("Memasang dependensi (npm ci). Pemasangan pertama bisa memakan beberapa menit...\n");
+if (alasan) {
+  console.log(`Memasang dependensi (${alasan}). Pemasangan pertama bisa memakan beberapa menit...\n`);
   // shell: true agar `npm` (npm.cmd) juga ditemukan di Windows.
   const hasil = spawnSync("npm ci --no-audit --no-fund", { stdio: "inherit", shell: true });
   if (hasil.status !== 0) gagal("Pemasangan dependensi gagal. Periksa pesan di atas lalu jalankan ulang.");
+  writeFileSync(penanda, sidikLock);
 } else {
-  console.log("Dependensi sudah terpasang dan terbaru.");
+  console.log("Dependensi sudah lengkap. Untuk memasang ulang: npm run setup -- --pasang-ulang");
 }
 
 // 3. .env.local
