@@ -12,10 +12,11 @@ Dibangun dengan Next.js 16, React 19, TypeScript 6, Tailwind CSS 4, dan Sanity 7
 Butuh Node.js 22.21 atau lebih baru (versi yang dipakai tim tercatat di `.nvmrc`). Tidak perlu akun layanan apa pun.
 
 ```bash
-npm ci
 npm run setup
 npm run dev
 ```
+
+`npm run setup` memeriksa versi Node.js, memasang dependensi, dan membuat `.env.local`. Aman dijalankan ulang, misalnya setelah `git pull`.
 
 Buka <http://localhost:3000>. Tanpa Project ID Sanity, situs berjalan dalam **mode lokal**:
 
@@ -31,7 +32,7 @@ Buka <http://localhost:3000>. Tanpa Project ID Sanity, situs berjalan dalam **mo
 | `npm run dev` | Server pengembangan |
 | `npm run build` lalu `npm start` | Build dan server produksi |
 | `npm run check` | Lint, pemeriksaan tipe, dan tes |
-| `npm run setup` | Membuat `.env.local` dengan kunci acak |
+| `npm run setup` | Memasang dependensi dan menyiapkan `.env.local` |
 | `npm run seed` | Mengisi katalog dan bahan awal ke Sanity |
 | `npm run buat-admin` | Membuat akun admin di Sanity |
 
