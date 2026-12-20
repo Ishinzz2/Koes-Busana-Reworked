@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
 import { modeLokal } from "@/sanity/lib/konfigurasi";
+import { BahasaProvider } from "./bahasa";
 import { Footer } from "./footer";
 import { Header } from "./header";
 import { SesiProvider } from "./sesi";
 
 export function Kerangka({ children }: { children: ReactNode }) {
   return (
-    <SesiProvider>
+    <BahasaProvider>
+      <SesiProvider>
       <div className="flex min-h-dvh flex-col">
         <a
           href="#isi"
@@ -26,5 +28,6 @@ export function Kerangka({ children }: { children: ReactNode }) {
         <Footer />
       </div>
     </SesiProvider>
+    </BahasaProvider>
   );
 }

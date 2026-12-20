@@ -19,6 +19,15 @@ export const toko = {
 };
 
 /**
+ * Titik workshop di Google Maps. Satu sumber untuk tautan dan peta tersemat
+ * supaya keduanya selalu menunjuk tempat yang sama.
+ */
+export const petaQuery =
+  process.env.NEXT_PUBLIC_MAPS_QUERY?.trim() || `${siteName}, ${toko.alamatLengkap}`;
+export const petaTautan = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(petaQuery)}`;
+export const petaSemat = `https://www.google.com/maps?q=${encodeURIComponent(petaQuery)}&z=16&hl=id&output=embed`;
+
+/**
  * Rekening tujuan transfer. Di luar mode lokal wajib diisi; tanpa itu metode
  * transfer disembunyikan supaya pelanggan tidak mengirim uang ke rekening contoh.
  */

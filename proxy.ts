@@ -21,7 +21,9 @@ function buildCsp(studio: boolean) {
     "img-src 'self' data: blob: https://cdn.sanity.io https://img2.sanity.io",
     `font-src 'self' data:${studio ? " https://design-system-static.sanity.io" : ""}`,
     "connect-src 'self' https://*.sanity.io https://*.apicdn.sanity.io wss:",
-    "frame-src 'self'",
+    // Peta tersemat di halaman lokasi memakai Google Maps; domain keduanya
+    // perlu diizinkan karena URL lama dialihkan ke /maps/embed.
+    "frame-src 'self' https://www.google.com https://maps.google.com",
     "frame-ancestors 'none'",
     "object-src 'none'",
     "base-uri 'self'",

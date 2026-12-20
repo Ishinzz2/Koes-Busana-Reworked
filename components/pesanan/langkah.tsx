@@ -1,37 +1,52 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-const daftar = ["Pilih kebutuhan", "Detail pesanan", "Konfirmasi"];
+const daftar = ["Data & Pengantaran", "Metode & Bayar"];
 
-export function LangkahPesanan({ aktif, selesai = false }: { aktif: 1 | 2 | 3; selesai?: boolean }) {
+export function LangkahPesanan({
+  aktif,
+  selesai = false,
+}: {
+  aktif: 1 | 2 | 3;
+  selesai?: boolean;
+}) {
   return (
-    <ol aria-label="Langkah pemesanan" className="mb-8 grid grid-cols-3 gap-2 md:gap-6">
+    <ol
+      aria-label="Langkah pemesanan"
+      className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3"
+    >
       {daftar.map((nama, i) => {
         const nomor = i + 1;
         const beres = nomor < aktif || selesai;
         const kini = nomor === aktif && !selesai;
         return (
-          <li
-            key={nama}
-            aria-current={kini ? "step" : undefined}
-            className={cn(
-              "flex flex-col gap-2 border-b-2 pb-3 text-sm md:flex-row md:items-center md:gap-3",
-              beres || kini ? "border-olive-deep" : "border-line text-muted"
-            )}
-          >
-            <span
-              aria-hidden
+          <li key={nama} aria-current={kini ? "step" : undefined} className="flex items-center gap-2 sm:gap-3">
+            {i > 0 && <span aria-hidden className="hidden h-px w-5 bg-line sm:block" />}
+            <div
               className={cn(
-                "grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold",
-                beres || kini ? "bg-olive-deep text-paper" : "border border-line-strong"
+                "flex items-center gap-2.5 rounded-kartu border px-3.5 py-2 text-xs sm:text-sm transition-colors",
+                kini
+                  ? "border-olive-deep bg-panel font-semibold text-ink shadow-xs"
+                  : beres
+                    ? "border-line bg-panel text-ink"
+                    : "border-line bg-paper text-muted"
               )}
             >
-              {beres ? <Check className="size-4" /> : `0${nomor}`}
-            </span>
-            <span className={cn((beres || kini) && "font-semibold")}>{nama}</span>
-            <span className={cn("text-muted", !(beres || kini) && "sr-only", "hidden md:inline")}>
-              {beres ? "Selesai" : kini ? "Sedang diisi" : "Belum"}
-            </span>
+              <span
+                aria-hidden
+                className={cn(
+                  "grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold",
+                  kini
+                    ? "bg-olive-deep text-paper"
+                    : beres
+                      ? "border border-olive-deep bg-sage text-olive-deep"
+                      : "border border-line-strong text-muted"
+                )}
+              >
+                {beres ? <Check className="size-3" strokeWidth={2.5} /> : nomor}
+              </span>
+              <span className="whitespace-nowrap">{nama}</span>
+            </div>
           </li>
         );
       })}

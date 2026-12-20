@@ -1,17 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
-import { Pesan } from "@/components/ui/halaman";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ProfilUkuran } from "@/lib/profil-ukuran";
 import { useAksi, kirim } from "@/lib/klien";
 import { hapusDraf, kunciBaru, useDraf, type Draf, type ItemDraf } from "./draf";
+import { FormPemesanan, galatPemesanan, type GalatPemesanan } from "./form-pemesanan";
+import { InstruksiBayar } from "./instruksi-bayar";
 import { LangkahPesanan } from "./langkah";
-import { LangkahDetail, galatDetail, type GalatDetail } from "./langkah-detail";
-import { LangkahPilih } from "./langkah-pilih";
-import { LangkahTinjau } from "./langkah-tinjau";
-import { PesananTersimpan } from "./pesanan-tersimpan";
+import { MetodeBayar } from "./metode-bayar";
+import { ONGKIR_REGULER, totalPerkiraan } from "./ringkasan";
 import { barisUkuran, keUkuran, NAMA_UKURAN } from "./ukuran-badan";
+import { jumlahDPDari } from "@/lib/tagihan";
 
 export type ProdukPesan = {
   id: string;
@@ -27,9 +28,14 @@ export type ProdukPesan = {
 export type BarisPesan = ItemDraf & { produk: ProdukPesan };
 
 const judul = {
-  1: ["Pemesanan", "Pilih model dan ukurannya. Satu pesanan bisa berisi beberapa model."],
-  2: ["Detail pesanan", "Isi data pemesan dan ukuran badan. Semua isian bisa diubah sebelum disimpan."],
-  3: ["Konfirmasi", "Periksa sekali lagi, lalu simpan pesananmu."],
+  1: [
+    "Form pemesanan",
+    "Lengkapi informasi kontak dan pengantaran Anda, atau konsultasikan ukuran custom via WhatsApp.",
+  ],
+  2: [
+    "Metode & pembayaran",
+    "Periksa kembali data pengiriman, pilih skema serta metode pembayaran, lalu selesaikan transaksi.",
+  ],
 } as const;
 
 export function Pemesanan({
@@ -43,10 +49,16 @@ export function Pemesanan({
 }) {
   const params = useSearchParams();
   const pathname = usePathname();
+  const router = useRouter();
   const atas = useRef<HTMLDivElement>(null);
-  const [nomor, setNomor] = useState<string | null>(null);
-  const [galatPilih, setGalatPilih] = useState<string | null>(null);
-  const [galatIsian, setGalatIsian] = useState<GalatDetail>({});
+  const [nomorTersimpan, setNomorTersimpan] = useState<string | null>(null);
+  const [pesananBayar, setPesananBayar] = useState<{
+    nomor: string;
+    nominal: number;
+    skema: Draf["skemaPembayaran"];
+    metode: Draf["metodePembayaran"];
+  } | null>(null);
+  const [galatIsian, setGalatIsian] = useState<GalatPemesanan>({});
   const { memuat, galat, jalankan } = useAksi();
 
   const [draf, ubah] = useDraf((d) => {
@@ -62,18 +74,41 @@ export function Pemesanan({
       // Buang parameter supaya muat ulang tidak menimpa perubahan jumlah.
       window.history.replaceState(null, "", pathname);
     }
+    const namaAwal = d.namaPemesan || pemesan?.nama || "";
+    const bagianNama = namaAwal.trim().split(/\s+/);
+    const namaDepan = d.namaDepan || bagianNama[0] || "";
+    const namaBelakang = d.namaBelakang || bagianNama.slice(1).join(" ") || "";
+    const noWa = d.noWhatsapp || pemesan?.noWhatsapp || "";
+
     return {
       ...d,
       items,
-      langkah: diminta || items.length === 0 ? 1 : d.langkah,
-      namaPemesan: d.namaPemesan || pemesan?.nama || "",
-      noWhatsapp: d.noWhatsapp || pemesan?.noWhatsapp || "",
+      namaPemesan: namaAwal,
+      namaDepan,
+      namaBelakang,
+      noWhatsapp: noWa,
+      kontak: d.kontak || noWa,
       ukuranBadan:
         d.ukuranBadan.length > 0 ? d.ukuranBadan : NAMA_UKURAN.slice(0, 4).map((n) => barisUkuran(n)),
     };
   });
 
-  if (nomor) return <PesananTersimpan nomor={nomor} />;
+  if (pesananBayar) {
+    return (
+      <div key={`bayar-${pesananBayar.nomor}`} className="animasi-masuk">
+        <InstruksiBayar
+          nomorPesanan={pesananBayar.nomor}
+          nominalBayar={pesananBayar.nominal}
+          skemaPembayaran={pesananBayar.skema}
+          metode={pesananBayar.metode}
+          onGantiMetode={() => {
+            setPesananBayar(null);
+            pindah(2);
+          }}
+        />
+      </div>
+    );
+  }
   if (!draf) {
     return (
       <p role="status" className="py-24 text-center text-muted">
@@ -96,17 +131,11 @@ export function Pemesanan({
     });
   }
 
-  function keDetail() {
-    const kosong = baris.length === 0;
-    setGalatPilih(kosong ? "Pilih minimal satu produk sebelum lanjut ke detail pesanan." : null);
-    if (!kosong) pindah(2);
-  }
-
-  function keTinjau() {
-    const salah = galatDetail(draf!);
+  function keMetode() {
+    const salah = galatPemesanan(draf!);
     setGalatIsian(salah);
     if (Object.keys(salah).length === 0) {
-      pindah(3);
+      pindah(2);
       return;
     }
     requestAnimationFrame(() =>
@@ -116,62 +145,116 @@ export function Pemesanan({
 
   const simpan = () =>
     jalankan(async () => {
-      const hasil = await kirim<{ nomorPesanan: string }>("/api/pesanan", {
-        items: draf.items.map(({ productId, ukuran, jumlah }) => ({ productId, ukuran, jumlah })),
-        namaPemesan: draf.namaPemesan,
-        noWhatsapp: draf.noWhatsapp,
-        catatan: draf.catatan.trim() || null,
-        pengambilan: draf.pengambilan,
-        alamatKirim: draf.pengambilan === "kirim" ? draf.alamatKirim : null,
-        ukuranBadan: keUkuran(draf.ukuranBadan),
+      const namaLengkap = `${draf.namaDepan} ${draf.namaBelakang}`.trim() || draf.namaPemesan.trim();
+      const catatanGabung = [
+        draf.patokan.trim() ? `Patokan: ${draf.patokan.trim()}` : null,
+        draf.catatan.trim() || null,
+      ]
+        .filter(Boolean)
+        .join("\n");
+
+      let nomor = nomorTersimpan;
+      if (!nomor) {
+        const hasil = await kirim<{ nomorPesanan: string }>("/api/pesanan", {
+          items: draf.items.map(({ productId, ukuran, jumlah }) => ({ productId, ukuran, jumlah })),
+          namaPemesan: namaLengkap,
+          noWhatsapp: draf.noWhatsapp,
+          catatan: catatanGabung || null,
+          pengambilan: draf.pengambilan,
+          alamatKirim: draf.pengambilan === "kirim" ? draf.alamatKirim : null,
+          ukuranBadan: keUkuran(draf.ukuranBadan),
+        });
+        nomor = hasil.nomorPesanan;
+        setNomorTersimpan(nomor);
+        hapusDraf();
+      }
+      const subtotal = totalPerkiraan(baris);
+      const ongkir = draf.pengambilan === "kirim" ? ONGKIR_REGULER : 0;
+      const total = subtotal > 0 ? subtotal + ongkir : 0;
+      const nominal = draf.skemaPembayaran === "dp" && total > 0 ? jumlahDPDari(total) : total;
+
+      setPesananBayar({
+        nomor,
+        nominal,
+        skema: draf.skemaPembayaran,
+        metode: draf.metodePembayaran,
       });
-      hapusDraf();
-      setNomor(hasil.nomorPesanan);
       window.scrollTo({ top: 0 });
     });
 
+  function batal() {
+    hapusDraf();
+    router.push("/katalog");
+  }
+
   return (
     <>
-      <div ref={atas} tabIndex={-1} className="mb-6 outline-none md:mb-8">
-        <h1 className="judul-1">{judul[draf.langkah][0]}</h1>
-        <p className="mt-2 text-muted">{judul[draf.langkah][1]}</p>
+      <nav aria-label="Jejak halaman" className="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+        <Link href="/" className="hover:text-ink hover:underline">
+          Beranda
+        </Link>
+        <span aria-hidden>/</span>
+        <Link href="/katalog" className="hover:text-ink hover:underline">
+          Katalog
+        </Link>
+        <span aria-hidden>/</span>
+        {draf.langkah === 1 ? (
+          <span className="font-medium text-ink">Form Pemesanan</span>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() => pindah(1)}
+              className="hover:text-ink hover:underline"
+            >
+              Form Pemesanan
+            </button>
+            <span aria-hidden>/</span>
+            <span className="font-medium text-ink">Pembayaran</span>
+          </>
+        )}
+      </nav>
+
+      <div
+        ref={atas}
+        tabIndex={-1}
+        className="mb-8 flex flex-col gap-5 border-b border-line pb-6 outline-none lg:flex-row lg:items-end lg:justify-between"
+      >
+        <div>
+          <h1 className="judul-1">{judul[draf.langkah][0]}</h1>
+          <p className="mt-2 max-w-2xl text-sm text-muted md:text-base">
+            {judul[draf.langkah][1]}
+          </p>
+        </div>
+        <LangkahPesanan aktif={draf.langkah} />
       </div>
-      <LangkahPesanan aktif={draf.langkah} />
-      {galatPilih && draf.langkah === 1 && baris.length === 0 && (
-        <Pesan nada="galat" className="mb-6">
-          {galatPilih}
-        </Pesan>
-      )}
-      {draf.langkah === 1 && (
-        <LangkahPilih
-          produk={produk}
-          baris={baris}
-          onUbah={(items) => ubah({ items })}
-          onLanjut={keDetail}
-        />
-      )}
-      {draf.langkah === 2 && (
-        <LangkahDetail
-          draf={draf}
-          ubah={ubah}
-          baris={baris}
-          profil={profil}
-          galat={galatIsian}
-          onKembali={() => pindah(1)}
-          onLanjut={keTinjau}
-        />
-      )}
-      {draf.langkah === 3 && (
-        <LangkahTinjau
-          draf={draf}
-          baris={baris}
-          masuk={pemesan !== null}
-          memuat={memuat}
-          galat={galat}
-          onUbah={pindah}
-          onSimpan={simpan}
-        />
-      )}
+
+      <div key={draf.langkah} className="animasi-masuk">
+        {draf.langkah === 1 ? (
+          <FormPemesanan
+            draf={draf}
+            ubah={ubah}
+            baris={baris}
+            produk={produk}
+            profil={profil}
+            masuk={pemesan !== null}
+            galat={galatIsian}
+            onLanjut={keMetode}
+          />
+        ) : (
+          <MetodeBayar
+            draf={draf}
+            ubah={ubah}
+            baris={baris}
+            masuk={pemesan !== null}
+            memuat={memuat}
+            galat={galat}
+            onUbah={() => pindah(1)}
+            onSimpan={simpan}
+            onBatal={batal}
+          />
+        )}
+      </div>
     </>
   );
 }
