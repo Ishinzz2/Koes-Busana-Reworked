@@ -70,7 +70,7 @@ export function MetodeBayar({
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[1fr_26rem] lg:gap-12">
-      <div className="grid gap-8">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-8">
         {/* Ringkasan data pengantaran */}
         <section
           aria-label="Ringkasan data pengiriman"
@@ -159,7 +159,7 @@ export function MetodeBayar({
           <div className="overflow-hidden rounded-panel border border-line bg-panel divide-y divide-line">
             {/* QRIS Instan */}
             <div className={cn(draf.metodePembayaran === "qris" ? "bg-linen/50" : "bg-white")}>
-              <label className="flex cursor-pointer items-center justify-between gap-3 p-4">
+              <label className="flex cursor-pointer flex-wrap items-center justify-between gap-3 p-4">
                 <span className="flex items-center gap-3">
                   <input
                     type="radio"
@@ -170,7 +170,7 @@ export function MetodeBayar({
                   />
                   <span className="text-sm font-semibold text-ink">QRIS Instan</span>
                 </span>
-                <span className="flex flex-wrap justify-end gap-1.5">
+                <span className="flex flex-wrap gap-1.5">
                   {["GoPay", "OVO", "DANA", "M-Banking"].map((b) => (
                     <Lencana key={b} nada="linen">
                       {b}
@@ -206,7 +206,7 @@ export function MetodeBayar({
 
             {/* Transfer Bank / Virtual Account */}
             <div className={cn(draf.metodePembayaran === "transfer" ? "bg-linen/50" : "bg-white")}>
-              <label className="flex cursor-pointer items-center justify-between gap-3 p-4">
+              <label className="flex cursor-pointer flex-wrap items-center justify-between gap-3 p-4">
                 <span className="flex items-center gap-3">
                   <input
                     type="radio"
@@ -219,7 +219,7 @@ export function MetodeBayar({
                     Transfer Bank / Virtual Account
                   </span>
                 </span>
-                <span className="flex flex-wrap justify-end gap-1.5">
+                <span className="flex flex-wrap gap-1.5">
                   {["BCA", "Mandiri", "BRI", "BNI"].map((b) => (
                     <Lencana key={b} nada="linen">
                       {b}
@@ -249,7 +249,7 @@ export function MetodeBayar({
 
             {/* Bayar di Butik */}
             <div className={cn(draf.metodePembayaran === "butik" ? "bg-linen/50" : "bg-white")}>
-              <label className="flex cursor-pointer items-center justify-between gap-3 p-4">
+              <label className="flex cursor-pointer flex-wrap items-center justify-between gap-3 p-4">
                 <span className="flex items-center gap-3">
                   <input
                     type="radio"

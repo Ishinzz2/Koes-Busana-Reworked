@@ -28,7 +28,7 @@ const PILIHAN: { nilai: CaraUkur; judul: string; teks: string }[] = [
   {
     nilai: "ditempat",
     judul: labelCaraUkur.ditempat,
-    teks: "Datang ke tempat jahit, penjahit yang mengukur. Gratis.",
+    teks: "Datang ke tempat jahit sesuai jadwal, penjahit yang mengukur.",
   },
 ];
 
@@ -138,7 +138,7 @@ export function BagianCaraUkur({
           <p className="text-sm">
             <span className="font-semibold">{toko.alamatLengkap}</span>
             <br />
-            <span className="text-muted">{toko.jam}. Pengukuran sekitar 15 menit per orang.</span>
+            <span className="text-muted">{toko.jam}</span>
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
             <Isian

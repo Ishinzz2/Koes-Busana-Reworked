@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Alamat } from "@/lib/tipe";
 import type { CaraUkur, JadwalUkur } from "@/lib/ukuran";
 
@@ -97,6 +97,7 @@ export function hapusDraf() {
  */
 export function useDraf(siapkan: (draf: Draf) => Draf) {
   const [draf, setDraf] = useState<Draf | null>(null);
+  const terkirim = useRef(false);
 
   useEffect(() => {
     // sessionStorage hanya ada di browser, jadi dibaca setelah hidrasi.
@@ -107,7 +108,7 @@ export function useDraf(siapkan: (draf: Draf) => Draf) {
   }, []);
 
   useEffect(() => {
-    if (!draf) return;
+    if (!draf || terkirim.current) return;
     try {
       sessionStorage.setItem(KUNCI, JSON.stringify(draf));
     } catch {
@@ -115,5 +116,19 @@ export function useDraf(siapkan: (draf: Draf) => Draf) {
     }
   }, [draf]);
 
-  return [draf, (ubahan: Partial<Draf>) => setDraf((d) => (d ? { ...d, ...ubahan } : d))] as const;
+  /**
+   * Dipanggil setelah pesanan tersimpan di server. Perubahan berikutnya (misalnya
+   * ganti cara bayar) tidak disimpan lagi, supaya muat ulang halaman tidak
+   * mengirim pesanan yang sama dua kali.
+   */
+  function tandaiTerkirim() {
+    terkirim.current = true;
+    hapusDraf();
+  }
+
+  return [
+    draf,
+    (ubahan: Partial<Draf>) => setDraf((d) => (d ? { ...d, ...ubahan } : d)),
+    tandaiTerkirim,
+  ] as const;
 }

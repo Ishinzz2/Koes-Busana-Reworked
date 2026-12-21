@@ -63,7 +63,7 @@ export function Pemesanan({
   const [galatIsian, setGalatIsian] = useState<GalatPemesanan>({});
   const { memuat, galat, jalankan } = useAksi();
 
-  const [draf, ubah] = useDraf((d) => {
+  const [draf, ubah, tandaiTerkirim] = useDraf((d) => {
     const items = d.items.filter((i) => produk.some((p) => p.id === i.productId));
     const diminta = produk.find((p) => p.slug === params.get("produk"));
     if (diminta) {
@@ -170,7 +170,7 @@ export function Pemesanan({
         });
         nomor = hasil.nomorPesanan;
         setNomorTersimpan(nomor);
-        hapusDraf();
+        tandaiTerkirim();
       }
       const subtotal = totalPerkiraan(baris);
       const ongkir = draf.pengambilan === "kirim" ? ONGKIR_REGULER : 0;
