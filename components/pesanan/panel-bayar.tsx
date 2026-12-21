@@ -12,6 +12,7 @@ import { pilihanBayar } from "@/lib/tagihan";
 import type { JenisBayar, Pembayaran, Tagihan } from "@/lib/tipe";
 import { BATAS_BAYAR_MENIT, tenggatBayar } from "@/lib/batas-bayar";
 import { FormTransfer, type Rekening } from "./form-transfer";
+import { TombolSimulasi } from "./tombol-simulasi";
 import { LencanaHitungMundur, useSisaDetik } from "./hitung-mundur";
 
 type Metode = "qris" | "gopay" | "transfer";
@@ -28,16 +29,18 @@ export function PanelBayar({
   payments,
   rekening,
   online,
+  simulasi,
 }: {
   orderId: string;
   tagihan: Tagihan;
   payments: Pembayaran[];
   rekening: Rekening | null;
   online: boolean;
+  simulasi: boolean;
 }) {
   const menunggu = payments.find((p) => p.statusVerifikasi === "pending");
   const terakhir = payments.at(-1);
-  if (menunggu) return <PembayaranMenunggu p={menunggu} />;
+  if (menunggu) return <PembayaranMenunggu p={menunggu} simulasi={simulasi} />;
 
   return (
     <>
@@ -155,7 +158,7 @@ function PilihCara({
   );
 }
 
-function PembayaranMenunggu({ p }: { p: Pembayaran }) {
+function PembayaranMenunggu({ p, simulasi }: { p: Pembayaran; simulasi: boolean }) {
   const router = useRouter();
   const { memuat, galat, jalankan } = useAksi();
   const [info, setInfo] = useState<string | null>(null);
@@ -241,6 +244,18 @@ function PembayaranMenunggu({ p }: { p: Pembayaran }) {
           {transfer ? "Batalkan" : "Ganti cara bayar"}
         </Tombol>
       </div>
+      {simulasi && !transfer && (
+        <TombolSimulasi
+          keterangan="Mengubah status pembayaran ini di data lokal. Tidak ada uang yang berpindah."
+          disabled={memuat}
+          onPilih={(hasil) =>
+            jalankan(async () => {
+              await kirim(`/api/pembayaran/${p._id}/simulasi`, { hasil });
+              router.refresh();
+            })
+          }
+        />
+      )}
     </div>
   );
 }

@@ -14,7 +14,7 @@ import { TombolTautan } from "@/components/ui/tombol";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { petaFoto } from "@/lib/foto";
 import { wajibMasuk } from "@/lib/guard";
-import { bayarOnlineAktif } from "@/lib/midtrans";
+import { bayarOnlineAktif, simulasiBayar } from "@/lib/midtrans";
 import { bolehRevisi } from "@/lib/order-status";
 import { ambilPesananSegar } from "@/lib/pesanan-baca";
 import { rekening, toko } from "@/lib/site";
@@ -106,6 +106,7 @@ export default async function HalamanDetailPesanan({ params }: PageProps<"/pesan
                         payments={p.payments}
                         rekening={rekening}
                         online={bayarOnlineAktif}
+                        simulasi={simulasiBayar}
                       />
                     </>
                   )}
