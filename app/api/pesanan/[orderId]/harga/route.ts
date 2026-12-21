@@ -15,7 +15,6 @@ export const POST = ruteAdmin<{ orderId: string }>(
 
     const hasil = await tetapkanHarga(params.orderId, {
       totalHarga: wajib(angka(o.totalHarga, { ...rupiah, min: 1000, label: "Harga busana" })),
-      ongkir: wajib(angka(o.ongkir ?? 0, { ...rupiah, min: 0, label: "Ongkos kirim" })),
       deadline,
       kesepakatan:
         o.kesepakatan === undefined

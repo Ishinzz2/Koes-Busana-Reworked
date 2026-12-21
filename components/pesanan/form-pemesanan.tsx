@@ -13,7 +13,6 @@ import { formatRupiah, tanggalWib } from "@/lib/format";
 import type { ProfilUkuran } from "@/lib/profil-ukuran";
 import { toko } from "@/lib/site";
 import { alamatLengkap, galatAlamat, type GalatAlamat } from "@/lib/alamat";
-import { ONGKIR_REGULER } from "@/lib/tagihan";
 import { galatJadwalUkur, labelCaraUkur } from "@/lib/ukuran";
 import {
   alamatKirimDari,
@@ -147,11 +146,10 @@ export function FormPemesanan({
                     Kirim ke alamat (Ekspedisi Reguler)
                   </span>
                   <span className="mt-0.5 block text-xs text-muted">
-                    Estimasi 2–3 hari kerja setelah pesanan selesai dijahit.
+                    Estimasi 2–3 hari kerja setelah pesanan selesai dijahit. Belum termasuk ongkos kirim.
                   </span>
                 </span>
               </span>
-              <span className="text-sm font-semibold whitespace-nowrap">{formatRupiah(ONGKIR_REGULER)}</span>
             </label>
 
             <label

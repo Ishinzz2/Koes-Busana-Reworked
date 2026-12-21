@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { labelCaraUkur } from "@/lib/ukuran";
 import { rekening, toko } from "@/lib/site";
-import { ONGKIR_REGULER, jumlahDPDari } from "@/lib/tagihan";
+import { jumlahDPDari } from "@/lib/tagihan";
 import { formatAlamat } from "@/lib/alamat";
 import { BATAS_BAYAR_MENIT } from "@/lib/batas-bayar";
 import { alamatKirimDari, alamatTagihanDari, namaPenerimaDari, type Draf } from "./draf";
@@ -50,9 +50,7 @@ export function MetodeBayar({
   onBatal: () => void;
 }) {
   const [konfirmasi, setKonfirmasi] = useState(false);
-  const subtotal = totalPerkiraan(baris);
-  const ongkir = draf.pengambilan === "kirim" ? ONGKIR_REGULER : 0;
-  const total = subtotal > 0 ? subtotal + ongkir : 0;
+  const total = totalPerkiraan(baris);
   const dp = total > 0 ? jumlahDPDari(total) : 0;
   const sisa = total > 0 ? total - dp : 0;
   const nominalBayar = draf.skemaPembayaran === "dp" ? dp : total;
@@ -69,7 +67,7 @@ export function MetodeBayar({
   const pengirimanRingkas =
     draf.pengambilan === "ambil"
       ? "Ambil di butik Koes Busana · Gratis"
-      : `Ekspedisi Reguler (Estimasi 2–3 hari) · ${formatRupiah(ONGKIR_REGULER)}`;
+      : "Ekspedisi Reguler (Estimasi 2–3 hari)";
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[1fr_26rem] lg:gap-12">

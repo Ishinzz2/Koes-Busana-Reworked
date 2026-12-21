@@ -14,7 +14,6 @@ import {
 } from "@/lib/order-status";
 import {
   DP_PERSEN,
-  ONGKIR_REGULER,
   adaKonsultasi,
   dpTerpenuhi,
   jumlahDPDari,
@@ -151,9 +150,8 @@ export async function buatPesanan(
   // Semua produk berharga katalog: tagihan langsung terbit dengan harga yang
   // dilihat pelanggan. Produk konsultasi menunggu harga dari admin.
   const siapBayar = !adaKonsultasi(masukan.items.map((i) => produk.get(i.productId)?.price));
-  const ongkir = masukan.pengambilan === "kirim" ? ONGKIR_REGULER : 0;
   const sekarang = new Date().toISOString();
-  const tagihan = siapBayar ? tagihanBaru(totalPerkiraan + ongkir, 0, sekarang) : null;
+  const tagihan = siapBayar ? tagihanBaru(totalPerkiraan, 0, sekarang) : null;
   if (tagihan) tx.create(dokumenInvoice(orderId, nomorPesanan, tagihan));
   tx.create({
     _id: orderId,
@@ -174,7 +172,8 @@ export async function buatPesanan(
     caraUkur: masukan.caraUkur,
     jadwalUkur: masukan.jadwalUkur ?? undefined,
     totalHarga: totalPerkiraan,
-    ongkir,
+    // Ongkos kirim diurus di luar tagihan ini.
+    ongkir: 0,
     kesepakatanCustom: masukan.catatan ?? undefined,
     stokTerpotong: false,
   });
@@ -260,7 +259,7 @@ const KONFLIK = "Data baru saja diubah orang lain. Muat ulang lalu coba lagi.";
 
 export async function tetapkanHarga(
   orderId: string,
-  input: { totalHarga: number; ongkir: number; deadline: string; kesepakatan: string | null }
+  input: { totalHarga: number; deadline: string; kesepakatan: string | null }
 ) {
   const order = await ambilRingkas(orderId);
   if (statusTerminal(order.status)) {
@@ -280,8 +279,7 @@ export async function tetapkanHarga(
     throw new GalatApi(409, "Pelanggan sudah membayar, jadi harga tidak bisa diubah lagi");
   }
 
-  const ongkir = order.pengambilan === "kirim" ? input.ongkir : 0;
-  const totalTagihan = input.totalHarga + ongkir;
+  const totalTagihan = input.totalHarga;
   const sekarang = new Date().toISOString();
   const tagihan = tagihanBaru(totalTagihan, 0, sekarang);
   const { jumlahDP } = tagihan;
@@ -290,7 +288,7 @@ export async function tetapkanHarga(
   tx.patch(orderId, (p) =>
     p.ifRevisionId(order._rev).set({
       totalHarga: input.totalHarga,
-      ongkir,
+      ongkir: 0,
       dpDiminta: jumlahDP,
       deadline: input.deadline,
       statusPembayaran: tagihan.statusBayar,

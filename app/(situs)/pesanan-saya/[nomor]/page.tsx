@@ -142,11 +142,7 @@ export default async function HalamanDetailPesanan({
               <Baris label={invoice ? "Harga busana" : "Perkiraan harga"}>
                 {formatRupiah(p.totalHarga)}
               </Baris>
-              <Baris label="Ongkos kirim">
-                {p.pengambilan === "ambil"
-                  ? "Ambil di tempat"
-                  : formatRupiah(p.ongkir)}
-              </Baris>
+              {p.ongkir > 0 && <Baris label="Ongkos kirim">{formatRupiah(p.ongkir)}</Baris>}
               {invoice && (
                 <Baris label="Total pesanan" besar>
                   {formatRupiah(invoice.totalTagihan)}

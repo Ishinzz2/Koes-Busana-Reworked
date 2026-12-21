@@ -185,8 +185,7 @@ export default async function LaporanAdmin({ searchParams }: PageProps<"/admin/l
               </Baris>
             </dl>
             <p className="mt-3 text-xs text-muted">
-              Penjualan diakui saat pesanan diserahkan. Ongkos kirim {formatRupiah(h.ongkir)} diteruskan ke
-              ekspedisi dan tidak dihitung sebagai laba. HPP memakai harga beli bahan yang tercatat saat ini.
+              Penjualan diakui saat pesanan diserahkan. Ongkos kirim tidak dihitung sebagai penjualan. HPP memakai harga beli bahan yang tercatat saat ini.
             </p>
           </Kartu>
 
@@ -255,7 +254,6 @@ export default async function LaporanAdmin({ searchParams }: PageProps<"/admin/l
               <Baris label="Pesanan dibatalkan">{h.dibatalkan}</Baris>
               <Baris label="Potong terjual">{h.potongTerjual}</Baris>
               <Baris label="Rata-rata nilai pesanan">{formatRupiah(h.rataRataPesanan)}</Baris>
-              <Baris label="Pendapatan termasuk ongkir">{formatRupiah(h.pendapatanKotor)}</Baris>
               <Baris label="Piutang pesanan aktif">{formatRupiah(h.piutang)}</Baris>
             </dl>
           </Kartu>

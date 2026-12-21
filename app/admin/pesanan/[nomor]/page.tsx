@@ -127,11 +127,9 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
                 <FormHarga
                   key={p.hargaDikonfirmasiAt ?? "baru"}
                   orderId={p._id}
-                  dikirim={p.pengambilan === "kirim"}
                   sudahAda={Boolean(invoice)}
                   awal={{
                     totalHarga: p.totalHarga,
-                    ongkir: p.ongkir,
                     deadline: p.deadline ?? "",
                     kesepakatan: p.kesepakatanCustom ?? "",
                   }}

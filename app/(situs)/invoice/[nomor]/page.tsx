@@ -168,13 +168,14 @@ export default async function HalamanInvoice({ params }: PageProps<"/invoice/[no
                 </Baris>
               )}
               <Baris label="Harga busana (final)">{formatRupiah(p.totalHarga)}</Baris>
-              <Baris label="Ongkos kirim">
-                {p.pengambilan === "ambil" ? "Gratis, ambil di butik" : formatRupiah(p.ongkir)}
-              </Baris>
+              {p.ongkir > 0 && <Baris label="Ongkos kirim">{formatRupiah(p.ongkir)}</Baris>}
               <Baris label="Total tagihan" besar>
                 {formatRupiah(invoice.totalTagihan)}
               </Baris>
             </dl>
+            {p.pengambilan === "kirim" && p.ongkir === 0 && (
+              <p className="text-xs text-muted">Belum termasuk ongkos kirim.</p>
+            )}
             {p.kesepakatanCustom && (
               <div className="mt-4 rounded-kartu bg-linen p-4 text-sm">
                 <p className="font-semibold">Catatan dan kesepakatan</p>

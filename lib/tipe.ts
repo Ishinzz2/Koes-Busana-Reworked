@@ -92,6 +92,7 @@ export type DetailPesanan = {
   /** Kosong pada pesanan lama, sebelum cara ukur dicatat. */
   caraUkur?: CaraUkur | null;
   jadwalUkur?: JadwalUkur | null;
+  /** Hanya terisi pada pesanan lama; sekarang ongkir tidak ditagih di sini. */
   ongkir: number;
   totalHarga: number;
   hargaDikonfirmasiAt?: string | null;

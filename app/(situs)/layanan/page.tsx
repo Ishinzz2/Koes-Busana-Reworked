@@ -34,7 +34,7 @@ const faq = [
   {
     tanya: "Apakah bisa dikirim ke luar kota?",
     jawab:
-      "Bisa, melalui ekspedisi. Ongkos kirim ditanggung pemesan dan sudah termasuk dalam tagihan. Nomor resi tampil di halaman pesanan setelah dikirim.",
+      "Bisa, melalui ekspedisi. Ongkos kirim ditanggung pemesan dan belum termasuk dalam total pesanan. Nomor resi tampil di halaman pesanan setelah dikirim.",
   },
 ];
 

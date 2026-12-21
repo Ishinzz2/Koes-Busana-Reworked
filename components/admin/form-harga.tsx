@@ -16,22 +16,19 @@ const ribuan = (teks: string) => (angka(teks) > 0 ? angka(teks).toLocaleString("
 export function FormHarga({
   orderId,
   awal,
-  dikirim,
   sudahAda,
 }: {
   orderId: string;
-  awal: { totalHarga: number; ongkir: number; deadline: string; kesepakatan: string };
-  dikirim: boolean;
+  awal: { totalHarga: number; deadline: string; kesepakatan: string };
   sudahAda: boolean;
 }) {
   const router = useRouter();
   const { memuat, galat, setGalat, jalankan } = useAksi();
   const [buka, setBuka] = useState(!sudahAda);
   const [harga, setHarga] = useState(ribuan(String(awal.totalHarga)));
-  const [ongkir, setOngkir] = useState(ribuan(String(awal.ongkir)));
   const [deadline, setDeadline] = useState(awal.deadline);
   const [kesepakatan, setKesepakatan] = useState(awal.kesepakatan);
-  const total = angka(harga) + (dikirim ? angka(ongkir) : 0);
+  const total = angka(harga);
 
   if (!buka) {
     return (
@@ -46,9 +43,6 @@ export function FormHarga({
       className="grid gap-5"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (dikirim && ongkir === "" && !window.confirm("Ongkos kirim kosong. Simpan tanpa ongkir?")) {
-          return;
-        }
         if (angka(harga) < 1000) {
           setGalat("Isi harga busana.");
           return;
@@ -56,7 +50,6 @@ export function FormHarga({
         const beres = await jalankan(() =>
           kirim(`/api/pesanan/${orderId}/harga`, {
             totalHarga: angka(harga),
-            ongkir: dikirim ? angka(ongkir) : 0,
             deadline,
             kesepakatan,
           })
@@ -75,14 +68,6 @@ export function FormHarga({
           value={harga}
           onChange={(e) => setHarga(ribuan(e.target.value))}
         />
-        {dikirim && (
-          <Isian
-            label="Ongkos kirim (Rp)"
-            inputMode="numeric"
-            value={ongkir}
-            onChange={(e) => setOngkir(ribuan(e.target.value))}
-          />
-        )}
         <Isian
           label="Target selesai"
           type="date"

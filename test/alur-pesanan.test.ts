@@ -60,7 +60,7 @@ async function pesan(jumlah = 1, lain: Partial<Parameters<typeof buatPesanan>[1]
   });
 }
 
-const harga = { totalHarga: 350_000, ongkir: 20_000, deadline: "2099-01-01", kesepakatan: null };
+const harga = { totalHarga: 370_000, deadline: "2099-01-01", kesepakatan: null };
 const ubah = (status: Parameters<typeof ubahStatus>[1]["status"], lain = {}) => ({
   status,
   catatan: null,
@@ -126,7 +126,7 @@ describe("model berharga konsultasi", () => {
     await aturTarget(orderId, { deadline: "2099-02-02", kesepakatan: "Kancing kayu" });
     expect(await ambilPesananByNomor(nomorPesanan)).toMatchObject({
       deadline: "2099-02-02",
-      invoice: { totalTagihan: 400_000, jumlahDibayar: 200_000 },
+      invoice: { totalTagihan: 380_000, jumlahDibayar: 190_000 },
     });
   });
 });
@@ -140,8 +140,8 @@ describe("alur pesanan", () => {
     const baru = await ambilPesananByNomor(nomorPesanan);
     expect(baru).toMatchObject({
       statusPembayaran: "belum_bayar",
-      ongkir: 15_000,
-      invoice: { totalTagihan: 365_000, jumlahDP: 182_500 },
+      ongkir: 0,
+      invoice: { totalTagihan: 350_000, jumlahDP: 175_000 },
     });
     await expect(tetapkanHarga(orderId, harga)).rejects.toThrow("harga katalog");
     await expect(ubahStatus(orderId, ubah("dipotong"))).rejects.toThrow("DP");
@@ -178,7 +178,7 @@ describe("alur pesanan", () => {
       status: "selesai",
       statusPembayaran: "lunas",
       userId: budi._id,
-      invoice: { jumlahDibayar: 365_000, sisaTagihan: 0 },
+      invoice: { jumlahDibayar: 350_000, sisaTagihan: 0 },
       handover: { metode: "ambil" },
     });
     expect(akhir?.items).toHaveLength(2);
@@ -201,7 +201,7 @@ describe("alur pesanan", () => {
     await putuskanPembayaran((await ambilPembayaran(id))!, { status: "valid" });
     await putuskanPembayaran((await ambilPembayaran(id))!, { status: "valid" });
     expect(await ambilInvoice(orderId)).toMatchObject({
-      jumlahDibayar: 182_500,
+      jumlahDibayar: 175_000,
       statusBayar: "dp_terbayar",
     });
   });

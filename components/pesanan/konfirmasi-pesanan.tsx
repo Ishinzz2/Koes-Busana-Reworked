@@ -104,6 +104,7 @@ function Isi({
           <Baris label="Pembayaran">Setelah harga ditetapkan admin</Baris>
         )}
       </dl>
+      {alamat && <p className="text-muted">Belum termasuk ongkos kirim.</p>}
       {draf.caraUkur === "badan" && kosong.length > 0 && (
         <Pesan judul="Ada ukuran utama yang belum diisi">
           {kosong.join(", ")}. Boleh dilanjutkan bila memang tidak diperlukan; penjahit akan menanyakannya lewat

@@ -40,7 +40,7 @@ Buka <http://localhost:3000>. Tanpa Project ID Sanity, situs berjalan dalam **mo
 
 ## Alur pesanan
 
-1. Pelanggan memesan. Tagihan langsung terbit sesuai harga katalog dan ongkir, lalu harga terkunci.
+1. Pelanggan memesan. Tagihan langsung terbit sesuai harga katalog (belum termasuk ongkos kirim), lalu harga terkunci.
 2. Admin mengatur target selesai. Khusus model berharga konsultasi, admin menetapkan harga dulu sebelum pelanggan membayar.
 3. Pelanggan membayar DP 50% atau langsung penuh.
    - QRIS dan GoPay terverifikasi otomatis lewat Midtrans.
