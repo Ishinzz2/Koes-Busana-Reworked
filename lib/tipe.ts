@@ -13,8 +13,14 @@ export type StatusBayar =
   | "lunas"
   | "lebih";
 
+export type RencanaBayar = {
+  metode: "qris" | "transfer" | "butik";
+  skema: "dp" | "penuh";
+};
+
 export type Alamat = {
   jalan: string;
+  patokan?: string | null;
   kecamatan: string;
   kota: string;
   provinsi: string;
@@ -80,6 +86,9 @@ export type DetailPesanan = {
   noWhatsapp: string;
   pengambilan: "ambil" | "kirim";
   alamatKirim?: Alamat | null;
+  alamatPenagihan?: Alamat | null;
+  /** Pilihan pelanggan saat memesan; bisa diganti saat benar-benar membayar. */
+  rencanaBayar?: RencanaBayar | null;
   /** Kosong pada pesanan lama, sebelum cara ukur dicatat. */
   caraUkur?: CaraUkur | null;
   jadwalUkur?: JadwalUkur | null;

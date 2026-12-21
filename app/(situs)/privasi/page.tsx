@@ -18,7 +18,7 @@ export default function HalamanPrivasi() {
             <>
               <p>Akun: nama, email, nomor WhatsApp, dan kata sandi dalam bentuk teracak.</p>
               <p>
-                Pesanan: produk, ukuran badan, catatan, alamat kirim bila dipilih, dan bukti transfer yang
+                Pesanan: produk, ukuran badan, catatan, alamat kirim dan penagihan bila diisi, dan bukti transfer yang
                 kamu unggah.
               </p>
             </>
