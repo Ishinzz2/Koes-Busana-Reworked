@@ -138,7 +138,124 @@ export function FormPemesanan({
       }}
     >
       <div className="grid gap-8">
-        {/* Produk dipesan (ringkas & dapat diubah) */}
+        {/* 1. Kontak */}
+        <section aria-labelledby="judul-kontak">
+          <div className="mb-3 flex items-baseline justify-between gap-4">
+            <h2 id="judul-kontak" className="font-serif text-2xl font-semibold text-ink">
+              Kontak
+            </h2>
+            {!masuk && (
+              <Link
+                href="/masuk?lanjut=/pesanan"
+                className="text-sm font-medium text-ink underline underline-offset-4 hover:text-olive-deep"
+              >
+                Masuk
+              </Link>
+            )}
+          </div>
+          <div className="relative">
+            <input
+              type="text"
+              aria-label="Email atau nomor ponsel / WhatsApp"
+              placeholder="Email atau nomor ponsel / WhatsApp"
+              value={draf.kontak}
+              onChange={(e) => {
+                const v = e.target.value;
+                const digit = v.replace(/\D/g, "");
+                ubah({
+                  kontak: v,
+                  ...(digit.length >= 9 && !v.includes("@") && !draf.noWhatsapp
+                    ? { noWhatsapp: v }
+                    : {}),
+                });
+              }}
+              className={cn(kelasIsian, "pr-11")}
+            />
+            <span
+              title="Digunakan untuk mengirimkan konfirmasi pesanan dan progres jahitan"
+              className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-muted"
+            >
+              <HelpCircle aria-hidden className="size-4" />
+            </span>
+          </div>
+          <label className="mt-3 flex items-center gap-2.5 text-xs text-muted">
+            <input
+              type="checkbox"
+              checked={draf.kirimUpdate}
+              onChange={(e) => ubah({ kirimUpdate: e.target.checked })}
+              className="size-4 rounded-badge border-line-strong accent-olive-deep"
+            />
+            <span>Kirimi saya email berita, promo, dan update status pesanan</span>
+          </label>
+        </section>
+
+        {/* 2. Metode pengiriman: dipilih lebih dulu agar jelas perlu alamat atau tidak */}
+        <section aria-labelledby="judul-metode-kirim">
+          <h2 id="judul-metode-kirim" className="mb-3 font-serif text-2xl font-semibold text-ink">
+            Metode pengiriman
+          </h2>
+          <div className="overflow-hidden rounded-kartu border border-line bg-panel divide-y divide-line">
+            <label
+              className={cn(
+                "flex cursor-pointer items-start justify-between gap-4 p-4 transition-colors",
+                draf.pengambilan === "kirim" ? "bg-linen/60" : "bg-white hover:bg-paper"
+              )}
+            >
+              <span className="flex items-start gap-3">
+                <input
+                  type="radio"
+                  name="pengambilan"
+                  value="kirim"
+                  checked={draf.pengambilan === "kirim"}
+                  onChange={() => ubah({ pengambilan: "kirim" })}
+                  className="mt-1 size-4 accent-olive-deep"
+                />
+                <span>
+                  <span className="block text-sm font-semibold text-ink">
+                    Kirim ke alamat (Ekspedisi Reguler)
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted">
+                    Estimasi 2–3 hari kerja. Ongkos kirim ditetapkan admin setelah pesanan masuk.
+                  </span>
+                </span>
+              </span>
+            </label>
+
+            <label
+              className={cn(
+                "flex cursor-pointer items-start justify-between gap-4 p-4 transition-colors",
+                draf.pengambilan === "ambil" ? "bg-linen/60" : "bg-white hover:bg-paper"
+              )}
+            >
+              <span className="flex items-start gap-3">
+                <input
+                  type="radio"
+                  name="pengambilan"
+                  value="ambil"
+                  checked={draf.pengambilan === "ambil"}
+                  onChange={() => ubah({ pengambilan: "ambil" })}
+                  className="mt-1 size-4 accent-olive-deep"
+                />
+                <span>
+                  <span className="block text-sm font-semibold text-ink">
+                    Ambil langsung di butik Koes Busana
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted">{toko.ringkas}</span>
+                </span>
+              </span>
+              <span className="text-sm font-semibold text-olive-deep">Gratis</span>
+            </label>
+          </div>
+
+          {draf.pengambilan === "kirim" && !alamatTerisi && (
+            <div className="mt-3 rounded-kartu border border-line bg-linen/70 p-4 text-xs leading-relaxed text-muted">
+              Masukkan alamat pengiriman Anda untuk melihat opsi ekspedisi yang tersedia, atau pilih
+              ambil langsung di butik Koes Busana.
+            </div>
+          )}
+        </section>
+
+        {/* 3. Produk dipesan (ringkas & dapat diubah) */}
         <section aria-labelledby="judul-produk-dipesan" className="rounded-panel border border-line bg-panel p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -285,58 +402,7 @@ export function FormPemesanan({
           )}
         </section>
 
-        {/* 1. Kontak */}
-        <section aria-labelledby="judul-kontak">
-          <div className="mb-3 flex items-baseline justify-between gap-4">
-            <h2 id="judul-kontak" className="font-serif text-2xl font-semibold text-ink">
-              Kontak
-            </h2>
-            {!masuk && (
-              <Link
-                href="/masuk?lanjut=/pesanan"
-                className="text-sm font-medium text-ink underline underline-offset-4 hover:text-olive-deep"
-              >
-                Masuk
-              </Link>
-            )}
-          </div>
-          <div className="relative">
-            <input
-              type="text"
-              aria-label="Email atau nomor ponsel / WhatsApp"
-              placeholder="Email atau nomor ponsel / WhatsApp"
-              value={draf.kontak}
-              onChange={(e) => {
-                const v = e.target.value;
-                const digit = v.replace(/\D/g, "");
-                ubah({
-                  kontak: v,
-                  ...(digit.length >= 9 && !v.includes("@") && !draf.noWhatsapp
-                    ? { noWhatsapp: v }
-                    : {}),
-                });
-              }}
-              className={cn(kelasIsian, "pr-11")}
-            />
-            <span
-              title="Digunakan untuk mengirimkan konfirmasi pesanan dan progres jahitan"
-              className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-muted"
-            >
-              <HelpCircle aria-hidden className="size-4" />
-            </span>
-          </div>
-          <label className="mt-3 flex items-center gap-2.5 text-xs text-muted">
-            <input
-              type="checkbox"
-              checked={draf.kirimUpdate}
-              onChange={(e) => ubah({ kirimUpdate: e.target.checked })}
-              className="size-4 rounded-badge border-line-strong accent-olive-deep"
-            />
-            <span>Kirimi saya email berita, promo, dan update status pesanan</span>
-          </label>
-        </section>
-
-        {/* 2. Pengantaran */}
+        {/* 4. Pengantaran */}
         <section aria-labelledby="judul-pengantaran">
           <h2 id="judul-pengantaran" className="mb-3 font-serif text-2xl font-semibold text-ink">
             Pengantaran
@@ -475,72 +541,6 @@ export function FormPemesanan({
           </div>
         </section>
 
-        {/* 3. Metode pengiriman */}
-        <section aria-labelledby="judul-metode-kirim">
-          <h2 id="judul-metode-kirim" className="mb-3 font-serif text-2xl font-semibold text-ink">
-            Metode pengiriman
-          </h2>
-          <div className="overflow-hidden rounded-kartu border border-line bg-panel divide-y divide-line">
-            <label
-              className={cn(
-                "flex cursor-pointer items-start justify-between gap-4 p-4 transition-colors",
-                draf.pengambilan === "kirim" ? "bg-linen/60" : "bg-white hover:bg-paper"
-              )}
-            >
-              <span className="flex items-start gap-3">
-                <input
-                  type="radio"
-                  name="pengambilan"
-                  value="kirim"
-                  checked={draf.pengambilan === "kirim"}
-                  onChange={() => ubah({ pengambilan: "kirim" })}
-                  className="mt-1 size-4 accent-olive-deep"
-                />
-                <span>
-                  <span className="block text-sm font-semibold text-ink">
-                    Kirim ke alamat (Ekspedisi Reguler)
-                  </span>
-                  <span className="mt-0.5 block text-xs text-muted">
-                    Estimasi 2–3 hari kerja. Ongkos kirim ditetapkan admin setelah pesanan masuk.
-                  </span>
-                </span>
-              </span>
-            </label>
-
-            <label
-              className={cn(
-                "flex cursor-pointer items-start justify-between gap-4 p-4 transition-colors",
-                draf.pengambilan === "ambil" ? "bg-linen/60" : "bg-white hover:bg-paper"
-              )}
-            >
-              <span className="flex items-start gap-3">
-                <input
-                  type="radio"
-                  name="pengambilan"
-                  value="ambil"
-                  checked={draf.pengambilan === "ambil"}
-                  onChange={() => ubah({ pengambilan: "ambil" })}
-                  className="mt-1 size-4 accent-olive-deep"
-                />
-                <span>
-                  <span className="block text-sm font-semibold text-ink">
-                    Ambil langsung di butik Koes Busana
-                  </span>
-                  <span className="mt-0.5 block text-xs text-muted">{toko.ringkas}</span>
-                </span>
-              </span>
-              <span className="text-sm font-semibold text-olive-deep">Gratis</span>
-            </label>
-          </div>
-
-          {draf.pengambilan === "kirim" && !alamatTerisi && (
-            <div className="mt-3 rounded-kartu border border-line bg-linen/70 p-4 text-xs leading-relaxed text-muted">
-              Masukkan alamat pengiriman Anda untuk melihat opsi ekspedisi yang tersedia, atau pilih
-              ambil langsung di butik Koes Busana.
-            </div>
-          )}
-        </section>
-
         {/* Ukuran badan & catatan model (opsional, dapat dibuka tutup agar ringkas) */}
         <section className="rounded-panel border border-line bg-panel">
           <button
@@ -628,7 +628,7 @@ export function FormPemesanan({
           </div>
         </section>
 
-        {/* 4. Alamat penagihan */}
+        {/* 5. Alamat penagihan */}
         <section aria-labelledby="judul-penagihan">
           <h2 id="judul-penagihan" className="mb-3 font-serif text-2xl font-semibold text-ink">
             Alamat penagihan
