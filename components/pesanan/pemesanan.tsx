@@ -17,7 +17,7 @@ import {
   type ItemDraf,
 } from "./draf";
 import type { Pemesan } from "./pengantaran";
-import { FormPemesanan, galatPemesanan, type GalatPemesanan } from "./form-pemesanan";
+import { FormPemesanan, galatPemesanan } from "./form-pemesanan";
 import { LangkahPesanan } from "./langkah";
 import { MetodeBayar } from "./metode-bayar";
 import { barisLengkap, keUkuran } from "./ukuran-badan";
@@ -60,7 +60,8 @@ export function Pemesanan({
   const pathname = usePathname();
   const router = useRouter();
   const atas = useRef<HTMLDivElement>(null);
-  const [galatIsian, setGalatIsian] = useState<GalatPemesanan>({});
+  // Setelah sekali diperiksa, galat mengikuti isian dan hilang begitu dibetulkan.
+  const [diperiksa, setDiperiksa] = useState(false);
   const { memuat, galat, jalankan } = useAksi();
 
   const [draf, ubah, tandaiTerkirim] = useDraf((d) => {
@@ -110,7 +111,7 @@ export function Pemesanan({
 
   function keMetode() {
     const salah = galatPemesanan(draf!, pemesan);
-    setGalatIsian(salah);
+    setDiperiksa(true);
     if (Object.keys(salah).length === 0) {
       pindah(2);
       return;
@@ -211,7 +212,7 @@ export function Pemesanan({
             produk={produk}
             profil={profil}
             pemesan={pemesan}
-            galat={galatIsian}
+            galat={diperiksa ? galatPemesanan(draf, pemesan) : {}}
             onLanjut={keMetode}
           />
         ) : (
