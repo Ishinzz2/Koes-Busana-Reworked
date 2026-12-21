@@ -57,7 +57,7 @@ export function InstruksiBayar({
   const [salinTeks, setSalinTeks] = useState<string | null>(null);
   // Batas waktu sama dengan pembayaran online di server: 45 menit.
   const [tenggat] = useState(() => new Date(Date.now() + BATAS_BAYAR_MENIT * 60_000));
-  const sisaDetik = useSisaDetik(selesai ? null : tenggat);
+  const sisaDetik = useSisaDetik(selesai ? null : tenggat) ?? BATAS_BAYAR_MENIT * 60;
   const kedaluwarsa = !selesai && sisaDetik === 0;
 
   useEffect(() => {
