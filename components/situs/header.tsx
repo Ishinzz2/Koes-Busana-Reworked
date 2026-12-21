@@ -18,7 +18,7 @@ const ikon = "grid size-11 place-items-center rounded-tombol hover:bg-linen";
 export function Header() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, wishlist } = useSesi();
+  const { user, favoritBaru } = useSesi();
   const { bahasa, setBahasa } = useBahasa();
   const [laci, setLaci] = useState(false);
   const [cariBuka, setCariBuka] = useState(false);
@@ -26,17 +26,22 @@ export function Header() {
   const [jumlahKeranjang, setJumlahKeranjang] = useState(0);
 
   useEffect(() => {
+    // Keranjang milik akun: tamu tidak melihat jumlah dari draf yang tertinggal.
+    if (!user) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setJumlahKeranjang(0);
+      return;
+    }
     try {
       const draf = JSON.parse(sessionStorage.getItem("koes-draf-pesanan") ?? "null");
       if (draf && Array.isArray(draf.items)) {
         const total = draf.items.reduce((n: number, i: { jumlah?: number }) => n + (i.jumlah ?? 1), 0);
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setJumlahKeranjang(total);
       }
     } catch {
       // Abaikan jika storage tidak tersedia.
     }
-  }, [pathname]);
+  }, [pathname, user]);
 
   const gantiBahasa = (lang: "id" | "en") => {
     setBahasa(lang);
@@ -138,9 +143,10 @@ export function Header() {
             <Heart aria-hidden className="size-5" strokeWidth={1.6} />
             <span className="sr-only">
               {bahasa === "en" ? "Favorites" : "Favorit"}
-              {wishlist.length > 0 && `, ${wishlist.length} model tersimpan`}
+              {favoritBaru > 0 &&
+                (bahasa === "en" ? `, ${favoritBaru} newly saved` : `, ${favoritBaru} baru disimpan`)}
             </span>
-            {wishlist.length > 0 && (
+            {favoritBaru > 0 && (
               <span aria-hidden className="absolute top-2 right-2 size-2 rounded-full bg-clay" />
             )}
           </Link>

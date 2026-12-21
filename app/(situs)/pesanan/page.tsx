@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Pemesanan, type ProdukPesan } from "@/components/pesanan/pemesanan";
-import { getSessionUser } from "@/lib/auth";
+import { wajibMasuk } from "@/lib/guard";
 import { ambilSemuaProduk } from "@/lib/katalog";
 import { ambilProfilUkuran } from "@/lib/profil-ukuran";
 
@@ -10,8 +10,17 @@ export const metadata: Metadata = {
   description: "Pilih model, isi ukuran, lalu simpan pesanan jahit di Koes Busana.",
 };
 
-export default async function HalamanPemesanan() {
-  const [semua, user] = await Promise.all([ambilSemuaProduk(), getSessionUser()]);
+/**
+ * Keranjang dan form pemesanan hanya untuk akun yang sudah masuk. Pilihan dari
+ * halaman produk (query string) ikut dibawa lewat halaman masuk.
+ */
+export default async function HalamanPemesanan({ searchParams }: PageProps<"/pesanan">) {
+  const query = new URLSearchParams();
+  for (const [kunci, nilai] of Object.entries(await searchParams)) {
+    for (const v of [nilai].flat()) if (typeof v === "string") query.append(kunci, v);
+  }
+  const user = await wajibMasuk(query.size > 0 ? `/pesanan?${query}` : "/pesanan");
+  const semua = await ambilSemuaProduk();
   const produk: ProdukPesan[] = semua.map((p) => ({
     id: p._id,
     slug: p.slug,
@@ -22,14 +31,14 @@ export default async function HalamanPemesanan() {
     foto: p.foto[0] ?? null,
     pengerjaan: p.pengerjaan ?? null,
   }));
-  const profil = user ? await ambilProfilUkuran(user._id) : [];
+  const profil = await ambilProfilUkuran(user._id);
 
   return (
     <div className="wadah py-6 md:py-12">
       <Suspense>
         <Pemesanan
           produk={produk}
-          pemesan={user ? { nama: user.name, noWhatsapp: user.noWhatsapp ?? "" } : null}
+          pemesan={{ nama: user.name, noWhatsapp: user.noWhatsapp ?? "" }}
           profil={profil}
         />
       </Suspense>

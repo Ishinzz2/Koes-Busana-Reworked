@@ -1,5 +1,6 @@
 "use client";
 
+import { hapusDraf } from "@/components/pesanan/draf";
 import { Tombol } from "@/components/ui/tombol";
 import { kirim, muatPenuh, useAksi } from "@/lib/klien";
 
@@ -13,6 +14,8 @@ export function TombolKeluar() {
         onClick={() =>
           jalankan(async () => {
             await kirim("/api/auth/logout");
+            // Draf berisi nama, nomor WhatsApp, dan alamat: jangan tertinggal di perangkat bersama.
+            hapusDraf();
             await muatPenuh("/");
           })
         }
