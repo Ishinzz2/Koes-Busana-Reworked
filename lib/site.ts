@@ -3,7 +3,7 @@ import { modeLokal } from "@/sanity/lib/konfigurasi";
 export const siteName = "Koes Busana";
 export const siteTagline = "Busana pilihan, sentuhan personal";
 export const siteDescription =
-  "Katalog dan jahit busana custom di Pasarkemis, Tangerang. Pilih model, kirim ukuran, lalu pantau jahitannya sampai selesai.";
+  "Katalog dan jahit busana custom di Ciledug, Kota Tangerang. Pilih model, kirim ukuran, lalu pantau jahitannya sampai selesai.";
 
 export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(
   /\/$/,
@@ -11,11 +11,12 @@ export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:30
 );
 
 export const toko = {
-  alamat: "Pasarkemis, Tangerang",
+  alamat: "Ciledug, Kota Tangerang",
   alamatLengkap:
-    process.env.NEXT_PUBLIC_ALAMAT_TOKO?.trim() || "Pasarkemis, Kabupaten Tangerang, Banten",
-  jam: "Senin–Sabtu, 08.00–17.00",
-  ringkas: "Pasarkemis, Tangerang · Senin–Sabtu 08.00–17.00",
+    process.env.NEXT_PUBLIC_ALAMAT_TOKO?.trim() ||
+    "Jl. H. Bilin No.6, RT.002/RW.005, Paninggilan Utara, Kec. Ciledug, Kota Tangerang, Banten 15153",
+  jam: "Senin–Sabtu, 09.00–17.00",
+  ringkas: "Ciledug, Kota Tangerang · Senin–Sabtu 09.00–17.00",
 };
 
 /**
