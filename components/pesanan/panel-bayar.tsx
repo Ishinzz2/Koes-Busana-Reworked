@@ -10,7 +10,7 @@ import { formatRupiah, formatTanggal } from "@/lib/format";
 import { kirim, muatPenuh, useAksi } from "@/lib/klien";
 import { pilihanBayar } from "@/lib/tagihan";
 import type { JenisBayar, Pembayaran, Tagihan } from "@/lib/tipe";
-import { tenggatBayar } from "@/lib/batas-bayar";
+import { BATAS_BAYAR_MENIT, tenggatBayar } from "@/lib/batas-bayar";
 import { FormTransfer, type Rekening } from "./form-transfer";
 import { LencanaHitungMundur, useSisaDetik } from "./hitung-mundur";
 
@@ -48,7 +48,8 @@ export function PanelBayar({
       )}
       {terakhir?.statusVerifikasi === "kedaluwarsa" && (
         <Pesan className="mb-5">
-          Pembayaran {labelMetode[terakhir.metode]} sebelumnya tidak diselesaikan. Kamu bisa mencoba lagi.
+          Pembayaran {labelMetode[terakhir.metode]} sebelumnya tidak diselesaikan dalam batas {BATAS_BAYAR_MENIT} menit.
+          Kamu bisa mencoba lagi.
         </Pesan>
       )}
       <PilihCara orderId={orderId} tagihan={tagihan} rekening={rekening} online={online} />

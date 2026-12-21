@@ -1,32 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Clock } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-/** Detik tersisa sampai `tenggat`, diperbarui tiap detik; berhenti di 0. */
-export function useSisaDetik(tenggat: Date | null) {
-  const waktu = tenggat?.getTime() ?? null;
-  const hitung = () => (waktu === null ? 0 : Math.max(0, Math.floor((waktu - Date.now()) / 1000)));
-  const [sisa, setSisa] = useState(hitung);
+function langgananDetik(beritahu: () => void) {
+  const t = setInterval(beritahu, 1000);
+  return () => clearInterval(t);
+}
+const detikSekarang = () => Math.floor(Date.now() / 1000);
 
-  useEffect(() => {
-    if (waktu === null) return;
-    const ulang = () => setSisa(Math.max(0, Math.floor((waktu - Date.now()) / 1000)));
-    ulang();
-    const t = setInterval(ulang, 1000);
-    return () => clearInterval(t);
-  }, [waktu]);
-
-  return sisa;
+/**
+ * Detik tersisa sampai `tenggat`, diperbarui tiap detik dan berhenti di 0.
+ * Bernilai null saat dirender di server dan selama hidrasi, supaya teks server
+ * dan browser tidak berbeda satu detik.
+ */
+export function useSisaDetik(tenggat: Date | null): number | null {
+  const sekarang = useSyncExternalStore(langgananDetik, detikSekarang, () => null);
+  if (sekarang === null || tenggat === null) return null;
+  return Math.max(0, Math.floor(tenggat.getTime() / 1000) - sekarang);
 }
 
 export const formatSisa = (detik: number) =>
   `${String(Math.floor(detik / 60)).padStart(2, "0")}:${String(detik % 60).padStart(2, "0")}`;
 
 /** Lencana hitung mundur. Berubah warna di lima menit terakhir. */
-export function LencanaHitungMundur({ sisa, className }: { sisa: number; className?: string }) {
-  const genting = sisa <= 5 * 60;
+export function LencanaHitungMundur({ sisa, className }: { sisa: number | null; className?: string }) {
+  const genting = sisa !== null && sisa <= 5 * 60;
   return (
     <span
       role="timer"
@@ -38,7 +38,11 @@ export function LencanaHitungMundur({ sisa, className }: { sisa: number; classNa
       )}
     >
       <Clock aria-hidden className="size-4" />
-      {sisa > 0 ? `Sisa waktu bayar ${formatSisa(sisa)}` : "Waktu pembayaran habis"}
+      {sisa === null
+        ? "Menghitung sisa waktu…"
+        : sisa > 0
+          ? `Sisa waktu bayar ${formatSisa(sisa)}`
+          : "Waktu pembayaran habis"}
     </span>
   );
 }
