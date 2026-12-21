@@ -5,7 +5,7 @@ import { sizeProfileType } from "./size";
 import { orderType, orderItemType, orderMeasurementType } from "./order";
 import { paymentType, statusHistoryType, revisionType } from "./payment";
 import { materialType, materialRequirementType, stockMutationType, handoverType } from "./inventory";
-import { invoiceType, paymentAllocationType, orderCounterType } from "./finance";
+import { invoiceType, paymentAllocationType, orderCounterType, expenseType } from "./finance";
 import { authTokenType, notificationType } from "./auth";
 
 import { wishesType } from "./wishes";
@@ -28,6 +28,7 @@ export const schemaTypes = [
   invoiceType,
   paymentAllocationType,
   orderCounterType,
+  expenseType,
   wishesType,
   authTokenType,
   notificationType,

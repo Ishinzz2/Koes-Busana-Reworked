@@ -11,7 +11,7 @@ export default async function LayoutAdmin({ children }: { children: ReactNode })
   const user = await wajibAdmin();
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-line bg-panel">
+      <header className="tanpa-cetak border-b border-line bg-panel">
         <div className="wadah flex min-h-17 items-center justify-between gap-4 py-3">
           <Logo href="/admin" nama="Koes Busana Admin" sub="Panel operasional" />
           <div className="flex items-center gap-4">
@@ -24,7 +24,7 @@ export default async function LayoutAdmin({ children }: { children: ReactNode })
       <main id="isi" className="wadah flex-1 py-6 md:py-12">
         {children}
       </main>
-      <footer className="border-t border-line bg-panel">
+      <footer className="tanpa-cetak border-t border-line bg-panel">
         <p className="wadah py-5 text-sm text-muted">Koes Busana Admin · Panel operasional</p>
       </footer>
     </div>
