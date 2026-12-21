@@ -63,6 +63,8 @@ export type Tagihan = {
   jumlahDibayar: number;
   sisaTagihan: number;
   statusBayar: StatusBayar;
+  createdAt?: string | null;
+  updatedAt?: string | null;
 };
 
 export type DetailPesanan = {

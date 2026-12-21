@@ -32,7 +32,7 @@ const kolomDetail = `
     metode, kurir, nomorResi, tanggalSerah
   },
   "invoice": *[_type == "invoice" && order._ref == ^._id][0]{
-    nomorInvoice, totalTagihan, jumlahDP, jumlahDibayar, sisaTagihan, statusBayar
+    nomorInvoice, totalTagihan, jumlahDP, jumlahDibayar, sisaTagihan, statusBayar, createdAt, updatedAt
   }
 `;
 
