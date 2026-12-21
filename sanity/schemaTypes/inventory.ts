@@ -21,16 +21,9 @@ export const materialType = defineType({
       name: "satuan",
       title: "Satuan",
       type: "string",
-      options: {
-        list: [
-          { title: "Meter", value: "meter" },
-          { title: "Lembar", value: "lembar" },
-          { title: "Roll", value: "roll" },
-          { title: "Buah", value: "buah" },
-        ],
-      },
+      description: "Misalnya meter, buah, lembar, roll, atau satuan lain sesuai bahan.",
       initialValue: "meter",
-      validation: (rule) => rule.required(),
+      validation: (rule) => rule.required().min(1).max(30),
     }),
     defineField({
       name: "stokSaatIni",
@@ -42,6 +35,14 @@ export const materialType = defineType({
     defineField({
       name: "batasMinimum",
       title: "Batas Minimum Stok",
+      type: "number",
+      initialValue: 0,
+      validation: (rule) => rule.min(0),
+    }),
+    defineField({
+      name: "hargaPerSatuan",
+      title: "Harga Beli per Satuan (Rp)",
+      description: "Dipakai laporan penjualan untuk menghitung biaya bahan.",
       type: "number",
       initialValue: 0,
       validation: (rule) => rule.min(0),

@@ -18,7 +18,7 @@ const ikon = "grid size-11 place-items-center rounded-tombol hover:bg-linen";
 export function Header() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, wishlist } = useSesi();
+  const { user, favoritBaru } = useSesi();
   const { bahasa, setBahasa } = useBahasa();
   const [laci, setLaci] = useState(false);
   const [cariBuka, setCariBuka] = useState(false);
@@ -26,17 +26,22 @@ export function Header() {
   const [jumlahKeranjang, setJumlahKeranjang] = useState(0);
 
   useEffect(() => {
+    // Keranjang milik akun: tamu tidak melihat jumlah dari draf yang tertinggal.
+    if (!user) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setJumlahKeranjang(0);
+      return;
+    }
     try {
       const draf = JSON.parse(sessionStorage.getItem("koes-draf-pesanan") ?? "null");
       if (draf && Array.isArray(draf.items)) {
         const total = draf.items.reduce((n: number, i: { jumlah?: number }) => n + (i.jumlah ?? 1), 0);
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setJumlahKeranjang(total);
       }
     } catch {
       // Abaikan jika storage tidak tersedia.
     }
-  }, [pathname]);
+  }, [pathname, user]);
 
   const gantiBahasa = (lang: "id" | "en") => {
     setBahasa(lang);
@@ -75,7 +80,8 @@ export function Header() {
           <div
             role="group"
             aria-label={bahasa === "en" ? "Language" : "Bahasa"}
-            className="mr-1 flex items-center text-xs font-semibold tracking-wider"
+            // Di layar kecil pilihan bahasa pindah ke menu laci agar header tidak melebar.
+            className="mr-1 hidden items-center text-xs font-semibold tracking-wider sm:flex"
           >
             <button
               type="button"
@@ -113,7 +119,7 @@ export function Header() {
             type="button"
             onClick={() => setCariBuka(true)}
             aria-label={bahasa === "en" ? "Search products" : "Cari busana"}
-            className={ikon}
+            className={cn(ikon, "hidden sm:grid")}
           >
             <Search aria-hidden className="size-5" strokeWidth={1.6} />
           </button>
@@ -138,9 +144,10 @@ export function Header() {
             <Heart aria-hidden className="size-5" strokeWidth={1.6} />
             <span className="sr-only">
               {bahasa === "en" ? "Favorites" : "Favorit"}
-              {wishlist.length > 0 && `, ${wishlist.length} model tersimpan`}
+              {favoritBaru > 0 &&
+                (bahasa === "en" ? `, ${favoritBaru} newly saved` : `, ${favoritBaru} baru disimpan`)}
             </span>
-            {wishlist.length > 0 && (
+            {favoritBaru > 0 && (
               <span aria-hidden className="absolute top-2 right-2 size-2 rounded-full bg-clay" />
             )}
           </Link>
@@ -175,6 +182,32 @@ export function Header() {
       <Dialog buka={laci} onTutup={() => setLaci(false)} judul="Menu" sisi="kanan">
         {/* Klik tautan mana pun menutup laci. */}
         <div onClick={(e) => (e.target as HTMLElement).closest("a") && setLaci(false)}>
+          <div className="flex items-center justify-between gap-3 border-t border-line py-3 sm:hidden">
+            <button
+              type="button"
+              onClick={() => {
+                setLaci(false);
+                setCariBuka(true);
+              }}
+              className="flex min-h-11 items-center gap-2 font-semibold"
+            >
+              <Search aria-hidden className="size-5" strokeWidth={1.6} />
+              {bahasa === "en" ? "Search products" : "Cari busana"}
+            </button>
+            <div role="group" aria-label={bahasa === "en" ? "Language" : "Bahasa"} className="flex gap-1">
+              {(["id", "en"] as const).map((b) => (
+                <button
+                  key={b}
+                  type="button"
+                  onClick={() => gantiBahasa(b)}
+                  aria-pressed={bahasa === b}
+                  className="min-h-11 min-w-11 rounded-tombol text-sm font-semibold uppercase aria-pressed:bg-ink aria-pressed:text-paper"
+                >
+                  {b}
+                </button>
+              ))}
+            </div>
+          </div>
           <nav aria-label="Menu" className="border-t border-line py-3">
             {menuUtama.map((m) => (
               <Link key={m.label} href={m.href} className="flex min-h-11 items-center font-semibold">

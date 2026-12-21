@@ -41,13 +41,39 @@ export const productType = defineType({
       title: "Ukuran tersedia",
       type: "array",
       of: [{ type: "string" }],
-      options: {
-        list: ["S", "M", "L", "XL", "XXL"].map((size) => ({
-          title: size,
-          value: size,
-        })),
-      },
+      description: "Misalnya S, M, L, XL. Lebih mudah diatur lewat panel admin, menu Produk.",
+      options: { layout: "tags" },
       validation: (rule) => rule.unique(),
+    }),
+    defineField({
+      name: "tabelUkuran",
+      title: "Angka ukuran (cm)",
+      description: "Diisi lewat panel admin. Bila kosong, situs memakai angka bawaan.",
+      type: "array",
+      of: [
+        {
+          type: "object",
+          name: "barisUkuran",
+          fields: [
+            defineField({ name: "ukuran", title: "Ukuran", type: "string" }),
+            defineField({
+              name: "angka",
+              title: "Angka",
+              type: "array",
+              of: [
+                {
+                  type: "object",
+                  name: "angkaUkuran",
+                  fields: [
+                    defineField({ name: "namaUkuran", title: "Titik ukur", type: "string" }),
+                    defineField({ name: "nilai", title: "Nilai (cm)", type: "number" }),
+                  ],
+                },
+              ],
+            }),
+          ],
+        },
+      ],
     }),
     defineField({
       name: "images",

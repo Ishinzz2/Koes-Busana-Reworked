@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AlurProduksi } from "@/components/pesanan/alur-produksi";
 import { DaftarItem } from "@/components/pesanan/baris-item";
+import { DaftarUkuran } from "@/components/pesanan/daftar-ukuran";
 import { FormRevisi } from "@/components/pesanan/form-revisi";
+import { LampiranRevisi } from "@/components/pesanan/lampiran-revisi";
 import { PanelBayar } from "@/components/pesanan/panel-bayar";
 import { TombolWa } from "@/components/situs/tautan-wa";
 import { Pesan, Remah } from "@/components/ui/halaman";
@@ -12,9 +14,9 @@ import { TombolTautan } from "@/components/ui/tombol";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { petaFoto } from "@/lib/foto";
 import { wajibMasuk } from "@/lib/guard";
-import { bayarOnlineAktif } from "@/lib/midtrans";
+import { bayarOnlineAktif, simulasiBayar } from "@/lib/midtrans";
 import { bolehRevisi } from "@/lib/order-status";
-import { ambilPesananByNomor } from "@/lib/pesanan-baca";
+import { ambilPesananSegar } from "@/lib/pesanan-baca";
 import { rekening, toko } from "@/lib/site";
 import { DP_PERSEN, dpTerpenuhi, sudahLunas } from "@/lib/tagihan";
 
@@ -27,11 +29,10 @@ export async function generateMetadata({
 export default async function HalamanDetailPesanan({ params }: PageProps<"/pesanan-saya/[nomor]">) {
   const { nomor } = await params;
   const user = await wajibMasuk(`/pesanan-saya/${nomor}`);
-  const p = await ambilPesananByNomor(nomor);
+  const p = await ambilPesananSegar(nomor);
   if (!p || p.userId !== user._id) notFound();
 
   const foto = await petaFoto(p.items.map((i) => i.slugSnapshot));
-  const ukuran = p.items.flatMap((i) => i.measurements);
   const batal = p.status === "dibatalkan";
   const { invoice } = p;
 
@@ -105,6 +106,7 @@ export default async function HalamanDetailPesanan({ params }: PageProps<"/pesan
                         payments={p.payments}
                         rekening={rekening}
                         online={bayarOnlineAktif}
+                        simulasi={simulasiBayar}
                       />
                     </>
                   )}
@@ -148,18 +150,10 @@ export default async function HalamanDetailPesanan({ params }: PageProps<"/pesan
             )}
           </Kartu>
 
-          {ukuran.length > 0 && (
-            <Kartu>
-              <JudulKartu>Ukuran badan</JudulKartu>
-              <dl className="grid gap-x-10 sm:grid-cols-2">
-                {ukuran.map((u) => (
-                  <Baris key={u._id} label={u.namaUkuran}>
-                    {u.nilai.toLocaleString("id-ID")} {u.satuan}
-                  </Baris>
-                ))}
-              </dl>
-            </Kartu>
-          )}
+          <Kartu>
+            <JudulKartu>Ukuran</JudulKartu>
+            <DaftarUkuran pesanan={p} />
+          </Kartu>
         </div>
 
         <div className="grid gap-5">
@@ -219,6 +213,7 @@ export default async function HalamanDetailPesanan({ params }: PageProps<"/pesan
                       <span className="text-muted">{formatTanggal(r.createdAt)}</span>
                     </div>
                     <p className="mt-1 whitespace-pre-line">{r.deskripsi}</p>
+                    <LampiranRevisi revisi={r} />
                   </li>
                 ))}
               </ul>
@@ -233,11 +228,20 @@ export default async function HalamanDetailPesanan({ params }: PageProps<"/pesan
                 : "Pesanan ini sudah ditutup. Hubungi kami bila ada keluhan."}
             </p>
             <div className="flex flex-wrap gap-2">
-              {bolehRevisi(p.status) && <FormRevisi orderId={p._id} />}
-              <TombolWa
-                varian="polos"
-                pesan={`Halo Koes Busana, saya ingin bertanya tentang pesanan ${p.nomorPesanan}.`}
-              />
+              {bolehRevisi(p.status) && <FormRevisi orderId={p._id} nomorPesanan={p.nomorPesanan} />}
+              {bolehRevisi(p.status) ? (
+                <TombolWa
+                  varian="polos"
+                  pesan={`Halo Koes Busana, saya ingin mengajukan revisi untuk pesanan ${p.nomorPesanan}:\n`}
+                >
+                  Ajukan revisi via WhatsApp
+                </TombolWa>
+              ) : (
+                <TombolWa
+                  varian="polos"
+                  pesan={`Halo Koes Busana, saya ingin bertanya tentang pesanan ${p.nomorPesanan}.`}
+                />
+              )}
             </div>
           </div>
         </div>

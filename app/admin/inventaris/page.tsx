@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { FormMutasi } from "@/components/admin/form-mutasi";
+import { TambahBahan, UbahBahan } from "@/components/admin/kelola-bahan";
 import { Sel, Tabel } from "@/components/admin/tabel";
 import { KepalaHalaman } from "@/components/ui/halaman";
 import { JudulKartu, Kartu } from "@/components/ui/kartu";
 import { Lencana } from "@/components/ui/lencana";
 import { ambilInventaris, menipis, type Mutasi } from "@/lib/admin-data";
 import { labelMutasi } from "@/lib/admin-labels";
-import { formatTanggal } from "@/lib/format";
+import { formatRupiah, formatTanggal } from "@/lib/format";
 import { wajibAdmin } from "@/lib/guard";
 
 export const metadata: Metadata = { title: "Inventaris" };
@@ -35,14 +36,14 @@ export default async function InventarisAdmin() {
             <FormMutasi bahan={bahan} />
           ) : (
             <p className="text-sm text-muted">
-              Belum ada bahan. Jalankan <code>npm run seed</code> untuk mengisi bahan awal.
+              Belum ada bahan. Tambahkan lewat tombol &ldquo;Tambah bahan&rdquo;.
             </p>
           )}
         </Kartu>
         <div className="grid min-w-0 gap-5">
           <Kartu>
-            <JudulKartu>Stok bahan</JudulKartu>
-            <Tabel kepala={["Bahan", "Stok", "Batas minimum", "Keadaan"]}>
+            <JudulKartu aksi={<TambahBahan />}>Stok bahan</JudulKartu>
+            <Tabel kepala={["Bahan", "Stok", "Batas minimum", "Harga beli", "Nilai stok", "Keadaan", ""]}>
               {bahan.map((b) => (
                 <tr key={b._id}>
                   <Sel>
@@ -56,7 +57,18 @@ export default async function InventarisAdmin() {
                     {angka(b.batasMinimum)} {b.satuan}
                   </Sel>
                   <Sel>
+                    {b.hargaPerSatuan > 0 ? (
+                      `${formatRupiah(b.hargaPerSatuan)}/${b.satuan}`
+                    ) : (
+                      <span className="text-clay-deep">Belum diisi</span>
+                    )}
+                  </Sel>
+                  <Sel>{formatRupiah(Math.round(b.stokSaatIni * b.hargaPerSatuan))}</Sel>
+                  <Sel>
                     <Lencana nada={menipis(b) ? "bata" : "sage"}>{menipis(b) ? "Menipis" : "Cukup"}</Lencana>
+                  </Sel>
+                  <Sel>
+                    <UbahBahan bahan={b} />
                   </Sel>
                 </tr>
               ))}

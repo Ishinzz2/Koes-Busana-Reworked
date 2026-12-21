@@ -17,7 +17,7 @@ export default async function HalamanMasuk({ searchParams }: PageProps<"/masuk">
       pengantar="Masuk untuk menyimpan pesanan, memantau status jahitan, dan mengelola profil ukuran."
       sisi={{
         judul: "Jahitan yang diukur, bukan ditebak.",
-        teks: "Katalog dan jahit custom untuk kebutuhan sehari-hari, seragam, dan acara, dari penjahit di Pasarkemis.",
+        teks: "Katalog dan jahit custom untuk kebutuhan sehari-hari, seragam, dan acara, dari penjahit di Ciledug, Kota Tangerang.",
         poin: [
           "Ukuran tersimpan per pemakai, siap dipakai ulang.",
           "Status produksi terlihat: dipotong, dijahit, finishing, siap.",

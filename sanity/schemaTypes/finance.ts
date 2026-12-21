@@ -144,3 +144,23 @@ export const orderCounterType = defineType({
   ],
   preview: { select: { title: "tanggal", subtitle: "urutan" } },
 });
+
+/** Pengeluaran operasional di luar bahan (sewa, listrik, upah, dan lain-lain). */
+export const expenseType = defineType({
+  name: "expense",
+  title: "Pengeluaran Operasional",
+  type: "document",
+  fields: [
+    defineField({ name: "tanggal", title: "Tanggal", type: "date", validation: (rule) => rule.required() }),
+    defineField({
+      name: "kategori",
+      title: "Kategori",
+      type: "string",
+      validation: (rule) => rule.required().min(2).max(60),
+    }),
+    defineField({ name: "jumlah", title: "Jumlah (Rp)", type: "number", validation: (rule) => rule.required().min(1) }),
+    defineField({ name: "catatan", title: "Catatan", type: "text", rows: 2 }),
+    defineField({ name: "createdAt", title: "Dibuat", type: "datetime" }),
+  ],
+  preview: { select: { title: "kategori", subtitle: "tanggal" } },
+});

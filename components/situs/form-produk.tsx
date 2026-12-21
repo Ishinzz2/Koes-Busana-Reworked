@@ -4,9 +4,21 @@ import { useState } from "react";
 import { PengaturJumlah } from "@/components/ui/pengatur-jumlah";
 import { PilihUkuran } from "@/components/ui/pilih-ukuran";
 import { TombolTautan } from "@/components/ui/tombol";
+import { TabelUkuran } from "@/components/pesanan/tabel-ukuran";
+import type { BarisTabelUkuran } from "@/lib/ukuran";
 import { TombolWishlist } from "./tombol-wishlist";
 
-export function FormProduk({ slug, nama, ukuran }: { slug: string; nama: string; ukuran: string[] }) {
+export function FormProduk({
+  slug,
+  nama,
+  ukuran,
+  tabel,
+}: {
+  slug: string;
+  nama: string;
+  ukuran: string[];
+  tabel: BarisTabelUkuran[];
+}) {
   const [pilih, setPilih] = useState(ukuran[0] ?? null);
   const [jumlah, setJumlah] = useState(1);
   const q = new URLSearchParams({ produk: slug, jumlah: String(jumlah) });
@@ -17,7 +29,12 @@ export function FormProduk({ slug, nama, ukuran }: { slug: string; nama: string;
       {ukuran.length > 0 && (
         <div>
           <PilihUkuran pilihan={ukuran} nilai={pilih} onUbah={setPilih} />
-          <p className="mt-2 text-sm text-muted">Ukuran badan khusus diisi di langkah berikutnya.</p>
+          <div className="mt-3">
+            <TabelUkuran tabel={tabel} terpilih={pilih} />
+          </div>
+          <p className="mt-2 text-sm text-muted">
+            Tidak ada yang pas? Saat memesan kamu bisa mengisi ukuran badan sendiri atau diukur di tempat jahit.
+          </p>
         </div>
       )}
       <div>

@@ -1,14 +1,17 @@
 "use client";
 
+import { useState } from "react";
 import { ArrowLeft, QrCode } from "lucide-react";
-import { Pesan } from "@/components/ui/halaman";
 import { Lencana } from "@/components/ui/lencana";
 import { Tombol, TombolTautan } from "@/components/ui/tombol";
 import { cn } from "@/lib/cn";
-import { formatRupiah } from "@/lib/format";
+import { formatRupiah, formatTanggal } from "@/lib/format";
+import { labelCaraUkur } from "@/lib/ukuran";
 import { rekening, toko } from "@/lib/site";
 import { jumlahDPDari } from "@/lib/tagihan";
 import type { Draf } from "./draf";
+import { LABEL_METODE } from "./instruksi-bayar";
+import { KonfirmasiPesanan } from "./konfirmasi-pesanan";
 import type { BarisPesan } from "./pemesanan";
 import { ONGKIR_REGULER, RingkasanPesan, totalPerkiraan } from "./ringkasan";
 
@@ -33,6 +36,7 @@ export function MetodeBayar({
   onSimpan: () => void;
   onBatal: () => void;
 }) {
+  const [konfirmasi, setKonfirmasi] = useState(false);
   const a = draf.alamatKirim;
   const subtotal = totalPerkiraan(baris);
   const ongkir = draf.pengambilan === "kirim" ? ONGKIR_REGULER : 0;
@@ -54,6 +58,11 @@ export function MetodeBayar({
     .filter(Boolean)
     .join(" · ");
 
+  const ukuranRingkas =
+    draf.caraUkur === "ditempat"
+      ? `${labelCaraUkur.ditempat} · ${formatTanggal(draf.jadwalUkur.tanggal)}, ${draf.jadwalUkur.jam}`
+      : labelCaraUkur[draf.caraUkur];
+
   const pengirimanRingkas =
     draf.pengambilan === "ambil"
       ? "Ambil di butik Koes Busana · Gratis"
@@ -61,7 +70,7 @@ export function MetodeBayar({
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[1fr_26rem] lg:gap-12">
-      <div className="grid gap-8">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-8">
         {/* Ringkasan data pengantaran */}
         <section
           aria-label="Ringkasan data pengiriman"
@@ -69,6 +78,7 @@ export function MetodeBayar({
         >
           <BarisUbah label="Kontak" nilai={kontakRingkas} onUbah={onUbah} />
           <BarisUbah label="Kirim ke" nilai={alamatRingkas} onUbah={onUbah} />
+          <BarisUbah label="Ukuran" nilai={ukuranRingkas} onUbah={onUbah} />
           <BarisUbah label="Pengiriman" nilai={pengirimanRingkas} onUbah={onUbah} />
         </section>
 
@@ -149,7 +159,7 @@ export function MetodeBayar({
           <div className="overflow-hidden rounded-panel border border-line bg-panel divide-y divide-line">
             {/* QRIS Instan */}
             <div className={cn(draf.metodePembayaran === "qris" ? "bg-linen/50" : "bg-white")}>
-              <label className="flex cursor-pointer items-center justify-between gap-3 p-4">
+              <label className="flex cursor-pointer flex-wrap items-center justify-between gap-3 p-4">
                 <span className="flex items-center gap-3">
                   <input
                     type="radio"
@@ -160,7 +170,7 @@ export function MetodeBayar({
                   />
                   <span className="text-sm font-semibold text-ink">QRIS Instan</span>
                 </span>
-                <span className="flex flex-wrap justify-end gap-1.5">
+                <span className="flex flex-wrap gap-1.5">
                   {["GoPay", "OVO", "DANA", "M-Banking"].map((b) => (
                     <Lencana key={b} nada="linen">
                       {b}
@@ -196,7 +206,7 @@ export function MetodeBayar({
 
             {/* Transfer Bank / Virtual Account */}
             <div className={cn(draf.metodePembayaran === "transfer" ? "bg-linen/50" : "bg-white")}>
-              <label className="flex cursor-pointer items-center justify-between gap-3 p-4">
+              <label className="flex cursor-pointer flex-wrap items-center justify-between gap-3 p-4">
                 <span className="flex items-center gap-3">
                   <input
                     type="radio"
@@ -209,7 +219,7 @@ export function MetodeBayar({
                     Transfer Bank / Virtual Account
                   </span>
                 </span>
-                <span className="flex flex-wrap justify-end gap-1.5">
+                <span className="flex flex-wrap gap-1.5">
                   {["BCA", "Mandiri", "BRI", "BNI"].map((b) => (
                     <Lencana key={b} nada="linen">
                       {b}
@@ -239,7 +249,7 @@ export function MetodeBayar({
 
             {/* Bayar di Butik */}
             <div className={cn(draf.metodePembayaran === "butik" ? "bg-linen/50" : "bg-white")}>
-              <label className="flex cursor-pointer items-center justify-between gap-3 p-4">
+              <label className="flex cursor-pointer flex-wrap items-center justify-between gap-3 p-4">
                 <span className="flex items-center gap-3">
                   <input
                     type="radio"
@@ -266,17 +276,11 @@ export function MetodeBayar({
 
         {/* Galat & Tombol Aksi */}
         <div>
-          {galat && (
-            <Pesan nada="galat" className="mb-4">
-              {galat}
-            </Pesan>
-          )}
-
           {masuk ? (
-            <Tombol memuat={memuat} onClick={onSimpan} className="min-h-12 w-full text-base">
-              {nominalBayar > 0
-                ? `Bayar Sekarang — ${formatRupiah(nominalBayar)}`
-                : "Bayar Sekarang"}
+            <Tombol onClick={() => setKonfirmasi(true)} className="min-h-12 w-full text-base">
+              {draf.metodePembayaran === "butik" || nominalBayar === 0
+                ? "Konfirmasi Pesanan"
+                : `Konfirmasi & Bayar — ${formatRupiah(nominalBayar)}`}
             </Tombol>
           ) : (
             <div className="grid gap-3 rounded-panel border border-line bg-panel p-4">
@@ -317,9 +321,22 @@ export function MetodeBayar({
         </div>
       </div>
 
+      <KonfirmasiPesanan
+        buka={konfirmasi}
+        onTutup={() => setKonfirmasi(false)}
+        draf={draf}
+        baris={baris}
+        metode={LABEL_METODE[draf.metodePembayaran]}
+        nominal={nominalBayar}
+        memuat={memuat}
+        galat={galat}
+        onSetuju={onSimpan}
+      />
+
       {/* Ringkasan invoice di sebelah kanan */}
       <RingkasanPesan
         baris={baris}
+        pakaiUkuranStandar={draf.caraUkur === "standar"}
         mode="invoice"
         pengambilan={draf.pengambilan}
         alamatTerisi

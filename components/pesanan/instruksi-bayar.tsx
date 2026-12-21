@@ -1,15 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  ArrowLeft,
-  Check,
-  CheckCircle2,
-  Clock,
-  Copy,
-  Loader2,
-  QrCode,
-} from "lucide-react";
+import { ArrowLeft, Check, CheckCircle2, Clock, Copy, Loader2, QrCode } from "lucide-react";
 import QRCode from "qrcode";
 import { Lencana } from "@/components/ui/lencana";
 import { Tombol, TombolTautan } from "@/components/ui/tombol";
@@ -17,7 +9,11 @@ import { cn } from "@/lib/cn";
 import { formatRupiah } from "@/lib/format";
 import { kirim } from "@/lib/klien";
 import { rekening, toko } from "@/lib/site";
+import { BATAS_BAYAR_MENIT } from "@/lib/batas-bayar";
 import type { Draf } from "./draf";
+import { useSisaDetik } from "./hitung-mundur";
+import { TombolSimulasi, type HasilSimulasi } from "./tombol-simulasi";
+import { modeLokal } from "@/sanity/lib/konfigurasi";
 
 type BankKode = "BCA" | "Mandiri" | "BRI" | "BNI";
 
@@ -28,7 +24,7 @@ const BANK_VA: Record<BankKode, { nama: string; kodeVa: string }> = {
   BNI: { nama: "BNI Virtual Account", kodeVa: "8808 0812 3456 7890" },
 };
 
-const LABEL_METODE: Record<Draf["metodePembayaran"], string> = {
+export const LABEL_METODE: Record<Draf["metodePembayaran"], string> = {
   qris: "QRIS Instan",
   transfer: "Transfer Bank / Virtual Account",
   butik: "Bayar di Butik Koes Busana",
@@ -52,8 +48,20 @@ export function InstruksiBayar({
   const [bank, setBank] = useState<BankKode>("BCA");
   const [qrUrl, setQrUrl] = useState<string>("");
   const [selesai, setSelesai] = useState(false);
+  const [simulasi, setSimulasi] = useState<HasilSimulasi | null>(null);
+  // Hanya pembayaran virtual yang dibatasi waktu; bayar di butik boleh kapan saja.
+  const berbatas = metode !== "butik";
   const [salinTeks, setSalinTeks] = useState<string | null>(null);
-  const [sisaDetik, setSisaDetik] = useState(24 * 60 * 60 - 1);
+  // Batas waktu sama dengan pembayaran online di server: 45 menit.
+  const [tenggat] = useState(() => new Date(Date.now() + BATAS_BAYAR_MENIT * 60_000));
+  const sisaDetik = useSisaDetik(selesai || !berbatas ? null : tenggat) ?? BATAS_BAYAR_MENIT * 60;
+  const kedaluwarsa = simulasi === "kedaluwarsa" || (berbatas && !selesai && sisaDetik === 0);
+
+  function pilihSimulasi(hasil: HasilSimulasi) {
+    setSimulasi(hasil);
+    setSelesai(hasil === "valid");
+    window.scrollTo({ top: 0 });
+  }
 
   useEffect(() => {
     if (metode !== "qris" || selesai) return;
@@ -67,24 +75,14 @@ export function InstruksiBayar({
       .catch(() => setQrUrl(""));
   }, [metode, nomorPesanan, nominalBayar, selesai]);
 
-  useEffect(() => {
-    if (selesai) return;
-    const timer = setInterval(() => {
-      setSisaDetik((d) => (d > 0 ? d - 1 : 0));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [selesai]);
-
   // Cek status pembayaran otomatis ke server (untuk QRIS bila paymentId tersedia).
   useEffect(() => {
-    if (selesai || !paymentId || metode !== "qris") return;
+    if (selesai || kedaluwarsa || !paymentId || metode !== "qris") return;
 
     let aktif = true;
     const cek = async () => {
       try {
-        const { status } = await kirim<{ status: string }>(
-          `/api/pembayaran/${paymentId}/periksa`
-        );
+        const { status } = await kirim<{ status: string }>(`/api/pembayaran/${paymentId}/periksa`);
         if (aktif && status === "valid") {
           setSelesai(true);
         }
@@ -98,7 +96,7 @@ export function InstruksiBayar({
       aktif = false;
       clearInterval(interval);
     };
-  }, [metode, paymentId, selesai]);
+  }, [metode, paymentId, selesai, kedaluwarsa]);
 
   const jam = String(Math.floor(sisaDetik / 3600)).padStart(2, "0");
   const menit = String(Math.floor((sisaDetik % 3600) / 60)).padStart(2, "0");
@@ -110,13 +108,16 @@ export function InstruksiBayar({
     setTimeout(() => setSalinTeks(null), 2000);
   }
 
+  const catatanSimulasi = simulasi && (
+    <p className="mt-3 text-sm font-semibold text-clay-deep">
+      Ini simulasi. Status pesanan sebenarnya tidak berubah.
+    </p>
+  );
+
   if (selesai) {
     return (
       <div className="mx-auto max-w-2xl py-4">
-        <div
-          role="status"
-          className="rounded-panel border border-olive-deep/30 bg-sage p-6 md:p-8"
-        >
+        <div role="status" className="rounded-panel border border-olive-deep/30 bg-sage p-6 md:p-8">
           <div className="flex items-start gap-4">
             <span className="grid size-12 shrink-0 place-items-center rounded-full bg-olive-deep text-paper">
               <CheckCircle2 aria-hidden className="size-6" />
@@ -131,6 +132,7 @@ export function InstruksiBayar({
                 <strong className="text-ink">{nomorPesanan}</strong> telah terverifikasi secara
                 otomatis.
               </p>
+              {catatanSimulasi}
             </div>
           </div>
         </div>
@@ -190,6 +192,60 @@ export function InstruksiBayar({
     );
   }
 
+  if (simulasi === "ditolak") {
+    return (
+      <div className="mx-auto max-w-2xl py-4">
+        <div role="alert" className="rounded-panel border border-clay/40 bg-clay-soft p-6 md:p-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-clay-deep">
+            Pembayaran gagal
+          </p>
+          <h1 className="judul-2 mt-1 text-ink">Pembayaran tidak berhasil</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            Pembayaran pesanan <strong className="text-ink">{nomorPesanan}</strong> ditolak
+            penyedia. Pesananmu tetap tersimpan, dan kamu bisa mencoba lagi atau memakai cara bayar
+            lain.
+          </p>
+          {catatanSimulasi}
+          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            <Tombol onClick={() => setSimulasi(null)} className="w-full">
+              Coba bayar lagi
+            </Tombol>
+            <Tombol varian="garis" onClick={onGantiMetode} className="w-full">
+              Pilih cara bayar lain
+            </Tombol>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (kedaluwarsa) {
+    return (
+      <div className="mx-auto max-w-2xl py-4">
+        <div role="alert" className="rounded-panel border border-clay/40 bg-clay-soft p-6 md:p-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-clay-deep">
+            Pembayaran kedaluwarsa
+          </p>
+          <h1 className="judul-2 mt-1 text-ink">Waktu pembayaran habis</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            Batas {BATAS_BAYAR_MENIT} menit untuk pesanan{" "}
+            <strong className="text-ink">{nomorPesanan}</strong> sudah lewat. Pesananmu tetap
+            tersimpan; buka halaman pesanan untuk membayar ulang.
+          </p>
+          {catatanSimulasi}
+          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            <TombolTautan href={`/pesanan-saya/${nomorPesanan}`} className="w-full">
+              Buka pesanan
+            </TombolTautan>
+            <Tombol varian="garis" onClick={onGantiMetode} className="w-full">
+              Pilih cara bayar lain
+            </Tombol>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-2xl py-2">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-5">
@@ -197,15 +253,19 @@ export function InstruksiBayar({
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
             Nomor Pesanan: {nomorPesanan}
           </p>
-          <h1 className="judul-2 mt-1 text-ink">Selesaikan Pembayaran</h1>
+          <h1 className="judul-2 mt-1 text-ink">
+            {berbatas ? "Selesaikan Pembayaran" : "Pesanan tercatat"}
+          </h1>
           <p className="mt-1 text-xs text-muted">{LABEL_METODE[metode]}</p>
         </div>
-        <div className="flex items-center gap-2 rounded-kartu border border-line bg-linen px-3.5 py-2 text-xs font-semibold text-ink">
-          <Clock aria-hidden className="size-4 text-olive-deep" />
-          <span>
-            Batas waktu: {jam}:{menit}:{detik}
-          </span>
-        </div>
+        {berbatas && (
+          <div className="flex items-center gap-2 rounded-kartu border border-line bg-linen px-3.5 py-2 text-xs font-semibold text-ink">
+            <Clock aria-hidden className="size-4 text-olive-deep" />
+            <span>
+              Batas waktu: {jam}:{menit}:{detik}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Kartu Instruksi Pembayaran */}
@@ -249,11 +309,7 @@ export function InstruksiBayar({
             <div className="my-5 rounded-panel border border-line bg-white p-4 shadow-xs">
               {qrUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={qrUrl}
-                  alt="Kode QRIS Pembayaran Koes Busana"
-                  className="size-48"
-                />
+                <img src={qrUrl} alt="Kode QRIS Pembayaran Koes Busana" className="size-48" />
               ) : (
                 <div className="grid size-48 place-items-center text-muted">
                   <QrCode className="size-24 text-olive-deep" />
@@ -267,8 +323,8 @@ export function InstruksiBayar({
                 3. Pastikan nama merchant adalah <strong>Koes Busana</strong> dan nominal sesuai.
               </li>
               <li>
-                4. Setelah Anda menyelesaikan pembayaran, halaman ini akan{" "}
-                <strong>otomatis</strong> beralih ke konfirmasi pembayaran selesai.
+                4. Setelah Anda menyelesaikan pembayaran, halaman ini akan <strong>otomatis</strong>{" "}
+                beralih ke konfirmasi pembayaran selesai.
               </li>
             </ol>
 
@@ -294,7 +350,7 @@ export function InstruksiBayar({
                     "rounded-tombol border py-2 text-xs font-semibold transition-colors",
                     bank === b
                       ? "border-olive-deep bg-sage text-olive-deep"
-                      : "border-line bg-white text-ink hover:border-line-strong"
+                      : "border-line bg-white text-ink hover:border-line-strong",
                   )}
                 >
                   {b}
@@ -315,7 +371,7 @@ export function InstruksiBayar({
                       rekening && bank === rekening.bank
                         ? rekening.nomor
                         : BANK_VA[bank].kodeVa.replace(/\s+/g, ""),
-                      "va"
+                      "va",
                     )
                   }
                   className="min-h-9 px-3 text-xs"
@@ -361,13 +417,22 @@ export function InstruksiBayar({
               <p className="mt-0.5 text-xs text-muted">Jam layanan: {toko.jam}</p>
             </div>
             <p className="text-xs leading-relaxed text-muted">
-              Pesanan Anda sudah tercatat. Tunjukkan nomor pesanan{" "}
-              <strong>{nomorPesanan}</strong> saat datang ke butik untuk melakukan pengukuran atau
-              pembayaran di lokasi.
+              Pesanan Anda sudah tercatat. Tunjukkan nomor pesanan <strong>{nomorPesanan}</strong>{" "}
+              saat datang ke butik untuk melakukan pengukuran atau pembayaran di lokasi. Tidak ada
+              batas waktu pembayaran, tetapi kain baru dipotong setelah DP diterima.
             </p>
             <TombolTautan href={`/pesanan-saya/${nomorPesanan}`} className="w-full">
               Lihat Detail Pesanan Saya
             </TombolTautan>
+          </div>
+        )}
+
+        {modeLokal && berbatas && (
+          <div className="mt-6">
+            <TombolSimulasi
+              keterangan="Untuk mencoba tampilan tiap hasil. Status pesanan sebenarnya tidak berubah."
+              onPilih={pilihSimulasi}
+            />
           </div>
         )}
 

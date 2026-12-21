@@ -1,11 +1,13 @@
 import "server-only";
 import { sanityServerClient } from "@/sanity/lib/server";
+import { lewatTenggat } from "@/lib/batas-bayar";
+import { sapuPembayaranKedaluwarsa } from "@/lib/payments";
 import type { DetailPesanan } from "@/lib/tipe";
 
 const kolomDetail = `
   _id, nomorPesanan, tanggalPesan, deadline, status, statusPembayaran,
   namaPemesan, noWhatsapp, pengambilan, alamatKirim, totalHarga, kesepakatanCustom,
-  hargaDikonfirmasiAt, stokTerpotong,
+  hargaDikonfirmasiAt, stokTerpotong, caraUkur, jadwalUkur{tanggal, jam},
   "ongkir": coalesce(ongkir, 0),
   "userId": user._ref,
   "email": user->email,
@@ -23,13 +25,14 @@ const kolomDetail = `
     catatanPelanggan, dibayarAt, diverifikasiAt, "adaBukti": defined(buktiKunci)
   },
   "revisions": *[_type == "revision" && order._ref == ^._id] | order(createdAt asc) {
-    _id, deskripsi, status, diajukanOleh, createdAt
+    _id, deskripsi, status, diajukanOleh, createdAt,
+    "lampiran": coalesce(lampiran[]{ _key, catatan }, [])
   },
   "handover": *[_type == "handover" && order._ref == ^._id][0]{
     metode, kurir, nomorResi, tanggalSerah
   },
   "invoice": *[_type == "invoice" && order._ref == ^._id][0]{
-    nomorInvoice, totalTagihan, jumlahDP, jumlahDibayar, sisaTagihan, statusBayar
+    nomorInvoice, totalTagihan, jumlahDP, jumlahDibayar, sisaTagihan, statusBayar, createdAt, updatedAt
   }
 `;
 
@@ -46,4 +49,18 @@ export async function ambilPesananByNomor(nomor: string): Promise<DetailPesanan 
     `*[_type == "order" && nomorPesanan == $nomor][0] {${kolomDetail}}`,
     { nomor }
   );
+}
+
+/**
+ * Seperti `ambilPesananByNomor`, tetapi pembayaran online yang sudah lewat batas
+ * waktu ditutup lebih dulu, jadi halaman tidak menampilkan tagihan yang mati.
+ */
+export async function ambilPesananSegar(nomor: string): Promise<DetailPesanan | null> {
+  const p = await ambilPesananByNomor(nomor);
+  const adaYangLewat = p?.payments.some(
+    (b) => b.statusVerifikasi === "pending" && b.metode !== "transfer" && b.metode !== "tunai" && lewatTenggat(b.dibayarAt)
+  );
+  if (!p || !adaYangLewat) return p;
+  await sapuPembayaranKedaluwarsa(p._id);
+  return ambilPesananByNomor(nomor);
 }

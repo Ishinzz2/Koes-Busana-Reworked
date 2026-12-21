@@ -28,9 +28,9 @@ type ProdukContoh = {
 };
 
 const bahan = {
-  katun: { nama: "Kain Katun", warna: "Putih", satuan: "meter", stokSaatIni: 40, batasMinimum: 10 },
-  linen: { nama: "Kain Linen", warna: "Natural", satuan: "meter", stokSaatIni: 8, batasMinimum: 10 },
-  kancing: { nama: "Kancing", warna: "Cokelat", satuan: "buah", stokSaatIni: 120, batasMinimum: 30 },
+  katun: { nama: "Kain Katun", warna: "Putih", satuan: "meter", stokSaatIni: 40, batasMinimum: 10, hargaPerSatuan: 28000 },
+  linen: { nama: "Kain Linen", warna: "Natural", satuan: "meter", stokSaatIni: 8, batasMinimum: 10, hargaPerSatuan: 65000 },
+  kancing: { nama: "Kancing", warna: "Cokelat", satuan: "buah", stokSaatIni: 120, batasMinimum: 30, hargaPerSatuan: 500 },
 };
 
 const produk: ProdukContoh[] = [

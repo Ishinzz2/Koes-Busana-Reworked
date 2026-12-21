@@ -215,6 +215,22 @@ export const revisionType = defineType({
       type: "datetime",
       initialValue: () => new Date().toISOString(),
     }),
+    defineField({
+      name: "lampiran",
+      title: "Lampiran Gambar",
+      description: "Foto pendukung revisi. Berkas disimpan privat, bukan di Sanity.",
+      type: "array",
+      of: [
+        {
+          type: "object",
+          name: "lampiranRevisi",
+          fields: [
+            defineField({ name: "kunci", title: "Kunci Berkas", type: "string", readOnly: true }),
+            defineField({ name: "catatan", title: "Catatan", type: "text", rows: 2 }),
+          ],
+        },
+      ],
+    }),
   ],
   preview: {
     select: {

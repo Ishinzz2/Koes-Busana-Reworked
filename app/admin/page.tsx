@@ -8,9 +8,11 @@ import { labelJenisBayar } from "@/lib/admin-labels";
 import { cn } from "@/lib/cn";
 import { formatRupiah } from "@/lib/format";
 import { wajibAdmin } from "@/lib/guard";
+import { sapuPembayaranKedaluwarsa } from "@/lib/payments";
 
 export default async function RingkasanAdmin() {
   await wajibAdmin();
+  await sapuPembayaranKedaluwarsa();
   const { aktif, menunggu, menipis, deadline } = await ambilRingkasan();
   const butuhHarga = aktif.filter((p) => p.statusPembayaran === "menunggu_harga");
   const jumlahDeadline = deadline.terlewat.length + deadline.mendekat.length;

@@ -65,6 +65,7 @@ export type Bahan = {
   satuan: string;
   stokSaatIni: number;
   batasMinimum: number;
+  hargaPerSatuan: number;
 };
 
 export type Mutasi = {
@@ -92,7 +93,8 @@ async function ambilBahan(): Promise<Bahan[]> {
   return sanityServerClient.fetch<Bahan[]>(
     `*[_type == "material"] | order(nama asc) {
       _id, nama, warna, satuan,
-      "stokSaatIni": coalesce(stokSaatIni, 0), "batasMinimum": coalesce(batasMinimum, 0)
+      "stokSaatIni": coalesce(stokSaatIni, 0), "batasMinimum": coalesce(batasMinimum, 0),
+      "hargaPerSatuan": coalesce(hargaPerSatuan, 0)
     }`
   );
 }

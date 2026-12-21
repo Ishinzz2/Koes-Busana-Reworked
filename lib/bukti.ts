@@ -29,3 +29,7 @@ export function galatBerkas(berkas: { size: number; type: string }): string | nu
   }
   return null;
 }
+
+/** Lampiran revisi: jumlah gambar dan batas total, di bawah batas unggahan Vercel (4,5 MB). */
+export const MAKS_GAMBAR_REVISI = 6;
+export const MAKS_TOTAL_REVISI = 4_000_000;

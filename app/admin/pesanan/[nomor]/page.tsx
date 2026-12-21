@@ -1,23 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, PackageCheck } from "lucide-react";
+import { CatatUkuran } from "@/components/admin/catat-ukuran";
 import { CatatTunai, StatusRevisi } from "@/components/admin/aksi-pesanan";
 import { FormHarga } from "@/components/admin/form-harga";
 import { FormSerahTerima } from "@/components/admin/form-serah-terima";
 import { FormStatus } from "@/components/admin/form-status";
 import { VerifikasiBukti } from "@/components/admin/verifikasi-bukti";
+import { LampiranRevisi } from "@/components/pesanan/lampiran-revisi";
+import { DaftarUkuran } from "@/components/pesanan/daftar-ukuran";
 import { DaftarItem } from "@/components/pesanan/baris-item";
 import { Pesan } from "@/components/ui/halaman";
 import { Baris, JudulKartu, Kartu } from "@/components/ui/kartu";
-import { LencanaBayar, LencanaRevisi, LencanaStatus, LencanaVerifikasi } from "@/components/ui/lencana";
+import { Lencana, LencanaBayar, LencanaRevisi, LencanaStatus, LencanaVerifikasi } from "@/components/ui/lencana";
 import { TombolLuar, TombolTautan } from "@/components/ui/tombol";
 import { labelJenisBayar, labelMetode, labelStatus } from "@/lib/admin-labels";
+import { cn } from "@/lib/cn";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { petaFoto } from "@/lib/foto";
 import { wajibAdmin } from "@/lib/guard";
 import { STATUS_PESANAN, bolehTransisi, butuhStok, statusTerminal } from "@/lib/order-status";
-import { ambilPesananByNomor } from "@/lib/pesanan-baca";
+import { ambilPesananSegar } from "@/lib/pesanan-baca";
 import { formatNomorWa, siteUrl } from "@/lib/site";
 import { DP_PERSEN, dpTerpenuhi, pilihanBayar, sudahLunas } from "@/lib/tagihan";
 import type { DetailPesanan } from "@/lib/tipe";
@@ -43,7 +47,7 @@ const nomorInternasional = (nomor: string) => nomor.replace(/\D/g, "").replace(/
 
 export default async function DetailPesananAdmin({ params }: PageProps<"/admin/pesanan/[nomor]">) {
   await wajibAdmin();
-  const p = await ambilPesananByNomor((await params).nomor);
+  const p = await ambilPesananSegar((await params).nomor);
   if (!p) notFound();
 
   const foto = await petaFoto(p.items.map((i) => i.slugSnapshot));
@@ -55,6 +59,7 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
   const pilihanStatus = STATUS_PESANAN.filter(
     (s) => s !== "selesai" && bolehTransisi(p.status, s) && (bolehProduksi || !butuhStok(s))
   );
+  const siapSerah = !p.handover && p.status === "siap" && sudahLunas(p.statusPembayaran);
   const ukuran = p.items[0]?.measurements ?? [];
 
   return (
@@ -126,18 +131,17 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
           </Kartu>
 
           <Kartu>
-            <JudulKartu>Ukuran badan</JudulKartu>
-            {ukuran.length > 0 ? (
-              <dl className="grid gap-x-10 sm:grid-cols-2">
-                {ukuran.map((u) => (
-                  <Baris key={u._id} label={u.namaUkuran}>
-                    {u.nilai.toLocaleString("id-ID")} {u.satuan}
-                  </Baris>
-                ))}
-              </dl>
-            ) : (
-              <p className="text-sm text-muted">Pelanggan tidak mengisi ukuran badan.</p>
-            )}
+            <JudulKartu
+              aksi={
+                !final &&
+                p.caraUkur !== "standar" && (
+                  <CatatUkuran key={ukuran.map((u) => u._id).join()} orderId={p._id} awal={ukuran} />
+                )
+              }
+            >
+              Ukuran
+            </JudulKartu>
+            <DaftarUkuran pesanan={p} />
           </Kartu>
 
           {p.revisions.length > 0 && (
@@ -151,6 +155,7 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
                   >
                     <div className="max-w-md">
                       <p className="font-semibold whitespace-pre-line">{r.deskripsi}</p>
+                      <LampiranRevisi revisi={r} />
                       <p className="text-muted">Diajukan {formatTanggal(r.createdAt)}</p>
                     </div>
                     {final ? (
@@ -164,8 +169,28 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
             </Kartu>
           )}
 
-          <Kartu>
-            <JudulKartu>Serah terima</JudulKartu>
+          {/* Disorot karena serah terima menutup pesanan dan tidak bisa diulang. */}
+          <Kartu
+            aria-labelledby="judul-serah-terima"
+            className={cn(
+              "border-olive-deep/35 bg-sage shadow-[inset_4px_0_0_var(--color-olive-deep)]",
+              siapSerah && "ring-2 ring-olive-deep/25"
+            )}
+          >
+            <JudulKartu
+              aksi={
+                p.handover ? (
+                  <Lencana nada="sage">Tercatat</Lencana>
+                ) : siapSerah ? (
+                  <Lencana nada="tua">Perlu dicatat</Lencana>
+                ) : null
+              }
+            >
+              <span id="judul-serah-terima" className="inline-flex items-center gap-2 text-olive-deep">
+                <PackageCheck aria-hidden className="size-4" />
+                Serah terima
+              </span>
+            </JudulKartu>
             {p.handover ? (
               <dl>
                 <Baris label="Cara">
@@ -174,7 +199,7 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
                 {p.handover.nomorResi && <Baris label="Nomor resi">{p.handover.nomorResi}</Baris>}
                 <Baris label="Tanggal">{formatTanggal(p.handover.tanggalSerah)}</Baris>
               </dl>
-            ) : p.status === "siap" && sudahLunas(p.statusPembayaran) ? (
+            ) : siapSerah ? (
               <FormSerahTerima orderId={p._id} awal={p.pengambilan} />
             ) : (
               <p className="text-sm text-muted">

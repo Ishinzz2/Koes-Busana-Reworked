@@ -1,6 +1,6 @@
 # Koes Busana
 
-Situs katalog, pemesanan, dan pembayaran untuk penjahit Koes Busana di Pasarkemis, Tangerang.
+Situs katalog, pemesanan, dan pembayaran untuk penjahit Koes Busana di Ciledug, Kota Tangerang.
 
 - **Pelanggan**: katalog, wishlist, profil ukuran, pemesanan beberapa produk sekaligus, pembayaran QRIS, GoPay, atau transfer bank, pantauan produksi, revisi, dan invoice.
 - **Admin**: harga final dan ongkir, verifikasi bukti transfer, status produksi, serah terima, stok bahan, dan deadline.

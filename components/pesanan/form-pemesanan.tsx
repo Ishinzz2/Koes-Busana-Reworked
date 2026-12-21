@@ -3,25 +3,27 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { Check, ChevronDown, HelpCircle, Plus, X } from "lucide-react";
+import { Check, HelpCircle, Plus, X } from "lucide-react";
 import { Pesan } from "@/components/ui/halaman";
-import { Area, Isian, Pilihan, kelasIsian } from "@/components/ui/isian";
+import { Isian, Pilihan, kelasIsian } from "@/components/ui/isian";
 import { PengaturJumlah } from "@/components/ui/pengatur-jumlah";
 import { PilihUkuran } from "@/components/ui/pilih-ukuran";
 import { Tombol } from "@/components/ui/tombol";
-import { labelHubungan } from "@/lib/admin-labels";
 import { cn } from "@/lib/cn";
-import { formatRupiah } from "@/lib/format";
+import { formatRupiah, tanggalWib } from "@/lib/format";
 import type { ProfilUkuran } from "@/lib/profil-ukuran";
 import { toko } from "@/lib/site";
 import type { Alamat } from "@/lib/tipe";
+import { galatJadwalUkur, labelCaraUkur } from "@/lib/ukuran";
 import { kunciBaru, type Draf, type ItemDraf } from "./draf";
 import type { BarisPesan, ProdukPesan } from "./pemesanan";
 import { RingkasanPesan } from "./ringkasan";
-import { EditorUkuran, dariProfil, galatUkuran } from "./ukuran-badan";
+import { BagianCaraUkur } from "./cara-ukur";
+import { TabelUkuran } from "./tabel-ukuran";
+import { galatUkuran, keUkuran } from "./ukuran-badan";
 
 export type GalatPemesanan = Partial<
-  Record<"produk" | "namaPemesan" | "noWhatsapp" | "ukuran" | keyof Alamat, string>
+  Record<"produk" | "namaPemesan" | "noWhatsapp" | "ukuran" | "jadwal" | keyof Alamat, string>
 >;
 
 /** Validasi cepat di browser; server tetap memeriksa ulang semuanya. */
@@ -32,8 +34,18 @@ export function galatPemesanan(d: Draf): GalatPemesanan {
   if (namaGabung.length < 2) g.namaPemesan = "Nama depan wajib diisi.";
   const digit = d.noWhatsapp.replace(/\D/g, "").length;
   if (digit < 9 || digit > 15) g.noWhatsapp = "Isi nomor WhatsApp yang aktif, 9 sampai 15 angka.";
-  const ukuran = galatUkuran(d.ukuranBadan);
-  if (ukuran) g.ukuran = ukuran;
+  if (d.caraUkur === "badan") {
+    const ukuran =
+      galatUkuran(d.ukuranBadan) ??
+      (keUkuran(d.ukuranBadan).length === 0
+        ? "Isi ukuran badan, atau pilih diukur di tempat jahit."
+        : null);
+    if (ukuran) g.ukuran = ukuran;
+  }
+  if (d.caraUkur === "ditempat") {
+    const jadwal = galatJadwalUkur(d.jadwalUkur, tanggalWib());
+    if (jadwal) g.jadwal = jadwal;
+  }
   if (d.pengambilan === "kirim") {
     const a = d.alamatKirim;
     if (a.jalan.trim().length < 5) g.jalan = "Tulis alamat lengkap (jalan dan nomor rumah).";
@@ -88,7 +100,6 @@ export function FormPemesanan({
   onLanjut: () => void;
 }) {
   const [pilihTerbuka, setPilihTerbuka] = useState(baris.length === 0);
-  const [ukuranTerbuka, setUkuranTerbuka] = useState(false);
   const [kategori, setKategori] = useState<string | null>(null);
   const daftarKategori = [...new Set(produk.map((p) => p.kategori).filter(Boolean))];
   const tampil = kategori ? produk.filter((p) => p.kategori === kategori) : produk;
@@ -137,8 +148,125 @@ export function FormPemesanan({
         onLanjut();
       }}
     >
-      <div className="grid gap-8">
-        {/* Produk dipesan (ringkas & dapat diubah) */}
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-8">
+        {/* 1. Kontak */}
+        <section aria-labelledby="judul-kontak">
+          <div className="mb-3 flex items-baseline justify-between gap-4">
+            <h2 id="judul-kontak" className="font-serif text-2xl font-semibold text-ink">
+              Kontak
+            </h2>
+            {!masuk && (
+              <Link
+                href="/masuk?lanjut=/pesanan"
+                className="text-sm font-medium text-ink underline underline-offset-4 hover:text-olive-deep"
+              >
+                Masuk
+              </Link>
+            )}
+          </div>
+          <div className="relative">
+            <input
+              type="text"
+              aria-label="Email atau nomor ponsel / WhatsApp"
+              placeholder="Email atau nomor ponsel / WhatsApp"
+              value={draf.kontak}
+              onChange={(e) => {
+                const v = e.target.value;
+                const digit = v.replace(/\D/g, "");
+                ubah({
+                  kontak: v,
+                  ...(digit.length >= 9 && !v.includes("@") && !draf.noWhatsapp
+                    ? { noWhatsapp: v }
+                    : {}),
+                });
+              }}
+              className={cn(kelasIsian, "pr-11")}
+            />
+            <span
+              title="Digunakan untuk mengirimkan konfirmasi pesanan dan progres jahitan"
+              className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-muted"
+            >
+              <HelpCircle aria-hidden className="size-4" />
+            </span>
+          </div>
+          <label className="mt-3 flex items-center gap-2.5 text-xs text-muted">
+            <input
+              type="checkbox"
+              checked={draf.kirimUpdate}
+              onChange={(e) => ubah({ kirimUpdate: e.target.checked })}
+              className="size-4 rounded-badge border-line-strong accent-olive-deep"
+            />
+            <span>Kirimi saya email berita, promo, dan update status pesanan</span>
+          </label>
+        </section>
+
+        {/* 2. Metode pengiriman: dipilih lebih dulu agar jelas perlu alamat atau tidak */}
+        <section aria-labelledby="judul-metode-kirim">
+          <h2 id="judul-metode-kirim" className="mb-3 font-serif text-2xl font-semibold text-ink">
+            Metode pengiriman
+          </h2>
+          <div className="overflow-hidden rounded-kartu border border-line bg-panel divide-y divide-line">
+            <label
+              className={cn(
+                "flex cursor-pointer items-start justify-between gap-4 p-4 transition-colors",
+                draf.pengambilan === "kirim" ? "bg-linen/60" : "bg-white hover:bg-paper"
+              )}
+            >
+              <span className="flex items-start gap-3">
+                <input
+                  type="radio"
+                  name="pengambilan"
+                  value="kirim"
+                  checked={draf.pengambilan === "kirim"}
+                  onChange={() => ubah({ pengambilan: "kirim" })}
+                  className="mt-1 size-4 accent-olive-deep"
+                />
+                <span>
+                  <span className="block text-sm font-semibold text-ink">
+                    Kirim ke alamat (Ekspedisi Reguler)
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted">
+                    Estimasi 2–3 hari kerja. Ongkos kirim ditetapkan admin setelah pesanan masuk.
+                  </span>
+                </span>
+              </span>
+            </label>
+
+            <label
+              className={cn(
+                "flex cursor-pointer items-start justify-between gap-4 p-4 transition-colors",
+                draf.pengambilan === "ambil" ? "bg-linen/60" : "bg-white hover:bg-paper"
+              )}
+            >
+              <span className="flex items-start gap-3">
+                <input
+                  type="radio"
+                  name="pengambilan"
+                  value="ambil"
+                  checked={draf.pengambilan === "ambil"}
+                  onChange={() => ubah({ pengambilan: "ambil" })}
+                  className="mt-1 size-4 accent-olive-deep"
+                />
+                <span>
+                  <span className="block text-sm font-semibold text-ink">
+                    Ambil langsung di butik Koes Busana
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted">{toko.ringkas}</span>
+                </span>
+              </span>
+              <span className="text-sm font-semibold text-olive-deep">Gratis</span>
+            </label>
+          </div>
+
+          {draf.pengambilan === "kirim" && !alamatTerisi && (
+            <div className="mt-3 rounded-kartu border border-line bg-linen/70 p-4 text-xs leading-relaxed text-muted">
+              Masukkan alamat pengiriman Anda untuk melihat opsi ekspedisi yang tersedia, atau pilih
+              ambil langsung di butik Koes Busana.
+            </div>
+          )}
+        </section>
+
+        {/* 3. Produk dipesan (ringkas & dapat diubah) */}
         <section aria-labelledby="judul-produk-dipesan" className="rounded-panel border border-line bg-panel p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -194,7 +322,9 @@ export function FormPemesanan({
                     </button>
                   </div>
                   <div className="flex flex-wrap items-end justify-between gap-3">
-                    {b.produk.ukuran.length > 0 ? (
+                    {draf.caraUkur !== "standar" ? (
+                      <span className="text-sm text-muted">{labelCaraUkur[draf.caraUkur]}</span>
+                    ) : b.produk.ukuran.length > 0 ? (
                       <PilihUkuran
                         label="Ukuran"
                         pilihan={b.produk.ukuran}
@@ -210,6 +340,9 @@ export function FormPemesanan({
                       onUbah={(jumlah) => ubahItem(b.kunci, { jumlah })}
                     />
                   </div>
+                  {draf.caraUkur === "standar" && (
+                    <TabelUkuran tabel={b.produk.tabelUkuran} terpilih={b.ukuran} />
+                  )}
                 </li>
               ))}
             </ul>
@@ -285,73 +418,15 @@ export function FormPemesanan({
           )}
         </section>
 
-        {/* 1. Kontak */}
-        <section aria-labelledby="judul-kontak">
-          <div className="mb-3 flex items-baseline justify-between gap-4">
-            <h2 id="judul-kontak" className="font-serif text-2xl font-semibold text-ink">
-              Kontak
-            </h2>
-            {!masuk && (
-              <Link
-                href="/masuk?lanjut=/pesanan"
-                className="text-sm font-medium text-ink underline underline-offset-4 hover:text-olive-deep"
-              >
-                Masuk
-              </Link>
-            )}
-          </div>
-          <div className="relative">
-            <input
-              type="text"
-              aria-label="Email atau nomor ponsel / WhatsApp"
-              placeholder="Email atau nomor ponsel / WhatsApp"
-              value={draf.kontak}
-              onChange={(e) => {
-                const v = e.target.value;
-                const digit = v.replace(/\D/g, "");
-                ubah({
-                  kontak: v,
-                  ...(digit.length >= 9 && !v.includes("@") && !draf.noWhatsapp
-                    ? { noWhatsapp: v }
-                    : {}),
-                });
-              }}
-              className={cn(kelasIsian, "pr-11")}
-            />
-            <span
-              title="Digunakan untuk mengirimkan konfirmasi pesanan dan progres jahitan"
-              className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-muted"
-            >
-              <HelpCircle aria-hidden className="size-4" />
-            </span>
-          </div>
-          <label className="mt-3 flex items-center gap-2.5 text-xs text-muted">
-            <input
-              type="checkbox"
-              checked={draf.kirimUpdate}
-              onChange={(e) => ubah({ kirimUpdate: e.target.checked })}
-              className="size-4 rounded-badge border-line-strong accent-olive-deep"
-            />
-            <span>Kirimi saya email berita, promo, dan update status pesanan</span>
-          </label>
-        </section>
+        {/* 4. Cara menentukan ukuran */}
+        <BagianCaraUkur draf={draf} ubah={ubah} baris={baris} profil={profil} galat={galat} />
 
-        {/* 2. Pengantaran */}
+        {/* 5. Pengantaran */}
         <section aria-labelledby="judul-pengantaran">
           <h2 id="judul-pengantaran" className="mb-3 font-serif text-2xl font-semibold text-ink">
             Pengantaran
           </h2>
           <div className="grid gap-3.5">
-            <Pilihan
-              label="Negara/Wilayah"
-              value={draf.negara}
-              onChange={(e) => ubah({ negara: e.target.value })}
-            >
-              <option value="Indonesia">Indonesia</option>
-              <option value="Malaysia">Malaysia</option>
-              <option value="Singapura">Singapura</option>
-            </Pilihan>
-
             <div className="grid gap-3.5 sm:grid-cols-2">
               <Isian
                 label="Nama depan"
@@ -475,160 +550,7 @@ export function FormPemesanan({
           </div>
         </section>
 
-        {/* 3. Metode pengiriman */}
-        <section aria-labelledby="judul-metode-kirim">
-          <h2 id="judul-metode-kirim" className="mb-3 font-serif text-2xl font-semibold text-ink">
-            Metode pengiriman
-          </h2>
-          <div className="overflow-hidden rounded-kartu border border-line bg-panel divide-y divide-line">
-            <label
-              className={cn(
-                "flex cursor-pointer items-start justify-between gap-4 p-4 transition-colors",
-                draf.pengambilan === "kirim" ? "bg-linen/60" : "bg-white hover:bg-paper"
-              )}
-            >
-              <span className="flex items-start gap-3">
-                <input
-                  type="radio"
-                  name="pengambilan"
-                  value="kirim"
-                  checked={draf.pengambilan === "kirim"}
-                  onChange={() => ubah({ pengambilan: "kirim" })}
-                  className="mt-1 size-4 accent-olive-deep"
-                />
-                <span>
-                  <span className="block text-sm font-semibold text-ink">
-                    Kirim ke alamat (Ekspedisi Reguler)
-                  </span>
-                  <span className="mt-0.5 block text-xs text-muted">
-                    Estimasi 2–3 hari kerja. Ongkos kirim ditetapkan admin setelah pesanan masuk.
-                  </span>
-                </span>
-              </span>
-            </label>
-
-            <label
-              className={cn(
-                "flex cursor-pointer items-start justify-between gap-4 p-4 transition-colors",
-                draf.pengambilan === "ambil" ? "bg-linen/60" : "bg-white hover:bg-paper"
-              )}
-            >
-              <span className="flex items-start gap-3">
-                <input
-                  type="radio"
-                  name="pengambilan"
-                  value="ambil"
-                  checked={draf.pengambilan === "ambil"}
-                  onChange={() => ubah({ pengambilan: "ambil" })}
-                  className="mt-1 size-4 accent-olive-deep"
-                />
-                <span>
-                  <span className="block text-sm font-semibold text-ink">
-                    Ambil langsung di butik Koes Busana
-                  </span>
-                  <span className="mt-0.5 block text-xs text-muted">{toko.ringkas}</span>
-                </span>
-              </span>
-              <span className="text-sm font-semibold text-olive-deep">Gratis</span>
-            </label>
-          </div>
-
-          {draf.pengambilan === "kirim" && !alamatTerisi && (
-            <div className="mt-3 rounded-kartu border border-line bg-linen/70 p-4 text-xs leading-relaxed text-muted">
-              Masukkan alamat pengiriman Anda untuk melihat opsi ekspedisi yang tersedia, atau pilih
-              ambil langsung di butik Koes Busana.
-            </div>
-          )}
-        </section>
-
-        {/* Ukuran badan & catatan model (opsional, dapat dibuka tutup agar ringkas) */}
-        <section className="rounded-panel border border-line bg-panel">
-          <button
-            type="button"
-            aria-expanded={ukuranTerbuka}
-            onClick={() => setUkuranTerbuka(!ukuranTerbuka)}
-            className="flex w-full items-center justify-between gap-4 p-5 text-left"
-          >
-            <div>
-              <span className="block font-serif text-lg font-semibold text-ink">
-                Ukuran badan & catatan jahit
-              </span>
-              <span className="block text-xs text-muted">
-                Opsional — isi bila ingin ukuran custom atau catatan khusus untuk penjahit
-              </span>
-            </div>
-            <ChevronDown
-              aria-hidden
-              className={cn(
-                "size-5 shrink-0 text-muted transition-transform",
-                ukuranTerbuka && "rotate-180"
-              )}
-            />
-          </button>
-
-          <div
-            className={cn(
-              "grid transition-[grid-template-rows,opacity] duration-300 ease-out",
-              ukuranTerbuka ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
-            )}
-          >
-            <div className="overflow-hidden">
-              <div className="grid gap-5 border-t border-line p-5">
-                {profil.length > 0 && (
-                  <div>
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
-                      Pakai profil tersimpan
-                    </p>
-                    <ul className="grid gap-2 sm:grid-cols-2">
-                      {profil.map((p) => (
-                        <li
-                          key={p._id}
-                          className="flex items-center justify-between gap-3 rounded-kartu border border-line bg-white p-3 text-sm"
-                        >
-                          <div>
-                            <p className="font-semibold text-ink">{p.namaPemakai}</p>
-                            <p className="text-xs text-muted">
-                              {labelHubungan[p.hubungan]} · {p.ukuran.length} ukuran
-                            </p>
-                          </div>
-                          <Tombol
-                            type="button"
-                            varian="garis"
-                            className="min-h-9 px-3 text-xs"
-                            onClick={() => ubah({ ukuranBadan: dariProfil(p.ukuran) })}
-                          >
-                            Pakai
-                          </Tombol>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                <EditorUkuran
-                  baris={draf.ukuranBadan}
-                  onUbah={(ukuranBadan) => ubah({ ukuranBadan })}
-                />
-
-                {galat.ukuran && (
-                  <div data-galat tabIndex={-1} className="outline-none">
-                    <Pesan nada="galat">{galat.ukuran}</Pesan>
-                  </div>
-                )}
-
-                <Area
-                  label="Catatan model (opsional)"
-                  maxLength={1000}
-                  placeholder="Misalnya lengan panjang, kancing kayu, warna natural"
-                  value={draf.catatan}
-                  onChange={(e) => ubah({ catatan: e.target.value })}
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 4. Alamat penagihan */}
+        {/* 6. Alamat penagihan */}
         <section aria-labelledby="judul-penagihan">
           <h2 id="judul-penagihan" className="mb-3 font-serif text-2xl font-semibold text-ink">
             Alamat penagihan
@@ -695,6 +617,7 @@ export function FormPemesanan({
       {/* Ringkasan di sebelah kanan */}
       <RingkasanPesan
         baris={baris}
+        pakaiUkuranStandar={draf.caraUkur === "standar"}
         mode="form"
         pengambilan={draf.pengambilan}
         alamatTerisi={alamatTerisi}

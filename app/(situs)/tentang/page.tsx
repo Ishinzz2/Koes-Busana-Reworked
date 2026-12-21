@@ -6,7 +6,7 @@ import { toko } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Tentang kami",
-  description: "Koes Busana adalah UMKM penjahit di Pasarkemis, Tangerang.",
+  description: "Koes Busana adalah UMKM penjahit di Ciledug, Kota Tangerang.",
 };
 export const revalidate = 60;
 
@@ -37,7 +37,7 @@ export default async function HalamanTentang() {
             <h1 className="judul-hero">Penjahit lokal, jahitan yang dipesan.</h1>
             <div className="mt-6 max-w-2xl text-lg leading-8 text-muted">
               <p>
-                Koes Busana adalah UMKM penjahit di Pasarkemis, Tangerang: katalog busana dan jahit
+                Koes Busana adalah UMKM penjahit di Ciledug, Kota Tangerang: katalog busana dan jahit
                 custom untuk kebutuhan sehari-hari, seragam, dan acara.
               </p>
               <p className="mt-4">

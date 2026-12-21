@@ -10,7 +10,10 @@ import { formatRupiah, formatTanggal } from "@/lib/format";
 import { kirim, muatPenuh, useAksi } from "@/lib/klien";
 import { pilihanBayar } from "@/lib/tagihan";
 import type { JenisBayar, Pembayaran, Tagihan } from "@/lib/tipe";
+import { BATAS_BAYAR_MENIT, tenggatBayar } from "@/lib/batas-bayar";
 import { FormTransfer, type Rekening } from "./form-transfer";
+import { TombolSimulasi } from "./tombol-simulasi";
+import { LencanaHitungMundur, useSisaDetik } from "./hitung-mundur";
 
 type Metode = "qris" | "gopay" | "transfer";
 
@@ -26,16 +29,18 @@ export function PanelBayar({
   payments,
   rekening,
   online,
+  simulasi,
 }: {
   orderId: string;
   tagihan: Tagihan;
   payments: Pembayaran[];
   rekening: Rekening | null;
   online: boolean;
+  simulasi: boolean;
 }) {
   const menunggu = payments.find((p) => p.statusVerifikasi === "pending");
   const terakhir = payments.at(-1);
-  if (menunggu) return <PembayaranMenunggu p={menunggu} />;
+  if (menunggu) return <PembayaranMenunggu p={menunggu} simulasi={simulasi} />;
 
   return (
     <>
@@ -46,7 +51,8 @@ export function PanelBayar({
       )}
       {terakhir?.statusVerifikasi === "kedaluwarsa" && (
         <Pesan className="mb-5">
-          Pembayaran {labelMetode[terakhir.metode]} sebelumnya tidak diselesaikan. Kamu bisa mencoba lagi.
+          Pembayaran {labelMetode[terakhir.metode]} sebelumnya tidak diselesaikan dalam batas {BATAS_BAYAR_MENIT} menit.
+          Kamu bisa mencoba lagi.
         </Pesan>
       )}
       <PilihCara orderId={orderId} tagihan={tagihan} rekening={rekening} online={online} />
@@ -152,11 +158,13 @@ function PilihCara({
   );
 }
 
-function PembayaranMenunggu({ p }: { p: Pembayaran }) {
+function PembayaranMenunggu({ p, simulasi }: { p: Pembayaran; simulasi: boolean }) {
   const router = useRouter();
   const { memuat, galat, jalankan } = useAksi();
   const [info, setInfo] = useState<string | null>(null);
   const transfer = p.metode === "transfer";
+  const sisa = useSisaDetik(transfer ? null : tenggatBayar(p.dibayarAt));
+  const habis = !transfer && sisa === 0;
 
   useEffect(() => {
     if (transfer) return;
@@ -170,6 +178,17 @@ function PembayaranMenunggu({ p }: { p: Pembayaran }) {
       batal = true;
     };
   }, [p._id, transfer, router]);
+
+  // Begitu waktu habis, server diminta menutup pembayaran ini lalu halaman dimuat ulang.
+  useEffect(() => {
+    if (!habis) return;
+    const t = setTimeout(() => {
+      kirim(`/api/pembayaran/${p._id}/periksa`)
+        .catch(() => {})
+        .finally(() => router.refresh());
+    }, 61_000);
+    return () => clearTimeout(t);
+  }, [habis, p._id, router]);
 
   const periksa = () =>
     jalankan(async () => {
@@ -195,8 +214,11 @@ function PembayaranMenunggu({ p }: { p: Pembayaran }) {
         {labelJenisBayar[p.jenis]} {formatRupiah(p.jumlah)}, {formatTanggal(p.dibayarAt)}.{" "}
         {transfer
           ? "Admin memeriksa bukti pada jam layanan. Kami kabari hasilnya lewat email."
-          : "Status berubah otomatis setelah pembayaran berhasil."}
+          : habis
+            ? "Waktu pembayaran sudah habis. Halaman ini diperbarui sebentar lagi, lalu kamu bisa membayar ulang."
+            : "Selesaikan pembayaran sebelum waktu habis. Status berubah otomatis setelah pembayaran berhasil."}
       </Pesan>
+      {!transfer && <LencanaHitungMundur sisa={sisa} className="justify-self-start" />}
       {info && <Pesan>{info}</Pesan>}
       {galat && <Pesan nada="galat">{galat}</Pesan>}
       <div className="flex flex-wrap gap-3">
@@ -208,7 +230,7 @@ function PembayaranMenunggu({ p }: { p: Pembayaran }) {
           )
         ) : (
           <>
-            {p.midtransUrl && (
+            {p.midtransUrl && !habis && (
               <Tombol onClick={() => muatPenuh(p.midtransUrl!)} disabled={memuat}>
                 Lanjutkan pembayaran
               </Tombol>
@@ -222,6 +244,18 @@ function PembayaranMenunggu({ p }: { p: Pembayaran }) {
           {transfer ? "Batalkan" : "Ganti cara bayar"}
         </Tombol>
       </div>
+      {simulasi && !transfer && (
+        <TombolSimulasi
+          keterangan="Mengubah status pembayaran ini di data lokal. Tidak ada uang yang berpindah."
+          disabled={memuat}
+          onPilih={(hasil) =>
+            jalankan(async () => {
+              await kirim(`/api/pembayaran/${p._id}/simulasi`, { hasil });
+              router.refresh();
+            })
+          }
+        />
+      )}
     </div>
   );
 }

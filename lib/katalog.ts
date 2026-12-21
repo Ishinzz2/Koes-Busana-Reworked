@@ -2,6 +2,7 @@ import "server-only";
 import { defineQuery } from "next-sanity";
 import { sanityPublicClient } from "@/sanity/lib/server";
 import { urlFor } from "@/sanity/lib/image";
+import { tabelUkuranProduk, type BarisTabelUkuran } from "@/lib/ukuran";
 
 export type Kategori = { slug: string; title: string; description?: string | null };
 
@@ -12,6 +13,8 @@ export type Produk = {
   description?: string | null;
   price?: number | null;
   sizes: string[];
+  /** Angka badan tiap ukuran, sudah digabung dengan angka bawaan. */
+  tabelUkuran: BarisTabelUkuran[];
   jenis?: string | null;
   bahan?: string | null;
   pengerjaan?: string | null;
@@ -22,7 +25,8 @@ export type Produk = {
 };
 
 type GambarDb = { asset?: { _ref: string } | null };
-type ProdukDb = Omit<Produk, "foto" | "sizes"> & {
+type ProdukDb = Omit<Produk, "foto" | "sizes" | "tabelUkuran"> & {
+  tabelUkuran?: BarisTabelUkuran[] | null;
   images?: GambarDb[] | null;
   sizes?: string[] | null;
 };
@@ -44,6 +48,7 @@ const FOTO_DESAIN: Record<string, number> = {
 
 const kolomProduk = `
   _id, name, "slug": slug.current, description, price, sizes, images,
+  tabelUkuran[]{ ukuran, "angka": coalesce(angka[]{namaUkuran, nilai}, []) },
   jenis, bahan, pengerjaan,
   "tersedia": isAvailable != false,
   "kategori": category->{title, description, "slug": slug.current},
@@ -54,13 +59,24 @@ const kolomProduk = `
   })
 `;
 
-function bentuk({ images, sizes, ...p }: ProdukDb): Produk {
+function bentuk({ images, sizes, tabelUkuran, ...p }: ProdukDb): Produk {
   const foto = (images ?? [])
     .filter((g) => g.asset)
     .map((g) => urlFor(g as { asset: { _ref: string } }).width(1200).auto("format").url());
   const nomor = FOTO_DESAIN[p.slug];
   if (foto.length === 0 && nomor) foto.push(`/img/produk-${nomor}.jpg`);
-  return { ...p, sizes: sizes ?? [], foto };
+  const daftar = sizes ?? [];
+  return {
+    ...p,
+    sizes: daftar,
+    tabelUkuran: tabelUkuranProduk({
+      sizes: daftar,
+      jenis: p.jenis,
+      kategoriSlug: p.kategori?.slug,
+      tabelUkuran,
+    }),
+    foto,
+  };
 }
 
 // Katalog berubah jarang. Cache 60 detik membuat editor cukup menunggu semenit.
