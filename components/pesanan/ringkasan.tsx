@@ -191,12 +191,15 @@ export function RingkasanPesan({
               <dt className="text-muted">Estimasi pengerjaan</dt>
               <dd className="font-medium text-ink">{estimasiJahit}</dd>
             </div>
-            <div className="flex items-baseline justify-between gap-4">
-              <dt className="text-muted">Skema pembayaran</dt>
-              <dd className="font-semibold text-ink">
-                {skemaPembayaran === "dp" ? "DP (50%)" : "Lunas (100%)"}
-              </dd>
-            </div>
+            {/* Model konsultasi belum bisa dibayar, jadi skema belum dipilih. */}
+            {!adaKonsultasi && (
+              <div className="flex items-baseline justify-between gap-4">
+                <dt className="text-muted">Skema pembayaran</dt>
+                <dd className="font-semibold text-ink">
+                  {skemaPembayaran === "dp" ? "DP (50%)" : "Lunas (100%)"}
+                </dd>
+              </div>
+            )}
           </>
         ) : (
           <>
@@ -220,13 +223,13 @@ export function RingkasanPesan({
 
       <div className="mt-4 flex items-baseline justify-between gap-4 border-t border-line pt-4">
         <span className="text-base font-semibold text-ink">
-          {mode === "invoice" ? "Total bayar" : "Total"}
+          {adaKonsultasi ? "Total sementara" : mode === "invoice" ? "Total bayar" : "Total"}
         </span>
         <div className="flex items-baseline gap-2 text-right">
           {totalDenganOngkir > 0 && <span className="text-xs font-medium text-muted">IDR</span>}
           <span className="font-serif text-2xl font-semibold text-ink">
             {totalDenganOngkir > 0
-              ? formatRupiah(mode === "invoice" ? nominalBayar : totalDenganOngkir)
+              ? formatRupiah(mode === "invoice" && !adaKonsultasi ? nominalBayar : totalDenganOngkir)
               : "Konsultasi"}
           </span>
         </div>
