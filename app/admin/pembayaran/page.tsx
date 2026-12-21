@@ -6,13 +6,24 @@ import { KepalaHalaman } from "@/components/ui/halaman";
 import { JudulKartu, Kartu } from "@/components/ui/kartu";
 import { LencanaVerifikasi } from "@/components/ui/lencana";
 import { TombolLuar } from "@/components/ui/tombol";
-import { ambilDaftarPembayaran } from "@/lib/admin-data";
+import { ambilDaftarPembayaran, type BarisPembayaran } from "@/lib/admin-data";
 import { labelJenisBayar, labelMetode } from "@/lib/admin-labels";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { wajibAdmin } from "@/lib/guard";
 import { sapuPembayaranKedaluwarsa } from "@/lib/payments";
 
 export const metadata: Metadata = { title: "Pembayaran" };
+
+/** Nama akun, ditambah nama penerima bila pesanannya untuk orang lain. */
+function NamaPelanggan({ p }: { p: BarisPembayaran }) {
+  const nama = p.namaAkun ?? p.namaPemesan;
+  return (
+    <>
+      {nama}
+      {nama !== p.namaPemesan && <span className="text-muted"> (penerima {p.namaPemesan})</span>}
+    </>
+  );
+}
 
 export default async function PembayaranAdmin() {
   await wajibAdmin();
@@ -43,7 +54,7 @@ export default async function PembayaranAdmin() {
                     <Link href={`/admin/pesanan/${p.nomorPesanan}`} className="font-semibold underline">
                       {p.nomorPesanan}
                     </Link>{" "}
-                    · {p.namaPemesan}
+                    · <NamaPelanggan p={p} />
                     <p className="mt-1 font-serif text-xl font-semibold">{formatRupiah(p.jumlah)}</p>
                     <p className="text-muted">
                       {labelJenisBayar[p.jenis]} · {formatTanggal(p.dibayarAt)}
@@ -66,13 +77,16 @@ export default async function PembayaranAdmin() {
           {riwayat.length === 0 ? (
             <p className="text-sm text-muted">Belum ada riwayat.</p>
           ) : (
-            <Tabel kepala={["Nomor", "Jenis", "Cara bayar", "Jumlah", "Tanggal", "Status"]}>
+            <Tabel kepala={["Nomor", "Pelanggan", "Jenis", "Cara bayar", "Jumlah", "Tanggal", "Status"]}>
               {riwayat.map((p) => (
                 <tr key={p._id}>
                   <Sel>
                     <Link href={`/admin/pesanan/${p.nomorPesanan}`} className="font-semibold underline">
                       {p.nomorPesanan}
                     </Link>
+                  </Sel>
+                  <Sel>
+                    <NamaPelanggan p={p} />
                   </Sel>
                   <Sel>{labelJenisBayar[p.jenis]}</Sel>
                   <Sel>{labelMetode[p.metode]}</Sel>
