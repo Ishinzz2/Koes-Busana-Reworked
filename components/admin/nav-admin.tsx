@@ -8,6 +8,7 @@ const kelola = [
   ["Ringkasan", "/admin"],
   ["Pesanan", "/admin/pesanan"],
   ["Pembayaran", "/admin/pembayaran"],
+  ["Produk", "/admin/produk"],
   ["Inventaris", "/admin/inventaris"],
   ["Deadline", "/admin/deadline"],
   ["Laporan", "/admin/laporan"],
