@@ -15,8 +15,8 @@ type Gaya = { varian?: keyof typeof varian; className?: string };
 
 function kelasTombol({ varian: v = "utama", className }: Gaya) {
   return cn(
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-tombol px-5 py-2.5 text-sm leading-5 font-semibold transition-colors",
-    "disabled:cursor-not-allowed disabled:border-transparent disabled:bg-linen disabled:text-muted",
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-tombol px-5 py-2.5 text-sm leading-5 font-semibold transition-all duration-200 active:scale-[0.98]",
+    "disabled:cursor-not-allowed disabled:border-transparent disabled:bg-linen disabled:text-muted disabled:active:scale-100",
     varian[v],
     className
   );

@@ -44,13 +44,17 @@ export function TombolWishlist({
         aria-pressed={aktif}
         aria-label={`Simpan ${nama} ke wishlist`}
         className={cn(
-          "grid size-11 shrink-0 place-items-center transition-colors",
+          "grid size-11 shrink-0 place-items-center transition-all duration-200 active:scale-95",
           bentuk === "bulat"
             ? "rounded-full bg-paper/95 hover:bg-white"
             : "rounded-tombol border border-line-strong bg-panel hover:border-ink"
         )}
       >
-        <Heart aria-hidden strokeWidth={1.6} className={cn("size-5", aktif && "fill-clay text-clay")} />
+        <Heart
+          aria-hidden
+          strokeWidth={1.6}
+          className={cn("size-5 transition-colors duration-200", aktif && "animasi-hati fill-clay text-clay")}
+        />
       </button>
       {galat && (
         <span role="alert" className="sr-only">

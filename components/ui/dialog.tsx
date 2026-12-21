@@ -35,14 +35,14 @@ export function Dialog({
       onClose={onTutup}
       onClick={(e) => e.target === ref.current && onTutup()}
       className={cn(
-        "bg-panel text-ink backdrop:bg-ink/55",
+        "bg-panel text-ink backdrop:bg-ink/55 backdrop:backdrop-blur-[2px]",
         sisi === "tengah"
-          ? "m-auto max-h-[90dvh] w-[calc(100%-2.5rem)] max-w-lg rounded-sheet border border-line"
-          : "mr-0 ml-auto h-dvh max-h-none w-[min(21rem,86vw)] max-w-none"
+          ? "m-auto max-h-[90dvh] w-[calc(100%-2.5rem)] max-w-lg rounded-sheet border border-line open:animasi-dialog"
+          : "mr-0 ml-auto h-dvh max-h-none w-[min(21rem,86vw)] max-w-none open:animasi-laci"
       )}
     >
       {buka && (
-        <div className="p-5 md:p-6">
+        <div className={cn("p-5 md:p-6", sisi === "kanan" ? "animasi-laci" : "animasi-dialog")}>
           <div className="mb-4 flex items-center justify-between gap-4">
             <h2 id={idJudul} className="judul-3">
               {judul}

@@ -22,7 +22,7 @@ const halamanTurunan: [awalan: string, judul: string, kembali: string][] = [
   ["/wishlist", "Wishlist", "/"],
   ["/pesanan-saya/", "Detail pesanan", "/pesanan-saya"],
   ["/pesanan-saya", "Pesanan saya", "/akun"],
-  ["/pesanan", "Pemesanan", "/katalog"],
+  ["/pesanan", "Form Pemesanan", "/katalog"],
   ["/invoice/", "Invoice", "/pesanan-saya"],
   ["/simulasi-bayar", "Pembayaran", "/pesanan-saya"],
   ["/profil-ukuran", "Profil ukuran", "/akun"],

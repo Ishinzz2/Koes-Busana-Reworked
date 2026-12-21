@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { SaringanKatalog } from "@/components/situs/saringan-katalog";
 import { KisiProduk } from "@/components/situs/kartu-produk";
 import { KepalaHalaman, Kosong, Remah } from "@/components/ui/halaman";
 import { TombolTautan } from "@/components/ui/tombol";
-import { cn } from "@/lib/cn";
 import { PER_HALAMAN, URUTAN, ambilHalamanKatalog, ambilKategori, type KunciUrutan } from "@/lib/katalog";
 
 type Cari = { kategori?: string; cari?: string; urut?: string; halaman?: string };
@@ -73,35 +71,12 @@ export default async function HalamanKatalog({ searchParams }: PageProps<"/katal
           "Semua model yang tersedia untuk dipesan. Gunakan pencarian dan kategori untuk menemukan yang kamu cari."}
       </KepalaHalaman>
 
-      <div className="mb-6 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+      <div className="mb-6">
         <SaringanKatalog
           cari={cari.cari ?? ""}
           urut={urut}
           pilihan={Object.entries(URUTAN).map(([nilai, { label }]) => ({ nilai, label }))}
         />
-        <nav aria-label="Saring kategori">
-          <ul className="flex flex-wrap gap-2">
-            {[{ slug: undefined, title: "Semua" }, ...kategori].map((k) => {
-              const aktif = k.slug === cari.kategori;
-              return (
-                <li key={k.title}>
-                  <Link
-                    href={alamat({ ...cari, kategori: k.slug, halaman: undefined })}
-                    aria-current={aktif ? "true" : undefined}
-                    className={cn(
-                      "flex min-h-11 items-center rounded-full border px-5 text-sm",
-                      aktif
-                        ? "border-olive-deep bg-olive-deep font-semibold text-paper"
-                        : "border-line-strong hover:border-ink"
-                    )}
-                  >
-                    {k.title}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
       </div>
 
       <p role="status" className="mb-6 text-sm text-muted">

@@ -20,7 +20,18 @@ export function KartuProduk({ produk, utama = false }: { produk: Produk; utama?:
             fill
             loading={utama ? "eager" : "lazy"}
             sizes="(min-width: 1024px) 302px, (min-width: 768px) 33vw, 50vw"
-            className="object-cover transition-transform duration-300 group-hover:scale-102"
+            className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+          />
+        )}
+        {foto[1] && (
+          <Image
+            src={foto[1]}
+            alt=""
+            aria-hidden
+            fill
+            loading="lazy"
+            sizes="(min-width: 1024px) 302px, (min-width: 768px) 33vw, 50vw"
+            className="object-cover opacity-0 transition-all duration-500 ease-out group-hover:scale-105 group-hover:opacity-100"
           />
         )}
         {video && (

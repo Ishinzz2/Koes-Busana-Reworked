@@ -8,14 +8,26 @@ export type ItemDraf = { kunci: string; productId: string; ukuran: string | null
 export type UkuranDraf = { kunci: string; namaUkuran: string; nilai: string; satuan: "cm" | "inci" };
 
 export type Draf = {
-  langkah: 1 | 2 | 3;
+  langkah: 1 | 2;
   items: ItemDraf[];
+  kontak: string;
+  kirimUpdate: boolean;
+  negara: string;
+  namaDepan: string;
+  namaBelakang: string;
   namaPemesan: string;
   noWhatsapp: string;
+  patokan: string;
   catatan: string;
   ukuranBadan: UkuranDraf[];
   pengambilan: "ambil" | "kirim";
   alamatKirim: Alamat;
+  simpanInfo: boolean;
+  alamatPenagihanSama: boolean;
+  alamatPenagihan: string;
+  skemaPembayaran: "lunas" | "dp";
+  metodePembayaran: "qris" | "transfer" | "butik";
+  kodeDiskon: string;
 };
 
 const KUNCI = "koes-draf-pesanan";
@@ -25,18 +37,43 @@ export const kunciBaru = () => Math.random().toString(36).slice(2);
 export const drafKosong: Draf = {
   langkah: 1,
   items: [],
+  kontak: "",
+  kirimUpdate: false,
+  negara: "Indonesia",
+  namaDepan: "",
+  namaBelakang: "",
   namaPemesan: "",
   noWhatsapp: "",
+  patokan: "",
   catatan: "",
   ukuranBadan: [],
-  pengambilan: "ambil",
-  alamatKirim: { jalan: "", kecamatan: "", kota: "", provinsi: "", kodePos: "" },
+  pengambilan: "kirim",
+  alamatKirim: { jalan: "", kecamatan: "", kota: "", provinsi: "Daerah Khusus Ibukota Jakarta", kodePos: "" },
+  simpanInfo: false,
+  alamatPenagihanSama: true,
+  alamatPenagihan: "",
+  skemaPembayaran: "lunas",
+  metodePembayaran: "qris",
+  kodeDiskon: "",
 };
 
 function bacaDraf(): Draf {
   try {
     const isi = JSON.parse(sessionStorage.getItem(KUNCI) ?? "null");
-    if (isi && Array.isArray(isi.items)) return { ...drafKosong, ...isi };
+    if (isi && Array.isArray(isi.items)) {
+      const langkah = isi.langkah === 2 ? 2 : 1;
+      const metodePembayaran =
+        isi.metodePembayaran === "transfer" || isi.metodePembayaran === "butik"
+          ? isi.metodePembayaran
+          : "qris";
+      return {
+        ...drafKosong,
+        ...isi,
+        alamatKirim: { ...drafKosong.alamatKirim, ...(isi.alamatKirim ?? {}) },
+        langkah,
+        metodePembayaran,
+      };
+    }
   } catch {
     // Draf rusak atau penyimpanan diblokir: mulai dari kosong.
   }

@@ -1,18 +1,23 @@
 import type { Metadata } from "next";
-import { MapPin } from "lucide-react";
+import { ArrowUpRight, MapPin } from "lucide-react";
 import { AjakanAkhir } from "@/components/situs/bagian";
 import { TombolWa } from "@/components/situs/tautan-wa";
 import { KepalaHalaman } from "@/components/ui/halaman";
 import { Baris, JudulKartu, Kartu } from "@/components/ui/kartu";
 import { TombolLuar } from "@/components/ui/tombol";
-import { formatNomorWa, siteName, toko, whatsappNumber } from "@/lib/site";
+import {
+  formatNomorWa,
+  petaSemat,
+  petaTautan,
+  siteName,
+  toko,
+  whatsappNumber,
+} from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Lokasi toko",
   description: `Kunjungi workshop Koes Busana di ${toko.alamat}. Buka ${toko.jam}.`,
 };
-
-const rute = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${siteName}, ${toko.alamatLengkap}`)}`;
 
 export default function HalamanLokasi() {
   return (
@@ -21,7 +26,7 @@ export default function HalamanLokasi() {
         Datang untuk mengukur badan, memilih bahan, atau mengambil pesanan.
       </KepalaHalaman>
       <div className="grid gap-6 lg:grid-cols-2">
-        <Kartu className="md:p-8">
+        <Kartu className="order-2 md:p-8 lg:order-1">
           <JudulKartu>Alamat dan jam</JudulKartu>
           <dl>
             <Baris label="Alamat">{toko.alamatLengkap}</Baris>
@@ -32,22 +37,42 @@ export default function HalamanLokasi() {
             Sebaiknya kabari kami lewat WhatsApp sebelum datang supaya ada yang menemani mengukur.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <TombolLuar href={rute}>Lihat rute</TombolLuar>
+            <TombolLuar href={petaTautan}>Lihat rute</TombolLuar>
             <TombolWa pesan="Halo Koes Busana, saya ingin datang ke toko." />
           </div>
         </Kartu>
-        <a
-          href={rute}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="grid min-h-72 place-items-center rounded-panel bg-sage p-8 text-center hover:bg-beige-4"
-        >
-          <span>
-            <MapPin aria-hidden className="mx-auto size-8" strokeWidth={1.5} />
-            <span className="judul-3 mt-3 block">{toko.alamat}</span>
-            <span className="mt-1 block text-sm underline">Buka di Google Maps</span>
-          </span>
-        </a>
+
+        {/* Peta tersemat: satu klik di kartu bawah membuka titiknya di Google Maps. */}
+        <div className="relative order-1 min-h-72 overflow-hidden rounded-panel border border-line bg-beige-3 lg:order-2 lg:min-h-120">
+          <iframe
+            title={`Peta lokasi ${siteName} di ${toko.alamat}`}
+            src={petaSemat}
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
+            className="absolute inset-0 size-full border-0"
+          />
+          <a
+            href={petaTautan}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-kartu border border-line bg-panel/95 p-3 transition-colors hover:border-line-strong hover:bg-panel md:inset-x-4 md:bottom-4 md:p-4"
+          >
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-olive-deep text-paper">
+              <MapPin aria-hidden className="size-5" strokeWidth={1.75} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-ink">{toko.alamat}</span>
+              <span className="hidden truncate text-sm text-muted sm:block">
+                {toko.alamatLengkap}
+              </span>
+            </span>
+            <span className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-olive-deep group-hover:underline">
+              Buka peta
+              <ArrowUpRight aria-hidden className="size-4" />
+            </span>
+          </a>
+        </div>
       </div>
       <div className="mt-12 md:mt-20">
         <AjakanAkhir judul="Belum bisa berkunjung?">
