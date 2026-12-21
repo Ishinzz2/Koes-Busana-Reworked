@@ -13,7 +13,7 @@ import {
   putuskanPembayaran,
 } from "@/lib/payments";
 import { ambilPesananByNomor } from "@/lib/pesanan-baca";
-import { buatPesanan, tetapkanHarga, ubahStatus } from "@/lib/pesanan-tulis";
+import { buatPesanan, catatUkuran, tetapkanHarga, ubahStatus } from "@/lib/pesanan-tulis";
 import { sanityServerClient } from "@/sanity/lib/server";
 
 // Menguji aturan bisnis dari ujung ke ujung di atas penyimpanan mode lokal.
@@ -34,7 +34,7 @@ beforeEach(() => {
 });
 afterAll(() => folder.forEach((f) => rmSync(f, { recursive: true, force: true })));
 
-async function pesan(jumlah = 1) {
+async function pesan(jumlah = 1, lain: Partial<Parameters<typeof buatPesanan>[1]> = {}) {
   return buatPesanan(budi._id, {
     namaPemesan: "Budi",
     noWhatsapp: "081200000002",
@@ -47,11 +47,14 @@ async function pesan(jumlah = 1) {
       kodePos: "15560",
     },
     catatan: null,
-    ukuranBadan: [{ namaUkuran: "Lingkar dada", nilai: 98, satuan: "cm" }],
+    caraUkur: "standar",
+    ukuranBadan: [],
+    jadwalUkur: null,
     items: [
       { productId: "produk-kemeja-linen-natural", ukuran: "M", jumlah },
       { productId: "produk-celana-chino-slim", ukuran: "L", jumlah: 1 },
     ],
+    ...lain,
   });
 }
 
@@ -64,6 +67,44 @@ const ubah = (status: Parameters<typeof ubahStatus>[1]["status"], lain = {}) => 
 });
 const stokLinen = async () =>
   (await sanityServerClient.getDocument("privat.material.linen"))?.stokSaatIni;
+
+describe("cara menentukan ukuran", () => {
+  it("menyalin angka ukuran standar per item", async () => {
+    const { nomorPesanan } = await pesan();
+    const p = await ambilPesananByNomor(nomorPesanan);
+    const celana = p!.items.find((i) => i.slugSnapshot === "celana-chino-slim")!;
+    expect(celana.ukuran).toBe("L");
+    expect(celana.measurements).toContainEqual(
+      expect.objectContaining({ namaUkuran: "Lingkar pinggang", nilai: 86, satuan: "cm" })
+    );
+  });
+
+  it("mengabaikan label S/M/L saat memakai ukuran badan", async () => {
+    const { nomorPesanan } = await pesan(1, {
+      caraUkur: "badan",
+      ukuranBadan: [{ namaUkuran: "Lingkar dada", nilai: 98, satuan: "cm" }],
+    });
+    const p = await ambilPesananByNomor(nomorPesanan);
+    expect(p!.items.map((i) => i.ukuran ?? null)).toEqual([null, null]);
+    expect(p!.items.every((i) => i.measurements.length === 1)).toBe(true);
+  });
+
+  it("menahan produksi sampai hasil ukur di tempat dicatat", async () => {
+    const { orderId, nomorPesanan } = await pesan(1, {
+      caraUkur: "ditempat",
+      jadwalUkur: { tanggal: "2099-01-05", jam: "10.00" },
+    });
+    await tetapkanHarga(orderId, harga);
+    await catatTunai(admin, orderId, "penuh");
+    await expect(ubahStatus(orderId, ubah("dipotong"))).rejects.toThrow("hasil ukur");
+    await catatUkuran(orderId, [{ namaUkuran: "Lingkar dada", nilai: 100, satuan: "cm" }]);
+    await catatUkuran(orderId, [{ namaUkuran: "Lingkar dada", nilai: 101, satuan: "cm" }]);
+    await ubahStatus(orderId, ubah("dipotong"));
+    const p = await ambilPesananByNomor(nomorPesanan);
+    expect(p!.items[0].measurements).toMatchObject([{ nilai: 101 }]);
+    expect(p!.jadwalUkur).toEqual({ tanggal: "2099-01-05", jam: "10.00" });
+  });
+});
 
 describe("alur pesanan", () => {
   it("berjalan dari pesanan masuk sampai serah terima", async () => {
@@ -186,7 +227,9 @@ describe("alur pesanan", () => {
         pengambilan: "ambil",
         alamatKirim: null,
         catatan: null,
+        caraUkur: "standar",
         ukuranBadan: [],
+        jadwalUkur: null,
         items: [{ productId: "produk-celana-kulot", ukuran: "XXL", jumlah: 1 }],
       })
     ).rejects.toThrow("ukuran");

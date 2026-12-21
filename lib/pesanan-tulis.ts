@@ -22,6 +22,7 @@ import {
 } from "@/lib/tagihan";
 import { tanggalWib } from "@/lib/format";
 import type { Alamat, Ukuran } from "@/lib/tipe";
+import { tabelUkuranProduk, type BarisTabelUkuran, type CaraUkur, type JadwalUkur } from "@/lib/ukuran";
 
 export type ItemMasukan = { productId: string; ukuran: string | null; jumlah: number };
 
@@ -31,7 +32,11 @@ export type MasukanPesanan = {
   pengambilan: "ambil" | "kirim";
   alamatKirim: Alamat | null;
   catatan: string | null;
+  caraUkur: CaraUkur;
+  /** Hanya untuk cara "badan". */
   ukuranBadan: Ukuran[];
+  /** Hanya untuk cara "ditempat". */
+  jadwalUkur: JadwalUkur | null;
   items: ItemMasukan[];
 };
 
@@ -62,8 +67,8 @@ async function buatNomorPesanan(): Promise<string> {
 
 const produkDipesanQuery = defineQuery(`
   *[_type == "product" && _id in $ids] {
-    _id, name, price, sizes, isAvailable,
-    "slug": slug.current, "kategori": category->title
+    _id, name, price, sizes, isAvailable, jenis, tabelUkuran,
+    "slug": slug.current, "kategori": category->title, "kategoriSlug": category->slug.current
   }
 `);
 
@@ -72,10 +77,20 @@ type ProdukDipesan = {
   name: string;
   price?: number | null;
   sizes?: string[] | null;
+  jenis?: string | null;
+  tabelUkuran?: BarisTabelUkuran[] | null;
+  kategoriSlug?: string | null;
   isAvailable?: boolean | null;
   slug?: string | null;
   kategori?: string | null;
 };
+
+function ukuranItem(p: ProdukDipesan, ukuran: string | null, masukan: MasukanPesanan): Ukuran[] {
+  if (masukan.caraUkur === "badan") return masukan.ukuranBadan;
+  if (masukan.caraUkur === "ditempat" || !ukuran) return [];
+  const [baris] = tabelUkuranProduk({ ...p, sizes: [ukuran] });
+  return baris.angka.map((a) => ({ ...a, satuan: "cm" }));
+}
 
 export async function buatPesanan(
   userId: string,
@@ -94,7 +109,9 @@ export async function buatPesanan(
     const p = produk.get(item.productId);
     if (!p) throw new GalatApi(400, "Ada produk yang tidak ditemukan. Muat ulang halaman.");
     if (p.isAvailable === false) throw new GalatApi(409, `${p.name} sedang tidak tersedia`);
-    if (p.sizes?.length && !p.sizes.includes(item.ukuran ?? "")) {
+    // Label S/M/L hanya berlaku untuk ukuran standar; cara lain mengabaikannya.
+    const ukuran = masukan.caraUkur === "standar" ? item.ukuran : null;
+    if (masukan.caraUkur === "standar" && p.sizes?.length && !p.sizes.includes(ukuran ?? "")) {
       throw new GalatApi(400, `Pilih ukuran yang tersedia untuk ${p.name}`);
     }
     totalPerkiraan += (p.price ?? 0) * item.jumlah;
@@ -108,11 +125,13 @@ export async function buatPesanan(
       namaProdukSnapshot: p.name,
       slugSnapshot: p.slug ?? undefined,
       kategoriSnapshot: p.kategori ?? undefined,
-      ukuran: item.ukuran ?? undefined,
+      ukuran: ukuran ?? undefined,
       jumlah: item.jumlah,
       hargaSatuan: p.price ?? 0,
     });
-    for (const u of masukan.ukuranBadan) {
+    // Angka ukuran standar ikut disalin, jadi pesanan lama tidak berubah saat
+    // admin memperbarui tabel ukuran produk.
+    for (const u of ukuranItem(p, ukuran, masukan)) {
       tx.create({
         _id: idPrivat("orderMeasurement"),
         _type: "orderMeasurement",
@@ -137,6 +156,8 @@ export async function buatPesanan(
     noWhatsapp: masukan.noWhatsapp,
     pengambilan: masukan.pengambilan,
     alamatKirim: masukan.alamatKirim ?? undefined,
+    caraUkur: masukan.caraUkur,
+    jadwalUkur: masukan.jadwalUkur ?? undefined,
     totalHarga: totalPerkiraan,
     ongkir: 0,
     kesepakatanCustom: masukan.catatan ?? undefined,
@@ -174,11 +195,14 @@ type RingkasPesanan = {
   stokTerpotong?: boolean | null;
   pengambilan: "ambil" | "kirim";
   menungguBayar: number;
+  caraUkur?: CaraUkur | null;
+  jumlahUkuran: number;
 };
 
 const ringkasPesananQuery = defineQuery(`
   *[_type == "order" && _id == $id][0] {
-    _id, _rev, nomorPesanan, status, statusPembayaran, stokTerpotong, pengambilan,
+    _id, _rev, nomorPesanan, status, statusPembayaran, stokTerpotong, pengambilan, caraUkur,
+    "jumlahUkuran": count(*[_type == "orderMeasurement" && orderItem->order._ref == ^._id]),
     "menungguBayar": count(*[_type == "payment" && order._ref == ^._id
       && statusVerifikasi == "pending"])
   }
@@ -331,6 +355,10 @@ export async function ubahStatus(
     throw new GalatApi(409, "Selesaikan pesanan lewat formulir serah terima");
   }
 
+  if (butuhStok(status) && order.caraUkur === "ditempat" && order.jumlahUkuran === 0) {
+    throw new GalatApi(409, "Catat hasil ukur badan pelanggan dulu sebelum kain dipotong.");
+  }
+
   const sekarang = new Date().toISOString();
   const potongStok = butuhStok(status) && !order.stokTerpotong;
   const tx = sanityServerClient.transaction();
@@ -392,4 +420,46 @@ export async function ubahStatus(
     throw new GalatApi(409, KONFLIK);
   }
   return { nomorPesanan: order.nomorPesanan };
+}
+
+// ---------------------------------------------------------------------------
+// Mencatat ukuran badan (admin)
+// ---------------------------------------------------------------------------
+
+/** Ganti ukuran badan sebuah pesanan, misalnya setelah diukur di tempat jahit. */
+export async function catatUkuran(orderId: string, ukuran: Ukuran[]) {
+  const order = await ambilRingkas(orderId);
+  if (statusTerminal(order.status)) {
+    throw new GalatApi(409, "Pesanan sudah ditutup, ukuran tidak bisa diubah");
+  }
+  if (order.caraUkur === "standar") {
+    throw new GalatApi(409, "Pesanan ini memakai ukuran standar");
+  }
+  const lama = await sanityServerClient.fetch<{ item: string; ukuran: string[] }[]>(
+    `*[_type == "orderItem" && order._ref == $orderId]{
+      "item": _id, "ukuran": *[_type == "orderMeasurement" && orderItem._ref == ^._id]._id
+    }`,
+    { orderId }
+  );
+  const tx = sanityServerClient.transaction();
+  for (const { item, ukuran: idLama } of lama) {
+    for (const id of idLama) tx.delete(id);
+    for (const u of ukuran) {
+      tx.create({
+        _id: idPrivat("orderMeasurement"),
+        _type: "orderMeasurement",
+        orderItem: rujuk(item),
+        namaUkuran: u.namaUkuran,
+        nilaiSnapshot: u.nilai,
+        satuan: u.satuan,
+      });
+    }
+  }
+  // Menyentuh pesanan agar dua penyimpanan bersamaan bentrok, bukan tercampur.
+  tx.patch(orderId, (p) => p.ifRevisionId(order._rev).set({ caraUkur: order.caraUkur ?? "badan" }));
+  try {
+    await tx.commit();
+  } catch {
+    throw new GalatApi(409, KONFLIK);
+  }
 }

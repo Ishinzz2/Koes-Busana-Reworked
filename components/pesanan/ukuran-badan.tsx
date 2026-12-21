@@ -4,17 +4,8 @@ import { X } from "lucide-react";
 import { PilihanPolos, kelasIsian } from "@/components/ui/isian";
 import { Tombol } from "@/components/ui/tombol";
 import type { Ukuran } from "@/lib/tipe";
+import { NAMA_UKURAN } from "@/lib/ukuran";
 import { kunciBaru, type UkuranDraf } from "./draf";
-
-export const NAMA_UKURAN = [
-  "Lingkar dada",
-  "Lingkar pinggang",
-  "Lingkar pinggul",
-  "Panjang lengan",
-  "Lebar bahu",
-  "Panjang badan",
-  "Panjang celana",
-];
 
 const MAKS_BARIS = 20;
 
@@ -24,8 +15,23 @@ export const barisUkuran = (
   satuan: "cm" | "inci" = "cm"
 ): UkuranDraf => ({ kunci: kunciBaru(), namaUkuran, nilai, satuan });
 
-export const dariProfil = (ukuran: Ukuran[]): UkuranDraf[] =>
-  ukuran.map((u) => barisUkuran(u.namaUkuran, String(u.nilai), u.satuan === "inci" ? "inci" : "cm"));
+/**
+ * Baris untuk semua titik ukur, terisi dari `ukuran` bila ada. Titik yang belum
+ * diukur tetap tampil kosong, supaya pelanggan tahu apa saja yang dibutuhkan
+ * penjahit. Ukuran di luar daftar ditaruh di akhir.
+ */
+export function barisLengkap(ukuran: Ukuran[] = []): UkuranDraf[] {
+  const isi = ({ namaUkuran, nilai, satuan }: Ukuran) =>
+    barisUkuran(namaUkuran, String(nilai).replace(".", ","), satuan === "inci" ? "inci" : "cm");
+  const lain = ukuran.filter((u) => !NAMA_UKURAN.includes(u.namaUkuran));
+  return [
+    ...NAMA_UKURAN.map((n) => {
+      const ada = ukuran.find((u) => u.namaUkuran === n);
+      return ada ? isi(ada) : barisUkuran(n);
+    }),
+    ...lain.map(isi),
+  ];
+}
 
 /** Baris kosong diabaikan; koma desimal diterima. */
 export const keUkuran = (baris: UkuranDraf[]): Ukuran[] =>
@@ -54,10 +60,14 @@ export function EditorUkuran({
 }) {
   const ubah = (kunci: string, ubahan: Partial<UkuranDraf>) =>
     onUbah(baris.map((b) => (b.kunci === kunci ? { ...b, ...ubahan } : b)));
+  const terisi = baris.filter((b) => b.nilai.trim()).length;
   const berikutnya = NAMA_UKURAN.find((n) => !baris.some((b) => b.namaUkuran === n)) ?? "";
 
   return (
     <div>
+      <p className="mb-3 text-sm text-muted">
+        {terisi} dari {baris.length} terisi. Makin lengkap makin pas; yang tidak diketahui boleh dikosongkan.
+      </p>
       <ul className="grid gap-4 sm:gap-3">
         {baris.map((b, i) => (
           <li

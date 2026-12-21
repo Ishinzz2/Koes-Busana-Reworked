@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AlurProduksi } from "@/components/pesanan/alur-produksi";
 import { DaftarItem } from "@/components/pesanan/baris-item";
+import { DaftarUkuran } from "@/components/pesanan/daftar-ukuran";
 import { FormRevisi } from "@/components/pesanan/form-revisi";
 import { LampiranRevisi } from "@/components/pesanan/lampiran-revisi";
 import { PanelBayar } from "@/components/pesanan/panel-bayar";
@@ -32,7 +33,6 @@ export default async function HalamanDetailPesanan({ params }: PageProps<"/pesan
   if (!p || p.userId !== user._id) notFound();
 
   const foto = await petaFoto(p.items.map((i) => i.slugSnapshot));
-  const ukuran = p.items.flatMap((i) => i.measurements);
   const batal = p.status === "dibatalkan";
   const { invoice } = p;
 
@@ -149,18 +149,10 @@ export default async function HalamanDetailPesanan({ params }: PageProps<"/pesan
             )}
           </Kartu>
 
-          {ukuran.length > 0 && (
-            <Kartu>
-              <JudulKartu>Ukuran badan</JudulKartu>
-              <dl className="grid gap-x-10 sm:grid-cols-2">
-                {ukuran.map((u) => (
-                  <Baris key={u._id} label={u.namaUkuran}>
-                    {u.nilai.toLocaleString("id-ID")} {u.satuan}
-                  </Baris>
-                ))}
-              </dl>
-            </Kartu>
-          )}
+          <Kartu>
+            <JudulKartu>Ukuran</JudulKartu>
+            <DaftarUkuran pesanan={p} />
+          </Kartu>
         </div>
 
         <div className="grid gap-5">

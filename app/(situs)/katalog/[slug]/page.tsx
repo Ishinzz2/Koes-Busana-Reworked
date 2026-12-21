@@ -10,6 +10,7 @@ import { Lencana } from "@/components/ui/lencana";
 import { formatRupiah } from "@/lib/format";
 import { ambilProduk, ambilSemuaProduk } from "@/lib/katalog";
 import { siteUrl } from "@/lib/site";
+import { TITIK_UTAMA } from "@/lib/ukuran";
 
 export const revalidate = 60;
 
@@ -27,14 +28,6 @@ export async function generateMetadata({ params }: PageProps<"/katalog/[slug]">)
     openGraph: { images: produk.foto.slice(0, 1) },
   };
 }
-
-const ukuranDasar = [
-  "Lingkar dada",
-  "Lingkar pinggang",
-  "Lingkar pinggul",
-  "Panjang lengan",
-  "Panjang badan",
-];
 
 export default async function HalamanProduk({ params }: PageProps<"/katalog/[slug]">) {
   const produk = await ambilProduk((await params).slug);
@@ -114,7 +107,7 @@ export default async function HalamanProduk({ params }: PageProps<"/katalog/[slu
                 <p className="mt-1 border-b border-line pb-5 text-sm text-muted">
                   Harga katalog. Harga final disepakati setelah bahan dan detail model dikonfirmasi.
                 </p>
-                <FormProduk slug={slug} nama={name} ukuran={sizes} />
+                <FormProduk slug={slug} nama={name} ukuran={sizes} tabel={produk.tabelUkuran} />
               </>
             ) : (
               <>
@@ -142,8 +135,8 @@ export default async function HalamanProduk({ params }: PageProps<"/katalog/[slu
         <div>
           <h2 className="judul-3">Siapkan ukuranmu</h2>
           <p className="mt-3 text-muted">
-            Ukuran badan diisi saat memesan. Pakai pita meteran di atas pakaian yang pas di badan, lalu
-            catat dalam cm atau inci.
+            Pilih ukuran standar, isi ukuran badan sendiri, atau datang untuk diukur. Bila mengukur sendiri,
+            siapkan setidaknya empat titik ini.
           </p>
           <Link
             href="/panduan-ukuran"
@@ -153,7 +146,7 @@ export default async function HalamanProduk({ params }: PageProps<"/katalog/[slu
           </Link>
         </div>
         <ul className="divide-y divide-line border-y border-line">
-          {ukuranDasar.map((u) => (
+          {TITIK_UTAMA.map((u) => (
             <li key={u} className="flex justify-between py-3 text-sm">
               {u}
               <span className="text-muted">cm atau inci</span>

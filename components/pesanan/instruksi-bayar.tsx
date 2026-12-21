@@ -30,7 +30,7 @@ const BANK_VA: Record<BankKode, { nama: string; kodeVa: string }> = {
   BNI: { nama: "BNI Virtual Account", kodeVa: "8808 0812 3456 7890" },
 };
 
-const LABEL_METODE: Record<Draf["metodePembayaran"], string> = {
+export const LABEL_METODE: Record<Draf["metodePembayaran"], string> = {
   qris: "QRIS Instan",
   transfer: "Transfer Bank / Virtual Account",
   butik: "Bayar di Butik Koes Busana",

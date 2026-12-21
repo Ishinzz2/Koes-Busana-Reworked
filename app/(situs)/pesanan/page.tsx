@@ -28,6 +28,7 @@ export default async function HalamanPemesanan({ searchParams }: PageProps<"/pes
     kategori: p.kategori?.title ?? "",
     harga: p.price ?? null,
     ukuran: p.sizes,
+    tabelUkuran: p.tabelUkuran,
     foto: p.foto[0] ?? null,
     pengerjaan: p.pengerjaan ?? null,
   }));

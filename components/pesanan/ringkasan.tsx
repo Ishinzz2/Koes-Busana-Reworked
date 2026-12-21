@@ -40,6 +40,7 @@ export function RingkasanPesan({
   pengambilan = "kirim",
   alamatTerisi = false,
   skemaPembayaran = "lunas",
+  pakaiUkuranStandar = true,
   kodeDiskon = "",
   onUbahDiskon,
 }: {
@@ -49,6 +50,8 @@ export function RingkasanPesan({
   pengambilan?: "ambil" | "kirim";
   alamatTerisi?: boolean;
   skemaPembayaran?: "lunas" | "dp";
+  /** False bila memakai ukuran badan: label S/M/L tidak ditampilkan. */
+  pakaiUkuranStandar?: boolean;
   kodeDiskon?: string;
   onUbahDiskon?: (kode: string) => void;
 }) {
@@ -104,7 +107,7 @@ export function RingkasanPesan({
                     {b.produk.nama}
                   </p>
                   <p className="text-xs text-muted">
-                    {[b.ukuran ? `Ukuran ${b.ukuran}` : null, b.produk.kategori]
+                    {[pakaiUkuranStandar && b.ukuran ? `Ukuran ${b.ukuran}` : null, b.produk.kategori]
                       .filter(Boolean)
                       .join(" / ") || `${b.jumlah} potong`}
                   </p>

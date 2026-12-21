@@ -1,5 +1,7 @@
 // Bentuk data pesanan yang dipakai bersama oleh server dan komponen klien.
 
+import type { CaraUkur, JadwalUkur } from "@/lib/ukuran";
+
 export type JenisBayar = "dp" | "pelunasan" | "penuh";
 export type MetodeBayar = "transfer" | "qris" | "gopay" | "tunai";
 export type StatusVerifikasi = "pending" | "valid" | "ditolak" | "kedaluwarsa";
@@ -78,6 +80,9 @@ export type DetailPesanan = {
   noWhatsapp: string;
   pengambilan: "ambil" | "kirim";
   alamatKirim?: Alamat | null;
+  /** Kosong pada pesanan lama, sebelum cara ukur dicatat. */
+  caraUkur?: CaraUkur | null;
+  jadwalUkur?: JadwalUkur | null;
   ongkir: number;
   totalHarga: number;
   hargaDikonfirmasiAt?: string | null;

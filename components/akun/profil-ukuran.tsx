@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { EditorUkuran, barisUkuran, dariProfil, galatUkuran, keUkuran, NAMA_UKURAN } from "@/components/pesanan/ukuran-badan";
+import { EditorUkuran, barisLengkap, galatUkuran, keUkuran } from "@/components/pesanan/ukuran-badan";
 import { Dialog } from "@/components/ui/dialog";
 import { Kosong, Pesan } from "@/components/ui/halaman";
 import { Area, Isian, Pilihan } from "@/components/ui/isian";
@@ -103,9 +103,7 @@ function FormProfil({ awal, onSelesai }: { awal: ProfilUkuran | null; onSelesai:
   const [namaPemakai, setNama] = useState(awal?.namaPemakai ?? "");
   const [hubungan, setHubungan] = useState(awal?.hubungan ?? "sendiri");
   const [catatan, setCatatan] = useState(awal?.catatan ?? "");
-  const [baris, setBaris] = useState(() =>
-    awal ? dariProfil(awal.ukuran) : NAMA_UKURAN.slice(0, 4).map((n) => barisUkuran(n))
-  );
+  const [baris, setBaris] = useState(() => barisLengkap(awal?.ukuran));
 
   return (
     <form

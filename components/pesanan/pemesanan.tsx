@@ -11,7 +11,8 @@ import { InstruksiBayar } from "./instruksi-bayar";
 import { LangkahPesanan } from "./langkah";
 import { MetodeBayar } from "./metode-bayar";
 import { ONGKIR_REGULER, totalPerkiraan } from "./ringkasan";
-import { barisUkuran, keUkuran, NAMA_UKURAN } from "./ukuran-badan";
+import { barisLengkap, keUkuran } from "./ukuran-badan";
+import type { BarisTabelUkuran } from "@/lib/ukuran";
 import { jumlahDPDari } from "@/lib/tagihan";
 
 export type ProdukPesan = {
@@ -21,6 +22,7 @@ export type ProdukPesan = {
   kategori: string;
   harga: number | null;
   ukuran: string[];
+  tabelUkuran: BarisTabelUkuran[];
   foto: string | null;
   pengerjaan: string | null;
 };
@@ -89,7 +91,7 @@ export function Pemesanan({
       noWhatsapp: noWa,
       kontak: d.kontak || noWa,
       ukuranBadan:
-        d.ukuranBadan.length > 0 ? d.ukuranBadan : NAMA_UKURAN.slice(0, 4).map((n) => barisUkuran(n)),
+        d.ukuranBadan.length > 0 ? d.ukuranBadan : barisLengkap(),
     };
   });
 
@@ -162,7 +164,9 @@ export function Pemesanan({
           catatan: catatanGabung || null,
           pengambilan: draf.pengambilan,
           alamatKirim: draf.pengambilan === "kirim" ? draf.alamatKirim : null,
-          ukuranBadan: keUkuran(draf.ukuranBadan),
+          caraUkur: draf.caraUkur,
+          ukuranBadan: draf.caraUkur === "badan" ? keUkuran(draf.ukuranBadan) : [],
+          jadwalUkur: draf.caraUkur === "ditempat" ? draf.jadwalUkur : null,
         });
         nomor = hasil.nomorPesanan;
         setNomorTersimpan(nomor);

@@ -1,14 +1,17 @@
 "use client";
 
+import { useState } from "react";
 import { ArrowLeft, QrCode } from "lucide-react";
-import { Pesan } from "@/components/ui/halaman";
 import { Lencana } from "@/components/ui/lencana";
 import { Tombol, TombolTautan } from "@/components/ui/tombol";
 import { cn } from "@/lib/cn";
-import { formatRupiah } from "@/lib/format";
+import { formatRupiah, formatTanggal } from "@/lib/format";
+import { labelCaraUkur } from "@/lib/ukuran";
 import { rekening, toko } from "@/lib/site";
 import { jumlahDPDari } from "@/lib/tagihan";
 import type { Draf } from "./draf";
+import { LABEL_METODE } from "./instruksi-bayar";
+import { KonfirmasiPesanan } from "./konfirmasi-pesanan";
 import type { BarisPesan } from "./pemesanan";
 import { ONGKIR_REGULER, RingkasanPesan, totalPerkiraan } from "./ringkasan";
 
@@ -33,6 +36,7 @@ export function MetodeBayar({
   onSimpan: () => void;
   onBatal: () => void;
 }) {
+  const [konfirmasi, setKonfirmasi] = useState(false);
   const a = draf.alamatKirim;
   const subtotal = totalPerkiraan(baris);
   const ongkir = draf.pengambilan === "kirim" ? ONGKIR_REGULER : 0;
@@ -54,6 +58,11 @@ export function MetodeBayar({
     .filter(Boolean)
     .join(" · ");
 
+  const ukuranRingkas =
+    draf.caraUkur === "ditempat"
+      ? `${labelCaraUkur.ditempat} · ${formatTanggal(draf.jadwalUkur.tanggal)}, ${draf.jadwalUkur.jam}`
+      : labelCaraUkur[draf.caraUkur];
+
   const pengirimanRingkas =
     draf.pengambilan === "ambil"
       ? "Ambil di butik Koes Busana · Gratis"
@@ -69,6 +78,7 @@ export function MetodeBayar({
         >
           <BarisUbah label="Kontak" nilai={kontakRingkas} onUbah={onUbah} />
           <BarisUbah label="Kirim ke" nilai={alamatRingkas} onUbah={onUbah} />
+          <BarisUbah label="Ukuran" nilai={ukuranRingkas} onUbah={onUbah} />
           <BarisUbah label="Pengiriman" nilai={pengirimanRingkas} onUbah={onUbah} />
         </section>
 
@@ -266,17 +276,11 @@ export function MetodeBayar({
 
         {/* Galat & Tombol Aksi */}
         <div>
-          {galat && (
-            <Pesan nada="galat" className="mb-4">
-              {galat}
-            </Pesan>
-          )}
-
           {masuk ? (
-            <Tombol memuat={memuat} onClick={onSimpan} className="min-h-12 w-full text-base">
-              {nominalBayar > 0
-                ? `Bayar Sekarang — ${formatRupiah(nominalBayar)}`
-                : "Bayar Sekarang"}
+            <Tombol onClick={() => setKonfirmasi(true)} className="min-h-12 w-full text-base">
+              {draf.metodePembayaran === "butik" || nominalBayar === 0
+                ? "Konfirmasi Pesanan"
+                : `Konfirmasi & Bayar — ${formatRupiah(nominalBayar)}`}
             </Tombol>
           ) : (
             <div className="grid gap-3 rounded-panel border border-line bg-panel p-4">
@@ -317,9 +321,22 @@ export function MetodeBayar({
         </div>
       </div>
 
+      <KonfirmasiPesanan
+        buka={konfirmasi}
+        onTutup={() => setKonfirmasi(false)}
+        draf={draf}
+        baris={baris}
+        metode={LABEL_METODE[draf.metodePembayaran]}
+        nominal={nominalBayar}
+        memuat={memuat}
+        galat={galat}
+        onSetuju={onSimpan}
+      />
+
       {/* Ringkasan invoice di sebelah kanan */}
       <RingkasanPesan
         baris={baris}
+        pakaiUkuranStandar={draf.caraUkur === "standar"}
         mode="invoice"
         pengambilan={draf.pengambilan}
         alamatTerisi

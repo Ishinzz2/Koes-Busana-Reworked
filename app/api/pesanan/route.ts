@@ -3,6 +3,8 @@ import { GalatApi, bacaJson, rutePengguna, wajib } from "@/lib/api";
 import { notifikasiPesanan } from "@/lib/notify";
 import { buatPesanan, type ItemMasukan } from "@/lib/pesanan-tulis";
 import type { Alamat } from "@/lib/tipe";
+import { tanggalWib } from "@/lib/format";
+import { CARA_UKUR, galatJadwalUkur, type JadwalUkur } from "@/lib/ukuran";
 import { angka, nomorWa, objek, satuDari, teks, ukuranBadan } from "@/lib/validation";
 
 function bacaItem(nilai: unknown): ItemMasukan[] {
@@ -34,11 +36,27 @@ function bacaAlamat(nilai: unknown): Alamat {
   return alamat;
 }
 
+function bacaJadwal(nilai: unknown): JadwalUkur {
+  const o = wajib(objek(nilai));
+  const jadwal = {
+    tanggal: wajib(teks(o.tanggal, { maks: 10, label: "Tanggal pengukuran" })),
+    jam: wajib(teks(o.jam, { maks: 5, label: "Jam pengukuran" })),
+  };
+  const salah = galatJadwalUkur(jadwal, tanggalWib());
+  if (salah) throw new GalatApi(400, salah);
+  return jadwal;
+}
+
 export const POST = rutePengguna(
   { gagal: "Gagal menyimpan pesanan", batas: { aksi: "buat-pesanan", jumlah: 10, menit: 10 } },
   async ({ request, user }) => {
     const o = await bacaJson(request);
     const pengambilan = wajib(satuDari(o.pengambilan, ["ambil", "kirim"] as const, "Pengambilan"));
+    const caraUkur = wajib(satuDari(o.caraUkur, CARA_UKUR, "Cara menentukan ukuran"));
+    const ukuran = caraUkur === "badan" ? wajib(ukuranBadan(o.ukuranBadan)) : [];
+    if (caraUkur === "badan" && ukuran.length === 0) {
+      throw new GalatApi(400, "Isi ukuran badan, atau pilih diukur di tempat jahit");
+    }
     const hasil = await buatPesanan(user._id, {
       items: bacaItem(o.items),
       namaPemesan: wajib(teks(o.namaPemesan, { min: 2, maks: 80, label: "Nama lengkap" })),
@@ -46,7 +64,9 @@ export const POST = rutePengguna(
       pengambilan,
       alamatKirim: pengambilan === "kirim" ? bacaAlamat(o.alamatKirim) : null,
       catatan: o.catatan ? wajib(teks(o.catatan, { maks: 1000, label: "Catatan" })) : null,
-      ukuranBadan: wajib(ukuranBadan(o.ukuranBadan)),
+      caraUkur,
+      ukuranBadan: ukuran,
+      jadwalUkur: caraUkur === "ditempat" ? bacaJadwal(o.jadwalUkur) : null,
     });
 
     await notifikasiPesanan({

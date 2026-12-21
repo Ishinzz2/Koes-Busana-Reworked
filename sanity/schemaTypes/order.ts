@@ -87,6 +87,28 @@ export const orderType = defineType({
       ],
     }),
     defineField({
+      name: "caraUkur",
+      title: "Cara Menentukan Ukuran",
+      type: "string",
+      options: {
+        list: [
+          { title: "Ukuran standar", value: "standar" },
+          { title: "Ukuran badan sendiri", value: "badan" },
+          { title: "Diukur di tempat jahit", value: "ditempat" },
+        ],
+      },
+    }),
+    defineField({
+      name: "jadwalUkur",
+      title: "Jadwal Ukur di Tempat",
+      type: "object",
+      hidden: ({ document }) => document?.caraUkur !== "ditempat",
+      fields: [
+        defineField({ name: "tanggal", title: "Tanggal", type: "date" }),
+        defineField({ name: "jam", title: "Jam", type: "string" }),
+      ],
+    }),
+    defineField({
       name: "ongkir",
       title: "Ongkos Kirim",
       type: "number",

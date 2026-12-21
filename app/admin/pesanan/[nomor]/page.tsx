@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, PackageCheck } from "lucide-react";
+import { CatatUkuran } from "@/components/admin/catat-ukuran";
 import { CatatTunai, StatusRevisi } from "@/components/admin/aksi-pesanan";
 import { FormHarga } from "@/components/admin/form-harga";
 import { FormSerahTerima } from "@/components/admin/form-serah-terima";
 import { FormStatus } from "@/components/admin/form-status";
 import { VerifikasiBukti } from "@/components/admin/verifikasi-bukti";
 import { LampiranRevisi } from "@/components/pesanan/lampiran-revisi";
+import { DaftarUkuran } from "@/components/pesanan/daftar-ukuran";
 import { DaftarItem } from "@/components/pesanan/baris-item";
 import { Pesan } from "@/components/ui/halaman";
 import { Baris, JudulKartu, Kartu } from "@/components/ui/kartu";
@@ -129,18 +131,17 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
           </Kartu>
 
           <Kartu>
-            <JudulKartu>Ukuran badan</JudulKartu>
-            {ukuran.length > 0 ? (
-              <dl className="grid gap-x-10 sm:grid-cols-2">
-                {ukuran.map((u) => (
-                  <Baris key={u._id} label={u.namaUkuran}>
-                    {u.nilai.toLocaleString("id-ID")} {u.satuan}
-                  </Baris>
-                ))}
-              </dl>
-            ) : (
-              <p className="text-sm text-muted">Pelanggan tidak mengisi ukuran badan.</p>
-            )}
+            <JudulKartu
+              aksi={
+                !final &&
+                p.caraUkur !== "standar" && (
+                  <CatatUkuran key={ukuran.map((u) => u._id).join()} orderId={p._id} awal={ukuran} />
+                )
+              }
+            >
+              Ukuran
+            </JudulKartu>
+            <DaftarUkuran pesanan={p} />
           </Kartu>
 
           {p.revisions.length > 0 && (

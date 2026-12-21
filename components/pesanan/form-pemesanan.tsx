@@ -3,25 +3,27 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { Check, ChevronDown, HelpCircle, Plus, X } from "lucide-react";
+import { Check, HelpCircle, Plus, X } from "lucide-react";
 import { Pesan } from "@/components/ui/halaman";
-import { Area, Isian, Pilihan, kelasIsian } from "@/components/ui/isian";
+import { Isian, Pilihan, kelasIsian } from "@/components/ui/isian";
 import { PengaturJumlah } from "@/components/ui/pengatur-jumlah";
 import { PilihUkuran } from "@/components/ui/pilih-ukuran";
 import { Tombol } from "@/components/ui/tombol";
-import { labelHubungan } from "@/lib/admin-labels";
 import { cn } from "@/lib/cn";
-import { formatRupiah } from "@/lib/format";
+import { formatRupiah, tanggalWib } from "@/lib/format";
 import type { ProfilUkuran } from "@/lib/profil-ukuran";
 import { toko } from "@/lib/site";
 import type { Alamat } from "@/lib/tipe";
+import { galatJadwalUkur, labelCaraUkur } from "@/lib/ukuran";
 import { kunciBaru, type Draf, type ItemDraf } from "./draf";
 import type { BarisPesan, ProdukPesan } from "./pemesanan";
 import { RingkasanPesan } from "./ringkasan";
-import { EditorUkuran, dariProfil, galatUkuran } from "./ukuran-badan";
+import { BagianCaraUkur } from "./cara-ukur";
+import { TabelUkuran } from "./tabel-ukuran";
+import { galatUkuran, keUkuran } from "./ukuran-badan";
 
 export type GalatPemesanan = Partial<
-  Record<"produk" | "namaPemesan" | "noWhatsapp" | "ukuran" | keyof Alamat, string>
+  Record<"produk" | "namaPemesan" | "noWhatsapp" | "ukuran" | "jadwal" | keyof Alamat, string>
 >;
 
 /** Validasi cepat di browser; server tetap memeriksa ulang semuanya. */
@@ -32,8 +34,18 @@ export function galatPemesanan(d: Draf): GalatPemesanan {
   if (namaGabung.length < 2) g.namaPemesan = "Nama depan wajib diisi.";
   const digit = d.noWhatsapp.replace(/\D/g, "").length;
   if (digit < 9 || digit > 15) g.noWhatsapp = "Isi nomor WhatsApp yang aktif, 9 sampai 15 angka.";
-  const ukuran = galatUkuran(d.ukuranBadan);
-  if (ukuran) g.ukuran = ukuran;
+  if (d.caraUkur === "badan") {
+    const ukuran =
+      galatUkuran(d.ukuranBadan) ??
+      (keUkuran(d.ukuranBadan).length === 0
+        ? "Isi ukuran badan, atau pilih diukur di tempat jahit."
+        : null);
+    if (ukuran) g.ukuran = ukuran;
+  }
+  if (d.caraUkur === "ditempat") {
+    const jadwal = galatJadwalUkur(d.jadwalUkur, tanggalWib());
+    if (jadwal) g.jadwal = jadwal;
+  }
   if (d.pengambilan === "kirim") {
     const a = d.alamatKirim;
     if (a.jalan.trim().length < 5) g.jalan = "Tulis alamat lengkap (jalan dan nomor rumah).";
@@ -88,7 +100,6 @@ export function FormPemesanan({
   onLanjut: () => void;
 }) {
   const [pilihTerbuka, setPilihTerbuka] = useState(baris.length === 0);
-  const [ukuranTerbuka, setUkuranTerbuka] = useState(false);
   const [kategori, setKategori] = useState<string | null>(null);
   const daftarKategori = [...new Set(produk.map((p) => p.kategori).filter(Boolean))];
   const tampil = kategori ? produk.filter((p) => p.kategori === kategori) : produk;
@@ -311,7 +322,9 @@ export function FormPemesanan({
                     </button>
                   </div>
                   <div className="flex flex-wrap items-end justify-between gap-3">
-                    {b.produk.ukuran.length > 0 ? (
+                    {draf.caraUkur !== "standar" ? (
+                      <span className="text-sm text-muted">{labelCaraUkur[draf.caraUkur]}</span>
+                    ) : b.produk.ukuran.length > 0 ? (
                       <PilihUkuran
                         label="Ukuran"
                         pilihan={b.produk.ukuran}
@@ -327,6 +340,9 @@ export function FormPemesanan({
                       onUbah={(jumlah) => ubahItem(b.kunci, { jumlah })}
                     />
                   </div>
+                  {draf.caraUkur === "standar" && (
+                    <TabelUkuran tabel={b.produk.tabelUkuran} terpilih={b.ukuran} />
+                  )}
                 </li>
               ))}
             </ul>
@@ -402,22 +418,15 @@ export function FormPemesanan({
           )}
         </section>
 
-        {/* 4. Pengantaran */}
+        {/* 4. Cara menentukan ukuran */}
+        <BagianCaraUkur draf={draf} ubah={ubah} baris={baris} profil={profil} galat={galat} />
+
+        {/* 5. Pengantaran */}
         <section aria-labelledby="judul-pengantaran">
           <h2 id="judul-pengantaran" className="mb-3 font-serif text-2xl font-semibold text-ink">
             Pengantaran
           </h2>
           <div className="grid gap-3.5">
-            <Pilihan
-              label="Negara/Wilayah"
-              value={draf.negara}
-              onChange={(e) => ubah({ negara: e.target.value })}
-            >
-              <option value="Indonesia">Indonesia</option>
-              <option value="Malaysia">Malaysia</option>
-              <option value="Singapura">Singapura</option>
-            </Pilihan>
-
             <div className="grid gap-3.5 sm:grid-cols-2">
               <Isian
                 label="Nama depan"
@@ -541,94 +550,7 @@ export function FormPemesanan({
           </div>
         </section>
 
-        {/* Ukuran badan & catatan model (opsional, dapat dibuka tutup agar ringkas) */}
-        <section className="rounded-panel border border-line bg-panel">
-          <button
-            type="button"
-            aria-expanded={ukuranTerbuka}
-            onClick={() => setUkuranTerbuka(!ukuranTerbuka)}
-            className="flex w-full items-center justify-between gap-4 p-5 text-left"
-          >
-            <div>
-              <span className="block font-serif text-lg font-semibold text-ink">
-                Ukuran badan & catatan jahit
-              </span>
-              <span className="block text-xs text-muted">
-                Opsional — isi bila ingin ukuran custom atau catatan khusus untuk penjahit
-              </span>
-            </div>
-            <ChevronDown
-              aria-hidden
-              className={cn(
-                "size-5 shrink-0 text-muted transition-transform",
-                ukuranTerbuka && "rotate-180"
-              )}
-            />
-          </button>
-
-          <div
-            className={cn(
-              "grid transition-[grid-template-rows,opacity] duration-300 ease-out",
-              ukuranTerbuka ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
-            )}
-          >
-            <div className="overflow-hidden">
-              <div className="grid gap-5 border-t border-line p-5">
-                {profil.length > 0 && (
-                  <div>
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
-                      Pakai profil tersimpan
-                    </p>
-                    <ul className="grid gap-2 sm:grid-cols-2">
-                      {profil.map((p) => (
-                        <li
-                          key={p._id}
-                          className="flex items-center justify-between gap-3 rounded-kartu border border-line bg-white p-3 text-sm"
-                        >
-                          <div>
-                            <p className="font-semibold text-ink">{p.namaPemakai}</p>
-                            <p className="text-xs text-muted">
-                              {labelHubungan[p.hubungan]} · {p.ukuran.length} ukuran
-                            </p>
-                          </div>
-                          <Tombol
-                            type="button"
-                            varian="garis"
-                            className="min-h-9 px-3 text-xs"
-                            onClick={() => ubah({ ukuranBadan: dariProfil(p.ukuran) })}
-                          >
-                            Pakai
-                          </Tombol>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                <EditorUkuran
-                  baris={draf.ukuranBadan}
-                  onUbah={(ukuranBadan) => ubah({ ukuranBadan })}
-                />
-
-                {galat.ukuran && (
-                  <div data-galat tabIndex={-1} className="outline-none">
-                    <Pesan nada="galat">{galat.ukuran}</Pesan>
-                  </div>
-                )}
-
-                <Area
-                  label="Catatan model (opsional)"
-                  maxLength={1000}
-                  placeholder="Misalnya lengan panjang, kancing kayu, warna natural"
-                  value={draf.catatan}
-                  onChange={(e) => ubah({ catatan: e.target.value })}
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 5. Alamat penagihan */}
+        {/* 6. Alamat penagihan */}
         <section aria-labelledby="judul-penagihan">
           <h2 id="judul-penagihan" className="mb-3 font-serif text-2xl font-semibold text-ink">
             Alamat penagihan
@@ -695,6 +617,7 @@ export function FormPemesanan({
       {/* Ringkasan di sebelah kanan */}
       <RingkasanPesan
         baris={baris}
+        pakaiUkuranStandar={draf.caraUkur === "standar"}
         mode="form"
         pengambilan={draf.pengambilan}
         alamatTerisi={alamatTerisi}
