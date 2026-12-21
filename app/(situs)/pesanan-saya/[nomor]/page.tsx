@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { AlurProduksi } from "@/components/pesanan/alur-produksi";
 import { DaftarItem } from "@/components/pesanan/baris-item";
 import { FormRevisi } from "@/components/pesanan/form-revisi";
+import { LampiranRevisi } from "@/components/pesanan/lampiran-revisi";
 import { PanelBayar } from "@/components/pesanan/panel-bayar";
 import { TombolWa } from "@/components/situs/tautan-wa";
 import { Pesan, Remah } from "@/components/ui/halaman";
@@ -219,6 +220,7 @@ export default async function HalamanDetailPesanan({ params }: PageProps<"/pesan
                       <span className="text-muted">{formatTanggal(r.createdAt)}</span>
                     </div>
                     <p className="mt-1 whitespace-pre-line">{r.deskripsi}</p>
+                    <LampiranRevisi revisi={r} />
                   </li>
                 ))}
               </ul>
@@ -233,11 +235,20 @@ export default async function HalamanDetailPesanan({ params }: PageProps<"/pesan
                 : "Pesanan ini sudah ditutup. Hubungi kami bila ada keluhan."}
             </p>
             <div className="flex flex-wrap gap-2">
-              {bolehRevisi(p.status) && <FormRevisi orderId={p._id} />}
-              <TombolWa
-                varian="polos"
-                pesan={`Halo Koes Busana, saya ingin bertanya tentang pesanan ${p.nomorPesanan}.`}
-              />
+              {bolehRevisi(p.status) && <FormRevisi orderId={p._id} nomorPesanan={p.nomorPesanan} />}
+              {bolehRevisi(p.status) ? (
+                <TombolWa
+                  varian="polos"
+                  pesan={`Halo Koes Busana, saya ingin mengajukan revisi untuk pesanan ${p.nomorPesanan}:\n`}
+                >
+                  Ajukan revisi via WhatsApp
+                </TombolWa>
+              ) : (
+                <TombolWa
+                  varian="polos"
+                  pesan={`Halo Koes Busana, saya ingin bertanya tentang pesanan ${p.nomorPesanan}.`}
+                />
+              )}
             </div>
           </div>
         </div>

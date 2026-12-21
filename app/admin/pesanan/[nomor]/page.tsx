@@ -7,6 +7,7 @@ import { FormHarga } from "@/components/admin/form-harga";
 import { FormSerahTerima } from "@/components/admin/form-serah-terima";
 import { FormStatus } from "@/components/admin/form-status";
 import { VerifikasiBukti } from "@/components/admin/verifikasi-bukti";
+import { LampiranRevisi } from "@/components/pesanan/lampiran-revisi";
 import { DaftarItem } from "@/components/pesanan/baris-item";
 import { Pesan } from "@/components/ui/halaman";
 import { Baris, JudulKartu, Kartu } from "@/components/ui/kartu";
@@ -153,6 +154,7 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
                   >
                     <div className="max-w-md">
                       <p className="font-semibold whitespace-pre-line">{r.deskripsi}</p>
+                      <LampiranRevisi revisi={r} />
                       <p className="text-muted">Diajukan {formatTanggal(r.createdAt)}</p>
                     </div>
                     {final ? (

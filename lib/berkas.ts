@@ -29,10 +29,17 @@ const MIME: Record<string, string> = {
   webp: "image/webp",
 };
 
-const polaKunci = /^bukti\/[0-9a-f-]{36}\.(png|jpg|webp)$/;
+const polaKunci = /^(?:bukti|revisi)\/[0-9a-f-]{36}\.(png|jpg|webp)$/;
 
-export async function simpanBukti(bytes: Uint8Array, ekstensi: string): Promise<string> {
-  const kunci = `bukti/${randomUUID()}.${ekstensi}`;
+/** Folder penyimpanan privat: bukti bayar dan lampiran revisi. */
+export type FolderBerkas = "bukti" | "revisi";
+
+export async function simpanBukti(
+  bytes: Uint8Array,
+  ekstensi: string,
+  folder: FolderBerkas = "bukti"
+): Promise<string> {
+  const kunci = `${folder}/${randomUUID()}.${ekstensi}`;
   if (blobSiap) {
     await put(kunci, Buffer.from(bytes), {
       access: "private",

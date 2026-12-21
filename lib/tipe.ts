@@ -52,6 +52,8 @@ export type Revisi = {
   status: "diajukan" | "disetujui" | "ditolak" | "selesai";
   diajukanOleh: string;
   createdAt: string;
+  /** Urutan lampiran menentukan alamat gambarnya: /api/revisi/{_id}/lampiran/{urutan}. */
+  lampiran: { _key: string; catatan: string | null }[];
 };
 
 export type Tagihan = {

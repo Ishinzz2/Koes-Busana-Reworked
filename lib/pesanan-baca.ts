@@ -25,7 +25,8 @@ const kolomDetail = `
     catatanPelanggan, dibayarAt, diverifikasiAt, "adaBukti": defined(buktiKunci)
   },
   "revisions": *[_type == "revision" && order._ref == ^._id] | order(createdAt asc) {
-    _id, deskripsi, status, diajukanOleh, createdAt
+    _id, deskripsi, status, diajukanOleh, createdAt,
+    "lampiran": coalesce(lampiran[]{ _key, catatan }, [])
   },
   "handover": *[_type == "handover" && order._ref == ^._id][0]{
     metode, kurir, nomorResi, tanggalSerah
