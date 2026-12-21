@@ -14,7 +14,7 @@ import { petaFoto } from "@/lib/foto";
 import { wajibMasuk } from "@/lib/guard";
 import { bayarOnlineAktif } from "@/lib/midtrans";
 import { bolehRevisi } from "@/lib/order-status";
-import { ambilPesananByNomor } from "@/lib/pesanan-baca";
+import { ambilPesananSegar } from "@/lib/pesanan-baca";
 import { rekening, toko } from "@/lib/site";
 import { DP_PERSEN, dpTerpenuhi, sudahLunas } from "@/lib/tagihan";
 
@@ -27,7 +27,7 @@ export async function generateMetadata({
 export default async function HalamanDetailPesanan({ params }: PageProps<"/pesanan-saya/[nomor]">) {
   const { nomor } = await params;
   const user = await wajibMasuk(`/pesanan-saya/${nomor}`);
-  const p = await ambilPesananByNomor(nomor);
+  const p = await ambilPesananSegar(nomor);
   if (!p || p.userId !== user._id) notFound();
 
   const foto = await petaFoto(p.items.map((i) => i.slugSnapshot));

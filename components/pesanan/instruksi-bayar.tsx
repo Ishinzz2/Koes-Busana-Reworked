@@ -17,7 +17,9 @@ import { cn } from "@/lib/cn";
 import { formatRupiah } from "@/lib/format";
 import { kirim } from "@/lib/klien";
 import { rekening, toko } from "@/lib/site";
+import { BATAS_BAYAR_MENIT } from "@/lib/batas-bayar";
 import type { Draf } from "./draf";
+import { useSisaDetik } from "./hitung-mundur";
 
 type BankKode = "BCA" | "Mandiri" | "BRI" | "BNI";
 
@@ -53,7 +55,10 @@ export function InstruksiBayar({
   const [qrUrl, setQrUrl] = useState<string>("");
   const [selesai, setSelesai] = useState(false);
   const [salinTeks, setSalinTeks] = useState<string | null>(null);
-  const [sisaDetik, setSisaDetik] = useState(24 * 60 * 60 - 1);
+  // Batas waktu sama dengan pembayaran online di server: 45 menit.
+  const [tenggat] = useState(() => new Date(Date.now() + BATAS_BAYAR_MENIT * 60_000));
+  const sisaDetik = useSisaDetik(selesai ? null : tenggat);
+  const kedaluwarsa = !selesai && sisaDetik === 0;
 
   useEffect(() => {
     if (metode !== "qris" || selesai) return;
@@ -67,17 +72,9 @@ export function InstruksiBayar({
       .catch(() => setQrUrl(""));
   }, [metode, nomorPesanan, nominalBayar, selesai]);
 
-  useEffect(() => {
-    if (selesai) return;
-    const timer = setInterval(() => {
-      setSisaDetik((d) => (d > 0 ? d - 1 : 0));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [selesai]);
-
   // Cek status pembayaran otomatis ke server (untuk QRIS bila paymentId tersedia).
   useEffect(() => {
-    if (selesai || !paymentId || metode !== "qris") return;
+    if (selesai || kedaluwarsa || !paymentId || metode !== "qris") return;
 
     let aktif = true;
     const cek = async () => {
@@ -98,7 +95,7 @@ export function InstruksiBayar({
       aktif = false;
       clearInterval(interval);
     };
-  }, [metode, paymentId, selesai]);
+  }, [metode, paymentId, selesai, kedaluwarsa]);
 
   const jam = String(Math.floor(sisaDetik / 3600)).padStart(2, "0");
   const menit = String(Math.floor((sisaDetik % 3600) / 60)).padStart(2, "0");
@@ -184,6 +181,31 @@ export function InstruksiBayar({
             <TombolTautan href="/" varian="polos" className="text-xs text-muted">
               Kembali ke Beranda
             </TombolTautan>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (kedaluwarsa) {
+    return (
+      <div className="mx-auto max-w-2xl py-4">
+        <div role="alert" className="rounded-panel border border-clay/40 bg-clay-soft p-6 md:p-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-clay-deep">
+            Pembayaran kedaluwarsa
+          </p>
+          <h1 className="judul-2 mt-1 text-ink">Waktu pembayaran habis</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            Batas {BATAS_BAYAR_MENIT} menit untuk pesanan <strong className="text-ink">{nomorPesanan}</strong>{" "}
+            sudah lewat. Pesananmu tetap tersimpan; buka halaman pesanan untuk membayar ulang.
+          </p>
+          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            <TombolTautan href={`/pesanan-saya/${nomorPesanan}`} className="w-full">
+              Buka pesanan
+            </TombolTautan>
+            <Tombol varian="garis" onClick={onGantiMetode} className="w-full">
+              Pilih cara bayar lain
+            </Tombol>
           </div>
         </div>
       </div>

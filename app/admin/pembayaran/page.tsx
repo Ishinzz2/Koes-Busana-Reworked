@@ -10,11 +10,13 @@ import { ambilDaftarPembayaran } from "@/lib/admin-data";
 import { labelJenisBayar, labelMetode } from "@/lib/admin-labels";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { wajibAdmin } from "@/lib/guard";
+import { sapuPembayaranKedaluwarsa } from "@/lib/payments";
 
 export const metadata: Metadata = { title: "Pembayaran" };
 
 export default async function PembayaranAdmin() {
   await wajibAdmin();
+  await sapuPembayaranKedaluwarsa();
   const semua = await ambilDaftarPembayaran();
   const menunggu = semua.filter((p) => p.statusVerifikasi === "pending" && p.metode === "transfer");
   const riwayat = semua.filter((p) => !menunggu.includes(p));

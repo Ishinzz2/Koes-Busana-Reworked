@@ -1,5 +1,7 @@
 import "server-only";
 import { sanityServerClient } from "@/sanity/lib/server";
+import { lewatTenggat } from "@/lib/batas-bayar";
+import { sapuPembayaranKedaluwarsa } from "@/lib/payments";
 import type { DetailPesanan } from "@/lib/tipe";
 
 const kolomDetail = `
@@ -46,4 +48,18 @@ export async function ambilPesananByNomor(nomor: string): Promise<DetailPesanan 
     `*[_type == "order" && nomorPesanan == $nomor][0] {${kolomDetail}}`,
     { nomor }
   );
+}
+
+/**
+ * Seperti `ambilPesananByNomor`, tetapi pembayaran online yang sudah lewat batas
+ * waktu ditutup lebih dulu, jadi halaman tidak menampilkan tagihan yang mati.
+ */
+export async function ambilPesananSegar(nomor: string): Promise<DetailPesanan | null> {
+  const p = await ambilPesananByNomor(nomor);
+  const adaYangLewat = p?.payments.some(
+    (b) => b.statusVerifikasi === "pending" && b.metode !== "transfer" && b.metode !== "tunai" && lewatTenggat(b.dibayarAt)
+  );
+  if (!p || !adaYangLewat) return p;
+  await sapuPembayaranKedaluwarsa(p._id);
+  return ambilPesananByNomor(nomor);
 }

@@ -10,7 +10,9 @@ import { formatRupiah, formatTanggal } from "@/lib/format";
 import { kirim, muatPenuh, useAksi } from "@/lib/klien";
 import { pilihanBayar } from "@/lib/tagihan";
 import type { JenisBayar, Pembayaran, Tagihan } from "@/lib/tipe";
+import { tenggatBayar } from "@/lib/batas-bayar";
 import { FormTransfer, type Rekening } from "./form-transfer";
+import { LencanaHitungMundur, useSisaDetik } from "./hitung-mundur";
 
 type Metode = "qris" | "gopay" | "transfer";
 
@@ -157,6 +159,8 @@ function PembayaranMenunggu({ p }: { p: Pembayaran }) {
   const { memuat, galat, jalankan } = useAksi();
   const [info, setInfo] = useState<string | null>(null);
   const transfer = p.metode === "transfer";
+  const sisa = useSisaDetik(transfer ? null : tenggatBayar(p.dibayarAt));
+  const habis = !transfer && sisa === 0;
 
   useEffect(() => {
     if (transfer) return;
@@ -170,6 +174,17 @@ function PembayaranMenunggu({ p }: { p: Pembayaran }) {
       batal = true;
     };
   }, [p._id, transfer, router]);
+
+  // Begitu waktu habis, server diminta menutup pembayaran ini lalu halaman dimuat ulang.
+  useEffect(() => {
+    if (!habis) return;
+    const t = setTimeout(() => {
+      kirim(`/api/pembayaran/${p._id}/periksa`)
+        .catch(() => {})
+        .finally(() => router.refresh());
+    }, 61_000);
+    return () => clearTimeout(t);
+  }, [habis, p._id, router]);
 
   const periksa = () =>
     jalankan(async () => {
@@ -195,8 +210,11 @@ function PembayaranMenunggu({ p }: { p: Pembayaran }) {
         {labelJenisBayar[p.jenis]} {formatRupiah(p.jumlah)}, {formatTanggal(p.dibayarAt)}.{" "}
         {transfer
           ? "Admin memeriksa bukti pada jam layanan. Kami kabari hasilnya lewat email."
-          : "Status berubah otomatis setelah pembayaran berhasil."}
+          : habis
+            ? "Waktu pembayaran sudah habis. Halaman ini diperbarui sebentar lagi, lalu kamu bisa membayar ulang."
+            : "Selesaikan pembayaran sebelum waktu habis. Status berubah otomatis setelah pembayaran berhasil."}
       </Pesan>
+      {!transfer && <LencanaHitungMundur sisa={sisa} className="justify-self-start" />}
       {info && <Pesan>{info}</Pesan>}
       {galat && <Pesan nada="galat">{galat}</Pesan>}
       <div className="flex flex-wrap gap-3">
@@ -208,7 +226,7 @@ function PembayaranMenunggu({ p }: { p: Pembayaran }) {
           )
         ) : (
           <>
-            {p.midtransUrl && (
+            {p.midtransUrl && !habis && (
               <Tombol onClick={() => muatPenuh(p.midtransUrl!)} disabled={memuat}>
                 Lanjutkan pembayaran
               </Tombol>

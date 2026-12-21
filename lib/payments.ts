@@ -10,13 +10,13 @@ import { ambilInvoice, terapkanVerifikasi } from "@/lib/invoice";
 import { rujuk } from "@/lib/kunci";
 import { logger } from "@/lib/logger";
 import {
-  BATAS_BAYAR_MENIT,
   ambilStatusMidtrans,
   buatTransaksiSnap,
   keputusanDari,
   simulasiBayar,
   type KeputusanBayar,
 } from "@/lib/midtrans";
+import { BATAS_BAYAR_MENIT, lewatTenggat } from "@/lib/batas-bayar";
 import { notifikasiPesanan } from "@/lib/notify";
 import { statusTerminal } from "@/lib/order-status";
 import { nominalUntuk } from "@/lib/tagihan";
@@ -243,18 +243,19 @@ export async function putuskanPembayaran(
  * langsung dari Midtrans, jadi isi webhook tidak pernah dipercaya begitu saja.
  */
 export async function selaraskanMidtrans(p: PembayaranDb): Promise<KeputusanBayar> {
-  if (!p.midtransOrderId || simulasiBayar) return p.statusVerifikasi;
+  if (p.metode === "transfer" || p.metode === "tunai") return p.statusVerifikasi;
+  const lewat = p.statusVerifikasi === "pending" && p.dibayarAt != null && lewatTenggat(p.dibayarAt);
+  const kedaluwarsakan = async () => {
+    await putuskanPembayaran(p, { status: "kedaluwarsa", catatan: "Melewati batas waktu pembayaran" });
+    return "kedaluwarsa" as const;
+  };
+
+  if (simulasiBayar) return lewat ? kedaluwarsakan() : p.statusVerifikasi;
+  if (!p.midtransOrderId) return p.statusVerifikasi;
   const status = await ambilStatusMidtrans(p.midtransOrderId);
-  if (!status) {
-    // Tautan dibuka tetapi cara bayar tidak pernah dipilih: Midtrans tidak
-    // menyimpan transaksinya, jadi kedaluwarsanya dihitung di sini.
-    const umur = Date.now() - new Date(p.dibayarAt ?? Date.now()).getTime();
-    if (p.statusVerifikasi === "pending" && umur > (BATAS_BAYAR_MENIT + 5) * 60_000) {
-      await putuskanPembayaran(p, { status: "kedaluwarsa", catatan: "Tidak dibayar" });
-      return "kedaluwarsa";
-    }
-    return p.statusVerifikasi;
-  }
+  // Tanpa transaksi di Midtrans (cara bayar tidak pernah dipilih), batas waktu
+  // dihitung di sini. Bila ada, Midtrans sendiri mengirim status "expire".
+  if (!status) return lewat ? kedaluwarsakan() : p.statusVerifikasi;
 
   const keputusan = keputusanDari(status);
   if (keputusan === "pending") return keputusan;
@@ -267,4 +268,32 @@ export async function selaraskanMidtrans(p: PembayaranDb): Promise<KeputusanBaya
     catatan: `Midtrans: ${status.transaction_status}`,
   });
   return keputusan;
+}
+
+/**
+ * Tandai kedaluwarsa semua pembayaran online yang sudah lewat batas waktu.
+ * Dipanggil saat halaman pesanan dan panel admin dibuka, serta oleh cron,
+ * supaya statusnya tidak menggantung walau tidak ada yang menekan "Periksa".
+ * `orderId` membatasi sapuan ke satu pesanan.
+ */
+export async function sapuPembayaranKedaluwarsa(orderId?: string): Promise<number> {
+  const batas = new Date(Date.now() - (BATAS_BAYAR_MENIT + 1) * 60_000).toISOString();
+  const daftar = await sanityServerClient.fetch<PembayaranDb[]>(
+    `*[_type == "payment" && statusVerifikasi == "pending" && metode in ["qris", "gopay"]
+      && dibayarAt < $batas && (!defined($orderId) || order._ref == $orderId)][0...50]{${kolomPembayaran}}`,
+    { batas, orderId: orderId ?? null }
+  );
+  let jumlah = 0;
+  for (const p of daftar) {
+    try {
+      if ((await selaraskanMidtrans(p)) === "kedaluwarsa") jumlah += 1;
+    } catch (galat) {
+      // Satu pembayaran bermasalah tidak boleh menghalangi halaman terbuka.
+      logger.error("Gagal menyapu pembayaran kedaluwarsa", {
+        paymentId: p._id,
+        pesan: galat instanceof Error ? galat.message : String(galat),
+      });
+    }
+  }
+  return jumlah;
 }

@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { modeLokal } from "@/sanity/lib/konfigurasi";
+import { BATAS_BAYAR_MENIT } from "@/lib/batas-bayar";
 import { siteUrl } from "@/lib/site";
 
 /**
@@ -18,8 +19,7 @@ export const midtransSiap = serverKey !== "";
 export const simulasiBayar = !midtransSiap && modeLokal && !process.env.VERCEL;
 export const bayarOnlineAktif = midtransSiap || simulasiBayar;
 
-/** Batas waktu menyelesaikan pembayaran online. */
-export const BATAS_BAYAR_MENIT = 60;
+export { BATAS_BAYAR_MENIT };
 
 const urlSnap = produksi
   ? "https://app.midtrans.com/snap/v1/transactions"
