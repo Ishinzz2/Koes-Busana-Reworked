@@ -13,7 +13,7 @@ import {
   putuskanPembayaran,
 } from "@/lib/payments";
 import { ambilPesananByNomor } from "@/lib/pesanan-baca";
-import { buatPesanan, catatUkuran, tetapkanHarga, ubahStatus } from "@/lib/pesanan-tulis";
+import { aturTarget, buatPesanan, catatUkuran, tetapkanHarga, ubahStatus } from "@/lib/pesanan-tulis";
 import { sanityServerClient } from "@/sanity/lib/server";
 
 // Menguji aturan bisnis dari ujung ke ujung di atas penyimpanan mode lokal.
@@ -46,6 +46,8 @@ async function pesan(jumlah = 1, lain: Partial<Parameters<typeof buatPesanan>[1]
       provinsi: "Banten",
       kodePos: "15560",
     },
+    alamatPenagihan: null,
+    rencanaBayar: null,
     catatan: null,
     caraUkur: "standar",
     ukuranBadan: [],
@@ -94,7 +96,6 @@ describe("cara menentukan ukuran", () => {
       caraUkur: "ditempat",
       jadwalUkur: { tanggal: "2099-01-05", jam: "10.00" },
     });
-    await tetapkanHarga(orderId, harga);
     await catatTunai(admin, orderId, "penuh");
     await expect(ubahStatus(orderId, ubah("dipotong"))).rejects.toThrow("hasil ukur");
     await catatUkuran(orderId, [{ namaUkuran: "Lingkar dada", nilai: 100, satuan: "cm" }]);
@@ -106,17 +107,44 @@ describe("cara menentukan ukuran", () => {
   });
 });
 
+describe("model berharga konsultasi", () => {
+  it("menunggu harga admin, lalu terkunci setelah dibayar", async () => {
+    await sanityServerClient.patch("produk-kemeja-linen-natural").unset(["price"]).commit();
+    const { orderId, nomorPesanan, siapBayar } = await pesan();
+    expect(siapBayar).toBe(false);
+    await expect(catatTunai(admin, orderId, "dp")).rejects.toThrow("Harga belum");
+    await expect(ubahStatus(orderId, ubah("dipotong"))).rejects.toThrow("DP");
+
+    expect(await tetapkanHarga(orderId, harga)).toMatchObject({ totalTagihan: 370_000, jumlahDP: 185_000 });
+    // Sebelum dibayar masih bisa dikoreksi.
+    await tetapkanHarga(orderId, { ...harga, totalHarga: 380_000 });
+    const { url } = await mulaiBayarOnline(budi, { orderId, jenis: "dp", metode: "qris" });
+    await expect(tetapkanHarga(orderId, harga)).rejects.toThrow("menunggu");
+    await putuskanPembayaran((await ambilPembayaran(url.split("/").at(-1)!))!, { status: "valid" });
+    await expect(tetapkanHarga(orderId, harga)).rejects.toThrow("sudah membayar");
+
+    await aturTarget(orderId, { deadline: "2099-02-02", kesepakatan: "Kancing kayu" });
+    expect(await ambilPesananByNomor(nomorPesanan)).toMatchObject({
+      deadline: "2099-02-02",
+      invoice: { totalTagihan: 400_000, jumlahDibayar: 200_000 },
+    });
+  });
+});
+
 describe("alur pesanan", () => {
   it("berjalan dari pesanan masuk sampai serah terima", async () => {
     const { orderId, nomorPesanan } = await pesan();
     expect(nomorPesanan).toMatch(/^KB-\d{6}-0001$/);
 
-    // Belum ada harga final: belum bisa dibayar dan belum bisa diproduksi.
-    await expect(catatTunai(admin, orderId, "dp")).rejects.toThrow("Harga final");
+    // Tagihan langsung terbit dari harga katalog, dan harganya terkunci.
+    const baru = await ambilPesananByNomor(nomorPesanan);
+    expect(baru).toMatchObject({
+      statusPembayaran: "belum_bayar",
+      ongkir: 15_000,
+      invoice: { totalTagihan: 365_000, jumlahDP: 182_500 },
+    });
+    await expect(tetapkanHarga(orderId, harga)).rejects.toThrow("harga katalog");
     await expect(ubahStatus(orderId, ubah("dipotong"))).rejects.toThrow("DP");
-
-    const tagihan = await tetapkanHarga(orderId, harga);
-    expect(tagihan).toMatchObject({ totalTagihan: 370_000, jumlahDP: 185_000 });
 
     // Bukti transfer menunggu admin, produksi tetap tertahan.
     const { paymentId } = await kirimBuktiTransfer(budi, {
@@ -150,7 +178,7 @@ describe("alur pesanan", () => {
       status: "selesai",
       statusPembayaran: "lunas",
       userId: budi._id,
-      invoice: { jumlahDibayar: 370_000, sisaTagihan: 0 },
+      invoice: { jumlahDibayar: 365_000, sisaTagihan: 0 },
       handover: { metode: "ambil" },
     });
     expect(akhir?.items).toHaveLength(2);
@@ -159,31 +187,27 @@ describe("alur pesanan", () => {
 
   it("menolak pembayaran kedua selama masih ada yang menunggu", async () => {
     const { orderId } = await pesan();
-    await tetapkanHarga(orderId, harga);
     const hasil = await Promise.allSettled([
       mulaiBayarOnline(budi, { orderId, jenis: "dp", metode: "qris" }),
       mulaiBayarOnline(budi, { orderId, jenis: "dp", metode: "gopay" }),
     ]);
     expect(hasil.filter((h) => h.status === "fulfilled")).toHaveLength(1);
-    await expect(tetapkanHarga(orderId, harga)).rejects.toThrow("menunggu");
   });
 
   it("menghitung notifikasi pembayaran berulang hanya sekali", async () => {
     const { orderId } = await pesan();
-    await tetapkanHarga(orderId, harga);
     const { url } = await mulaiBayarOnline(budi, { orderId, jenis: "dp", metode: "qris" });
     const id = url.split("/").pop()!;
     await putuskanPembayaran((await ambilPembayaran(id))!, { status: "valid" });
     await putuskanPembayaran((await ambilPembayaran(id))!, { status: "valid" });
     expect(await ambilInvoice(orderId)).toMatchObject({
-      jumlahDibayar: 185_000,
+      jumlahDibayar: 182_500,
       statusBayar: "dp_terbayar",
     });
   });
 
   it("mengembalikan saldo saat verifikasi ditarik", async () => {
     const { orderId } = await pesan();
-    await tetapkanHarga(orderId, harga);
     const { paymentId } = await catatTunai(admin, orderId, "dp");
     await putuskanPembayaran((await ambilPembayaran(paymentId))!, {
       status: "ditolak",
@@ -197,7 +221,6 @@ describe("alur pesanan", () => {
 
   it("menahan produksi saat stok kurang, kecuali admin memaksa", async () => {
     const { orderId } = await pesan(10);
-    await tetapkanHarga(orderId, harga);
     await catatTunai(admin, orderId, "dp");
     await expect(ubahStatus(orderId, ubah("dipotong"))).rejects.toThrow("Stok kurang");
     expect(await stokLinen()).toBe(8);
@@ -207,7 +230,6 @@ describe("alur pesanan", () => {
 
   it("menolak pelanggan lain membayar pesanan ini", async () => {
     const { orderId } = await pesan();
-    await tetapkanHarga(orderId, harga);
     const orangLain = { ...budi, _id: "privat.user.lain" };
     await expect(
       mulaiBayarOnline(orangLain, { orderId, jenis: "dp", metode: "qris" })
@@ -226,6 +248,8 @@ describe("alur pesanan", () => {
         noWhatsapp: "081200000002",
         pengambilan: "ambil",
         alamatKirim: null,
+        alamatPenagihan: null,
+        rencanaBayar: null,
         catatan: null,
         caraUkur: "standar",
         ukuranBadan: [],

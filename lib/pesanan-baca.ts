@@ -6,7 +6,7 @@ import type { DetailPesanan } from "@/lib/tipe";
 
 const kolomDetail = `
   _id, nomorPesanan, tanggalPesan, deadline, status, statusPembayaran,
-  namaPemesan, noWhatsapp, pengambilan, alamatKirim, totalHarga, kesepakatanCustom,
+  namaPemesan, noWhatsapp, pengambilan, alamatKirim, alamatPenagihan, rencanaBayar{metode, skema}, totalHarga, kesepakatanCustom,
   hargaDikonfirmasiAt, stokTerpotong, caraUkur, jadwalUkur{tanggal, jam},
   "ongkir": coalesce(ongkir, 0),
   "userId": user._ref,

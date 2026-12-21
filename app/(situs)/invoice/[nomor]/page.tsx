@@ -8,6 +8,7 @@ import { TombolCetak } from "@/components/ui/tombol-cetak";
 import { TombolTautan } from "@/components/ui/tombol";
 import { labelJenisBayar, labelMetode, labelStatus } from "@/lib/admin-labels";
 import { BATAS_BAYAR_MENIT } from "@/lib/batas-bayar";
+import { formatAlamat } from "@/lib/alamat";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { wajibMasuk } from "@/lib/guard";
 import { ambilPesananByNomor } from "@/lib/pesanan-baca";
@@ -94,13 +95,14 @@ export default async function HalamanInvoice({ params }: PageProps<"/invoice/[no
           <p className="font-semibold">{p.namaPemesan}</p>
           <p>WhatsApp {formatNomorWa(p.noWhatsapp)}</p>
           {p.email && <p>{p.email}</p>}
+          {p.alamatPenagihan && <p className="mt-1">{formatAlamat(p.alamatPenagihan)}</p>}
           <p className="mt-3 border-t border-line pt-3">
             <span className="font-semibold">
               {p.pengambilan === "kirim" ? "Dikirim ke alamat" : "Diambil di butik"}
             </span>
             <br />
             {p.pengambilan === "kirim" && p.alamatKirim
-              ? `${p.alamatKirim.jalan}, ${p.alamatKirim.kecamatan}, ${p.alamatKirim.kota}, ${p.alamatKirim.provinsi} ${p.alamatKirim.kodePos}`
+              ? formatAlamat(p.alamatKirim)
               : toko.alamatLengkap}
           </p>
           {p.handover && (

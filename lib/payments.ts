@@ -70,7 +70,7 @@ async function catatMenunggu(
     throw new GalatApi(409, "Masih ada pembayaran yang menunggu. Selesaikan atau batalkan dulu.");
   }
   const invoice = await ambilInvoice(orderId);
-  if (!invoice) throw new GalatApi(409, "Harga final belum ditetapkan, jadi belum bisa dibayar");
+  if (!invoice) throw new GalatApi(409, "Harga belum ditetapkan, jadi belum bisa dibayar");
   const jumlah = nominalUntuk(jenis, invoice);
   if (jumlah === null) throw new GalatApi(409, "Jenis pembayaran ini tidak sesuai dengan tagihan");
 

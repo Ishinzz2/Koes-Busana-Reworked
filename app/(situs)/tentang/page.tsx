@@ -133,7 +133,7 @@ export default async function HalamanTentang() {
               },
               {
                 judul: "Harga disepakati lebih dulu",
-                teks: "Harga final dan detail pengerjaan ditetapkan sebelum kain dipotong.",
+                teks: "Harga dan detail pengerjaan jelas sebelum kain dipotong.",
               },
               {
                 judul: "Status bisa dipantau",

@@ -4,8 +4,9 @@ import { notifikasiPesanan } from "@/lib/notify";
 import { tetapkanHarga } from "@/lib/pesanan-tulis";
 import { angka, tanggalIso, teks } from "@/lib/validation";
 
+/** Tetapkan harga pesanan yang memuat model konsultasi. */
 export const POST = ruteAdmin<{ orderId: string }>(
-  { gagal: "Gagal menyimpan harga final" },
+  { gagal: "Gagal menyimpan harga" },
   async ({ request, params }) => {
     const o = await bacaJson(request);
     const rupiah = { maks: 1_000_000_000, bulat: true };
@@ -25,7 +26,7 @@ export const POST = ruteAdmin<{ orderId: string }>(
     await notifikasiPesanan({
       orderId: params.orderId,
       peristiwa: "harga_ditetapkan",
-      subjek: `Harga final pesanan ${hasil.nomorPesanan}`,
+      subjek: `Harga pesanan ${hasil.nomorPesanan}`,
       isi: `Total pesanan ${hasil.nomorPesanan} adalah ${formatRupiah(hasil.totalTagihan)}, target selesai ${formatTanggal(deadline)}. Bayar DP ${formatRupiah(hasil.jumlahDP)} dari halaman pesanan agar jahitan bisa dimulai.`,
     });
     return hasil;

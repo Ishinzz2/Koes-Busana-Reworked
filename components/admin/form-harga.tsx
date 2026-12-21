@@ -109,7 +109,7 @@ export function FormHarga({
       {galat && <Pesan nada="galat">{galat}</Pesan>}
       <div className="flex gap-2">
         <Tombol type="submit" memuat={memuat}>
-          {sudahAda ? "Simpan perubahan" : "Tetapkan harga final"}
+          {sudahAda ? "Simpan perubahan" : "Tetapkan harga"}
         </Tombol>
         {sudahAda && (
           <Tombol varian="polos" onClick={() => setBuka(false)}>

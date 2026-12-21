@@ -11,6 +11,7 @@ import { Pesan, Remah } from "@/components/ui/halaman";
 import { Baris, JudulKartu, Kartu } from "@/components/ui/kartu";
 import { LencanaBayar, LencanaRevisi, LencanaStatus } from "@/components/ui/lencana";
 import { TombolTautan } from "@/components/ui/tombol";
+import { formatAlamat } from "@/lib/alamat";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { petaFoto } from "@/lib/foto";
 import { wajibMasuk } from "@/lib/guard";
@@ -26,7 +27,10 @@ export async function generateMetadata({
   return { title: `Pesanan ${(await params).nomor}` };
 }
 
-export default async function HalamanDetailPesanan({ params }: PageProps<"/pesanan-saya/[nomor]">) {
+export default async function HalamanDetailPesanan({
+  params,
+  searchParams,
+}: PageProps<"/pesanan-saya/[nomor]">) {
   const { nomor } = await params;
   const user = await wajibMasuk(`/pesanan-saya/${nomor}`);
   const p = await ambilPesananSegar(nomor);
@@ -59,6 +63,14 @@ export default async function HalamanDetailPesanan({ params }: PageProps<"/pesan
         </div>
       </header>
 
+      {(await searchParams).baru === "1" && !batal && (
+        <Pesan nada="sukses" judul="Pesanan tersimpan" className="mb-8">
+          {invoice
+            ? "Terima kasih. Lanjutkan pembayarannya di bawah agar jahitan bisa dimulai."
+            : "Terima kasih. Kami menetapkan harga dulu, lalu mengabarimu lewat email."}
+        </Pesan>
+      )}
+
       {batal ? (
         <Pesan nada="galat" judul="Pesanan dibatalkan" className="mb-8">
           {p.statusHistory.at(-1)?.catatan ?? "Hubungi kami bila kamu punya pertanyaan."}
@@ -75,7 +87,7 @@ export default async function HalamanDetailPesanan({ params }: PageProps<"/pesan
             <Kartu id="bayar">
               <JudulKartu>Pembayaran</JudulKartu>
               {!invoice ? (
-                <Pesan judul="Kami sedang menetapkan harga final">
+                <Pesan judul="Kami sedang menetapkan harga">
                   Setelah bahan dan detail model diperiksa, total tagihan tampil di sini dan dikabarkan
                   lewat email. Belum ada yang perlu dibayar.
                 </Pesan>
@@ -107,6 +119,7 @@ export default async function HalamanDetailPesanan({ params }: PageProps<"/pesan
                         rekening={rekening}
                         online={bayarOnlineAktif}
                         simulasi={simulasiBayar}
+                        rencana={p.rencanaBayar}
                       />
                     </>
                   )}
@@ -132,9 +145,7 @@ export default async function HalamanDetailPesanan({ params }: PageProps<"/pesan
               <Baris label="Ongkos kirim">
                 {p.pengambilan === "ambil"
                   ? "Ambil di tempat"
-                  : invoice
-                    ? formatRupiah(p.ongkir)
-                    : "Ditetapkan bersama harga"}
+                  : formatRupiah(p.ongkir)}
               </Baris>
               {invoice && (
                 <Baris label="Total pesanan" besar>
@@ -174,8 +185,7 @@ export default async function HalamanDetailPesanan({ params }: PageProps<"/pesan
                 <>
                   <p className="font-semibold">Kirim ke alamat</p>
                   <p className="text-muted">
-                    {p.alamatKirim.jalan}, {p.alamatKirim.kecamatan}, {p.alamatKirim.kota},{" "}
-                    {p.alamatKirim.provinsi} {p.alamatKirim.kodePos}
+                    {formatAlamat(p.alamatKirim)}
                   </p>
                 </>
               ) : (

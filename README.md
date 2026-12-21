@@ -3,7 +3,7 @@
 Situs katalog, pemesanan, dan pembayaran untuk penjahit Koes Busana di Ciledug, Kota Tangerang.
 
 - **Pelanggan**: katalog, wishlist, profil ukuran, pemesanan beberapa produk sekaligus, pembayaran QRIS, GoPay, atau transfer bank, pantauan produksi, revisi, dan invoice.
-- **Admin**: harga final dan ongkir, verifikasi bukti transfer, status produksi, serah terima, stok bahan, dan deadline.
+- **Admin**: target selesai, harga model konsultasi, detail produk, verifikasi bukti transfer, status produksi, serah terima, stok bahan, dan deadline.
 
 Dibangun dengan Next.js 16, React 19, TypeScript 6, Tailwind CSS 4, dan Sanity 7, untuk dijalankan di Vercel.
 
@@ -40,8 +40,8 @@ Buka <http://localhost:3000>. Tanpa Project ID Sanity, situs berjalan dalam **mo
 
 ## Alur pesanan
 
-1. Pelanggan memesan. Status pembayaran **Menunggu harga**.
-2. Admin menetapkan harga final, ongkir, dan target selesai. Tagihan terbit.
+1. Pelanggan memesan. Tagihan langsung terbit sesuai harga katalog dan ongkir, lalu harga terkunci.
+2. Admin mengatur target selesai. Khusus model berharga konsultasi, admin menetapkan harga dulu sebelum pelanggan membayar.
 3. Pelanggan membayar DP 50% atau langsung penuh.
    - QRIS dan GoPay terverifikasi otomatis lewat Midtrans.
    - Transfer bank: pelanggan mengunggah bukti, admin menerima atau menolak dengan alasan.

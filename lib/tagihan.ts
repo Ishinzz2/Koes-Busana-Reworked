@@ -5,6 +5,12 @@ import type { JenisBayar, StatusBayar, Tagihan } from "@/lib/tipe";
 
 export const DP_PERSEN = 50;
 
+/** Ongkos kirim tetap untuk ekspedisi reguler, sama dengan yang tampil di form. */
+export const ONGKIR_REGULER = 15_000;
+
+/** Produk tanpa harga katalog: harganya baru ada setelah admin menetapkannya. */
+export const adaKonsultasi = (harga: (number | null | undefined)[]) => harga.some((h) => !h);
+
 export function nomorInvoiceDari(nomorPesanan: string): string {
   return `INV-${nomorPesanan.replace(/^KB-/, "")}`;
 }

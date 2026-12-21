@@ -98,7 +98,7 @@ export default async function HalamanPesananSaya({ searchParams }: PageProps<"/p
                             {menunggu
                               ? "Ada pembayaran yang sedang menunggu."
                               : !p.invoice
-                                ? "Kami sedang menetapkan harga final."
+                                ? "Kami sedang menetapkan harga."
                                 : bisaBayar
                                   ? `Sisa tagihan ${formatRupiah(p.invoice.sisaTagihan)}`
                                   : null}

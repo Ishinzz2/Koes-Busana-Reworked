@@ -14,12 +14,13 @@ export default async function RingkasanAdmin() {
   await wajibAdmin();
   await sapuPembayaranKedaluwarsa();
   const { aktif, menunggu, menipis, deadline } = await ambilRingkasan();
-  const butuhHarga = aktif.filter((p) => p.statusPembayaran === "menunggu_harga");
+  // Harga hanya ditetapkan untuk model konsultasi; target untuk semua pesanan.
+  const butuhHarga = aktif.filter((p) => p.statusPembayaran === "menunggu_harga" || !p.deadline);
   const jumlahDeadline = deadline.terlewat.length + deadline.mendekat.length;
 
   const kartu = [
     {
-      label: "Perlu harga final",
+      label: "Perlu harga atau target",
       jumlah: butuhHarga.length,
       teks: `${aktif.length} pesanan sedang berjalan`,
       href: "/admin/pesanan?status=baru",

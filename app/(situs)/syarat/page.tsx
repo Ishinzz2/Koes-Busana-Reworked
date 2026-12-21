@@ -36,8 +36,7 @@ export default function HalamanSyarat() {
           judul: "Cara memesan",
           isi: (
             <p>
-              Pilih produk, isi detail pesanan, lalu simpan. Pesanan yang tersimpan belum mengikat: kamu
-              baru membayar setelah melihat harga final.
+              Pilih produk, isi detail pesanan, lalu simpan. Pesanan mulai dikerjakan setelah DP diterima.
             </p>
           ),
         },
@@ -47,8 +46,7 @@ export default function HalamanSyarat() {
           isi: (
             <>
               <p>
-                Harga di katalog adalah perkiraan. Harga final menyesuaikan bahan, ukuran, dan detail
-                jahitan, dan ditetapkan sebelum pembayaran diminta.
+                Kamu membayar sesuai harga katalog saat memesan, ditambah ongkos kirim bila dikirim. Untuk model berharga konsultasi, admin menetapkan harga sebelum pembayaran diminta.
               </p>
               <p>
                 Produksi dimulai setelah DP 50% diterima. Sisa tagihan dilunasi sebelum pesanan diambil

@@ -7,10 +7,8 @@ import { Lencana } from "@/components/ui/lencana";
 import { Tombol } from "@/components/ui/tombol";
 import { formatRupiah, tanggalWib } from "@/lib/format";
 import { waLink, whatsappNumber } from "@/lib/site";
-import { jumlahDPDari } from "@/lib/tagihan";
+import { ONGKIR_REGULER, jumlahDPDari } from "@/lib/tagihan";
 import type { BarisPesan } from "./pemesanan";
-
-export const ONGKIR_REGULER = 15_000;
 
 export function FotoKecil({ src, jumlah }: { src?: string | null; jumlah?: number }) {
   return (
@@ -236,7 +234,7 @@ export function RingkasanPesan({
 
       {adaKonsultasi && (
         <p className="mt-2 text-xs text-muted">
-          Belum termasuk model berharga konsultasi; harga final ditetapkan admin setelah pesanan masuk.
+          Belum termasuk model berharga konsultasi. Harganya ditetapkan admin setelah pesanan masuk, baru kamu membayar.
         </p>
       )}
 

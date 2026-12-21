@@ -16,6 +16,7 @@ export type Kanal = "email" | "whatsapp";
 export type PeristiwaNotifikasi =
   | "pesanan_dibuat"
   | "harga_ditetapkan"
+  | "target_ditetapkan"
   | "pembayaran_diverifikasi"
   | "pembayaran_ditolak"
   | "status_berubah"
