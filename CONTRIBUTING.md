@@ -28,7 +28,7 @@ Satu commit mewakili satu perubahan logis. Hindari commit kosmetik berulang, gar
 ## Sebelum Pull Request
 
 1. Jalankan `npm run check` (lint, tipe, dan tes).
-2. Jalankan `npm run build` untuk perubahan yang memengaruhi aplikasi/konfigurasi.
+2. Jalankan `npm run tes-browser` untuk perubahan pada pemesanan, pembayaran, atau pengaturan (sudah termasuk build).
 3. Periksa diff dan pastikan tidak ada rahasia atau file hasil build.
 4. Perbarui README dan `.env.example` bila perilaku/konfigurasi berubah.
 

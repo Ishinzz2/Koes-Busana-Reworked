@@ -33,15 +33,22 @@ Buka <http://localhost:3000>. Tanpa Project ID Sanity, situs berjalan dalam **mo
 | `npm run dev` | Server pengembangan |
 | `npm run build` lalu `npm start` | Build dan server produksi |
 | `npm run check` | Lint, pemeriksaan tipe, dan tes |
+| `npm run tes-browser` | Tes alur pesanan di browser sungguhan (lihat di bawah) |
 | `npm run setup` | Memasang dependensi dan menyiapkan `.env.local` |
 | `npm run seed` | Mengisi katalog dan bahan awal ke Sanity |
 | `npm run buat-admin` | Membuat akun admin di Sanity |
 | `npm install` | Install semua dependencies website |
 
+### Tes browser
+
+`npm run tes-browser` membangun situs dalam mode lokal, lalu menjalankan alur pesan, DP, pelunasan, pengembalian dana, dan pengaturan. Datanya terpisah di `.data/tes-browser`, dan isi `.env.local` diabaikan, jadi Sanity asli tidak tersentuh. Sebelum pertama kali, pasang browsernya dengan `npx playwright install chromium`. Bila Chrome atau Edge sudah ada, bisa juga mengisi `KOES_BROWSER_UJI` dengan `chrome` atau `msedge`.
+
+Folder `.next` sesudahnya berisi build mode lokal. Jalankan `npm run build` lagi sebelum `npm start`.
+
 ## Alur pesanan
 
 1. Pelanggan memesan. Tagihan langsung terbit sesuai harga katalog (belum termasuk ongkos kirim), lalu harga terkunci.
-2. Admin mengatur target selesai dalam 48 jam. Pesanan yang belum ditangani lewat batas itu dibatalkan otomatis (lihat di bawah). Khusus model berharga konsultasi, admin menetapkan harga dulu sebelum pelanggan membayar.
+2. Admin mendapat email pesanan baru dan mengatur target selesai dalam 48 jam. Pesanan yang belum ditangani lewat batas itu dibatalkan otomatis (lihat di bawah). Khusus model berharga konsultasi, admin menetapkan harga dulu sebelum pelanggan membayar.
 3. Pelanggan membayar DP 50% atau langsung penuh.
    - QRIS dan GoPay terverifikasi otomatis lewat Midtrans.
    - Transfer bank: pelanggan mengunggah bukti, admin menerima atau menolak dengan alasan.
@@ -49,13 +56,25 @@ Buka <http://localhost:3000>. Tanpa Project ID Sanity, situs berjalan dalam **mo
 4. Produksi berjalan: dipotong, dijahit, finishing, siap diambil. Kain baru bisa dipotong setelah DP diterima, dan stok bahan berkurang otomatis.
 5. Setelah lunas, admin mencatat serah terima atau nomor resi.
 
-### Pembatalan otomatis
+Angka 50% dan 48 jam di atas adalah bawaan dan bisa diubah admin.
+
+### Pengaturan toko
+
+Admin mengubah alamat, jam buka, WhatsApp, rekening, persentase DP, batas waktu, email penerima kabar, dan angka dasar ukuran di `/admin/pengaturan`. Isian yang belum pernah disimpan memakai variabel environment, lalu bawaan di kode (`lib/pengaturan.ts`).
+
+Perubahan hanya berlaku untuk pesanan dan pembayaran baru. Persentase DP tersimpan di invoice, batas bayar di pembayaran, dan batas penanganan di pesanan.
+
+### Pembatalan otomatis dan pengingat
 
 Setiap pesanan pelanggan menyimpan `batasTanganiAt`, 48 jam setelah dibuat (disimpan UTC, ditampilkan WIB). Pesanan dianggap ditangani begitu admin menyimpan target, menetapkan harga, memeriksa bukti bayar, mencatat tunai atau ukuran, atau mengubah status. Pembayaran QRIS dan GoPay yang masuk otomatis tidak dihitung.
 
-Batas diterapkan setiap kali halaman pesanan atau panel admin dibuka, dan oleh cron harian `/api/cron/outbox` (08.00 WIB). Agar lebih tepat waktu tanpa ada yang membuka situs, panggil alamat itu tiap jam dari penjadwal mana pun dengan header `Authorization: Bearer <CRON_SECRET>`; pemanggilan berulang aman. Vercel paket Hobby hanya mengizinkan cron harian.
+Admin diingatkan lewat email sekali, 12 jam sebelum batas. Kabar admin dikirim ke alamat di pengaturan toko, atau ke semua akun admin bila kosong.
 
-Pengembalian dana dilakukan admin di luar sistem; jumlahnya tampil di Ringkasan. Pesanan dari sebelum aturan ini ada tidak punya batas dan tidak pernah dibatalkan otomatis.
+Batas diterapkan setiap kali halaman pesanan atau panel admin dibuka, dan oleh `/api/cron/outbox`. Vercel paket Hobby hanya mengizinkan cron harian (08.00 WIB), jadi pemanggilan tiap jam dilakukan GitHub Actions (lihat [Pemeriksaan tiap jam](#4-pemeriksaan-tiap-jam)). Pesanan dari sebelum aturan ini ada tidak punya batas dan tidak pernah dibatalkan otomatis.
+
+### Pengembalian dana
+
+Uang dari pesanan batal dan kelebihan bayar tampil di Ringkasan sampai dicatat kembali. Admin mengirim uangnya lewat bank, tunai, atau dasbor Midtrans, lalu mengisi jumlah, tanggal, dan nomor referensi atau foto bukti di halaman pesanan. Sistem ini hanya mencatat, tidak memindahkan uang. Pelanggan mendapat email, dan laporan mengurangi kas masuk.
 
 ### Ukuran badan wajib
 
@@ -89,6 +108,15 @@ Dokumen pelanggan memakai ID berawalan `privat.`, yang tidak bisa dibaca tanpa t
 3. Isi `AUTH_SECRET`, `CRON_SECRET`, `NEXT_PUBLIC_SITE_URL`, data toko, rekening, dan Resend.
 4. Disarankan mengisi Upstash Redis agar pembatas percobaan masuk berlaku di semua server.
 
+### 4. Pemeriksaan tiap jam
+
+`.github/workflows/tiap-jam.yml` memanggil `/api/cron/outbox` setiap jam untuk pembatalan, pengingat, dan email tertunda. Di GitHub, buka **Settings → Secrets and variables → Actions**:
+
+1. Tab **Variables**: `SITE_URL`, alamat situs.
+2. Tab **Secrets**: `CRON_SECRET`, sama persis dengan di Vercel.
+
+Jadwal hanya berjalan dari branch `main`, dan GitHub bisa terlambat beberapa menit. Selama `SITE_URL` kosong, pekerjaannya dilewati. Penjadwal lain juga bisa dipakai asal mengirim header `Authorization: Bearer <CRON_SECRET>`; pemanggilan berulang aman.
+
 Variabel `NEXT_PUBLIC_*` dibaca saat build, jadi deploy ulang setelah mengubahnya.
 
 ## Struktur
@@ -102,6 +130,7 @@ Variabel `NEXT_PUBLIC_*` dibaca saat build, jadi deploy ulang setelah mengubahny
 | `lib` | Aturan bisnis: status, tagihan, pembayaran, sesi |
 | `sanity` | Skema, klien, dan penyimpanan mode lokal |
 | `data` | Data contoh |
-| `test` | Tes otomatis |
+| `test` | Tes aturan bisnis |
+| `e2e` | Tes browser |
 
 Cara berkontribusi dan aturan commit ada di [CONTRIBUTING.md](CONTRIBUTING.md).
