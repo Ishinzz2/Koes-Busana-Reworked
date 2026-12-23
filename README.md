@@ -49,6 +49,18 @@ Buka <http://localhost:3000>. Tanpa Project ID Sanity, situs berjalan dalam **mo
 4. Produksi berjalan: dipotong, dijahit, finishing, siap diambil. Kain baru bisa dipotong setelah DP diterima, dan stok bahan berkurang otomatis.
 5. Setelah lunas, admin mencatat serah terima atau nomor resi.
 
+### Pembatalan otomatis
+
+Setiap pesanan pelanggan menyimpan `batasTanganiAt`, 48 jam setelah dibuat (disimpan UTC, ditampilkan WIB). Pesanan dianggap ditangani begitu admin menyimpan target, menetapkan harga, memeriksa bukti bayar, mencatat tunai atau ukuran, atau mengubah status. Pembayaran QRIS dan GoPay yang masuk otomatis tidak dihitung.
+
+Batas diterapkan setiap kali halaman pesanan atau panel admin dibuka, dan oleh cron harian `/api/cron/outbox` (08.00 WIB). Agar lebih tepat waktu tanpa ada yang membuka situs, panggil alamat itu tiap jam dari penjadwal mana pun dengan header `Authorization: Bearer <CRON_SECRET>`; pemanggilan berulang aman. Vercel paket Hobby hanya mengizinkan cron harian.
+
+Pengembalian dana dilakukan admin di luar sistem; jumlahnya tampil di Ringkasan. Pesanan dari sebelum aturan ini ada tidak punya batas dan tidak pernah dibatalkan otomatis.
+
+### Ukuran badan wajib
+
+Titik ukur yang wajib diisi mengikuti `kelompokUkuran` produk, diatur di `/admin/produk` atau Studio. Daftarnya ada di `lib/ukuran.ts`. Produk lama tanpa isian ini ditebak dari jenis busananya.
+
 ## Menyiapkan produksi
 
 Semua variabel dijelaskan di `.env.example`. Di Vercel, isi lewat **Settings → Environment Variables**.

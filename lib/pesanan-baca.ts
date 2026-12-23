@@ -13,7 +13,7 @@ const kolomDetail = `
   "userId": user._ref,
   "email": user->email,
   "items": *[_type == "orderItem" && order._ref == ^._id] | order(namaProdukSnapshot asc) {
-    _id, namaProdukSnapshot, slugSnapshot, kategoriSnapshot, ukuran, jumlah, hargaSatuan,
+    _id, namaProdukSnapshot, slugSnapshot, kategoriSnapshot, kelompokUkuranSnapshot, ukuran, jumlah, hargaSatuan,
     "measurements": *[_type == "orderMeasurement" && orderItem._ref == ^._id] {
       _id, namaUkuran, "nilai": nilaiSnapshot, satuan
     }

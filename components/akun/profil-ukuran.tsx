@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { EditorUkuran, barisLengkap, galatUkuran, keUkuran } from "@/components/pesanan/ukuran-badan";
+import { barisLengkap, galatUkuran, keUkuran } from "@/components/pesanan/baris-ukuran";
+import { EditorUkuran } from "@/components/pesanan/ukuran-badan";
 import { Dialog } from "@/components/ui/dialog";
 import { Kosong, Pesan } from "@/components/ui/halaman";
 import { Area, Isian, Pilihan } from "@/components/ui/isian";

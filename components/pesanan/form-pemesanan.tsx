@@ -27,7 +27,7 @@ import type { BarisPesan, ProdukPesan } from "./pemesanan";
 import { RingkasanPesan } from "./ringkasan";
 import { BagianCaraUkur } from "./cara-ukur";
 import { TabelUkuran } from "./tabel-ukuran";
-import { galatUkuran, keUkuran } from "./ukuran-badan";
+import { barisTampil, galatUkuran, keUkuran } from "./baris-ukuran";
 
 export type GalatPemesanan = {
   produk?: string;
@@ -40,16 +40,17 @@ export type GalatPemesanan = {
 };
 
 /** Validasi cepat di browser; server tetap memeriksa ulang semuanya. */
-export function galatPemesanan(d: Draf, pemesan: Pemesan): GalatPemesanan {
+export function galatPemesanan(d: Draf, pemesan: Pemesan, wajib: string[]): GalatPemesanan {
   const g: GalatPemesanan = {};
   if (d.items.length === 0) g.produk = "Pilih minimal satu produk sebelum lanjut.";
   if (namaPenerimaDari(d, pemesan.nama).length < 2) g.nama = "Nama penerima wajib diisi.";
   const digit = d.noWhatsapp.replace(/\D/g, "").length;
   if (digit < 9 || digit > 15) g.noWhatsapp = "Isi nomor WhatsApp yang aktif, 9 sampai 15 angka.";
   if (d.caraUkur === "badan") {
+    const tampil = barisTampil(d.ukuranBadan, wajib);
     const ukuran =
-      galatUkuran(d.ukuranBadan) ??
-      (keUkuran(d.ukuranBadan).length === 0
+      galatUkuran(tampil, wajib) ??
+      (keUkuran(tampil).length === 0
         ? "Isi ukuran badan, atau pilih diukur di tempat jahit."
         : null);
     if (ukuran) g.ukuran = ukuran;
@@ -75,6 +76,7 @@ export function FormPemesanan({
   produk,
   profil,
   pemesan,
+  wajib,
   galat,
   onLanjut,
 }: {
@@ -84,6 +86,8 @@ export function FormPemesanan({
   produk: ProdukPesan[];
   profil: ProfilUkuran[];
   pemesan: Pemesan;
+  /** Titik ukur yang harus diisi untuk model yang dipilih. */
+  wajib: string[];
   galat: GalatPemesanan;
   onLanjut: () => void;
 }) {
@@ -333,7 +337,7 @@ export function FormPemesanan({
         </section>
 
         {/* 3. Cara menentukan ukuran */}
-        <BagianCaraUkur draf={draf} ubah={ubah} baris={baris} profil={profil} galat={galat} />
+        <BagianCaraUkur draf={draf} ubah={ubah} baris={baris} profil={profil} wajib={wajib} galat={galat} />
 
         {/* 4. Pengantaran */}
         <BagianPengantaran

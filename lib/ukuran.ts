@@ -3,27 +3,142 @@
 
 export type TitikUkur = { nama: string; contoh: string; cara: string };
 
-/** Semua titik ukur yang ditampilkan sejak awal di setiap form ukuran badan. */
+/** Semua titik ukur yang dikenal, berurutan dari atas badan ke bawah. */
 export const TITIK_UKUR: TitikUkur[] = [
   { nama: "Tinggi badan", contoh: "165 cm", cara: "Berdiri tegak tanpa alas kaki, dari lantai sampai puncak kepala." },
   { nama: "Lingkar leher", contoh: "38 cm", cara: "Lingkarkan di pangkal leher, sisakan ruang satu jari." },
   { nama: "Lebar bahu", contoh: "44 cm", cara: "Dari ujung bahu kiri ke kanan, melintasi punggung." },
+  { nama: "Lebar muka", contoh: "33 cm", cara: "Di depan dada, sekitar 5 cm di bawah lekuk leher, dari batas lengan kiri ke kanan." },
+  { nama: "Lebar punggung", contoh: "35 cm", cara: "Di punggung, sekitar 9 cm di bawah tulang leher, dari batas lengan kiri ke kanan." },
+  { nama: "Tinggi dada", contoh: "15 cm", cara: "Dari titik tengah antara kedua puncak dada tegak lurus ke garis pinggang." },
   { nama: "Lingkar dada", contoh: "96 cm", cara: "Lingkarkan pita di bagian terbesar dada, sejajar lantai." },
   { nama: "Lingkar pinggang", contoh: "82 cm", cara: "Ukur di titik tersempit, biasanya sedikit di atas pusar." },
   { nama: "Lingkar pinggul", contoh: "98 cm", cara: "Lingkarkan di bagian terbesar pinggul, kaki rapat." },
+  { nama: "Tinggi panggul", contoh: "20 cm", cara: "Di sisi badan, dari pinggang turun sampai garis pinggul terbesar." },
+  { nama: "Panjang punggung", contoh: "38 cm", cara: "Dari tulang leher belakang yang menonjol lurus ke pinggang." },
   { nama: "Panjang badan", contoh: "72 cm", cara: "Dari titik bahu tertinggi sampai pinggul atau panjang yang diinginkan." },
+  { nama: "Panjang gaun", contoh: "130 cm", cara: "Dari titik bahu tertinggi sampai batas bawah gaun yang diinginkan." },
+  { nama: "Lingkar kerung lengan", contoh: "44 cm", cara: "Lingkarkan melewati ujung bahu dan ketiak, sisakan ruang dua jari." },
   { nama: "Panjang lengan", contoh: "60 cm", cara: "Dari ujung bahu sampai pergelangan, lengan lurus ke bawah." },
   { nama: "Lingkar lengan atas", contoh: "32 cm", cara: "Lingkarkan di bagian terbesar lengan atas, otot rileks." },
   { nama: "Lingkar pergelangan tangan", contoh: "17 cm", cara: "Lingkarkan tepat di tulang pergelangan." },
+  { nama: "Panjang rok", contoh: "70 cm", cara: "Di sisi badan, dari pinggang sampai batas bawah rok yang diinginkan." },
   { nama: "Panjang celana", contoh: "98 cm", cara: "Dari pinggang sampai mata kaki, tanpa sepatu." },
   { nama: "Lingkar paha", contoh: "56 cm", cara: "Lingkarkan di bagian terbesar paha, berdiri santai." },
+  { nama: "Lingkar lutut", contoh: "40 cm", cara: "Lingkarkan tepat di tempurung lutut, kaki lurus." },
+  { nama: "Lingkar kaki celana", contoh: "36 cm", cara: "Lebar lubang kaki yang diinginkan. Paling mudah diukur dari celana yang pas." },
   { nama: "Tinggi pesak", contoh: "27 cm", cara: "Duduk tegak, dari pinggang sampai permukaan kursi di sisi badan." },
+  { nama: "Lingkar pesak", contoh: "68 cm", cara: "Dari pinggang depan lewat selangkangan sampai pinggang belakang." },
 ];
 
 export const NAMA_UKURAN = TITIK_UKUR.map((t) => t.nama);
 
-/** Titik yang paling menentukan pola; diingatkan bila masih kosong. */
-export const TITIK_UTAMA = ["Lebar bahu", "Lingkar dada", "Lingkar pinggang", "Lingkar pinggul"];
+// ---------------------------------------------------------------------------
+// Ukuran wajib per jenis pakaian
+// ---------------------------------------------------------------------------
+
+/**
+ * Jenis pakaian dari sudut pandang pola. Disimpan di produk (`kelompokUkuran`) dan
+ * disalin ke item pesanan, jadi mengubah produk tidak mengubah pesanan lama.
+ */
+export const KELOMPOK_UKURAN = [
+  "atasan",
+  "rok",
+  "celana",
+  "terusan",
+  "kebaya",
+  "setelan-celana",
+  "setelan-rok",
+] as const;
+export type KelompokUkuran = (typeof KELOMPOK_UKURAN)[number];
+
+export const labelKelompok: Record<KelompokUkuran, string> = {
+  atasan: "Atasan / baju",
+  rok: "Rok",
+  celana: "Celana",
+  terusan: "Dress / gamis",
+  kebaya: "Kebaya lengkap (atasan dan rok)",
+  "setelan-celana": "Setelan atasan dan celana",
+  "setelan-rok": "Setelan atasan dan rok",
+};
+
+// Disusun dari ukuran yang dipakai sistem pola Aldrich, Charmant, dan Soen, lalu
+// dibatasi pada titik yang masih bisa diukur sendiri di rumah.
+const BADAN_ATAS = [
+  "Lingkar leher",
+  "Lebar bahu",
+  "Lingkar dada",
+  "Lingkar pinggang",
+  "Lingkar pinggul",
+  "Panjang punggung",
+  "Lingkar kerung lengan",
+  "Panjang lengan",
+  "Lingkar lengan atas",
+  "Lingkar pergelangan tangan",
+];
+const ROK = ["Lingkar pinggang", "Lingkar pinggul", "Tinggi panggul", "Panjang rok"];
+const CELANA = [
+  "Lingkar pinggang",
+  "Lingkar pinggul",
+  "Tinggi pesak",
+  "Lingkar pesak",
+  "Lingkar paha",
+  "Lingkar lutut",
+  "Lingkar kaki celana",
+  "Panjang celana",
+];
+const ATASAN_LENGKAP = [...BADAN_ATAS, "Panjang badan"];
+
+const WAJIB: Record<KelompokUkuran, string[]> = {
+  atasan: ATASAN_LENGKAP,
+  rok: ROK,
+  celana: CELANA,
+  terusan: [...BADAN_ATAS, "Tinggi panggul", "Panjang gaun"],
+  // Kebaya mengikuti bentuk badan, jadi butuh lebar dan tinggi dada.
+  kebaya: [...ATASAN_LENGKAP, "Lebar muka", "Lebar punggung", "Tinggi dada", ...ROK],
+  "setelan-celana": [...ATASAN_LENGKAP, ...CELANA],
+  "setelan-rok": [...ATASAN_LENGKAP, ...ROK],
+};
+
+/** Titik yang wajib diisi untuk gabungan beberapa pakaian, berurutan dari atas badan ke bawah. */
+export function titikWajib(kelompok: KelompokUkuran[]): string[] {
+  const perlu = new Set(kelompok.flatMap((k) => WAJIB[k]));
+  return NAMA_UKURAN.filter((n) => perlu.has(n));
+}
+
+export const titikKurang = (kelompok: KelompokUkuran[], ukuran: { namaUkuran: string }[]) =>
+  titikWajib(kelompok).filter((n) => !ukuran.some((u) => u.namaUkuran === n));
+
+/** Kelompok pakaian yang memakai sebuah titik ukur, untuk halaman panduan. */
+export const pemakaiTitik = (nama: string) => KELOMPOK_UKURAN.filter((k) => WAJIB[k].includes(nama));
+
+const dikenal = (k: string | null | undefined): k is KelompokUkuran =>
+  (KELOMPOK_UKURAN as readonly (string | null | undefined)[]).includes(k);
+
+/**
+ * Kelompok sebuah produk. Produk dan pesanan lama belum menyimpannya, jadi ditebak
+ * dari jenis atau namanya; bila ragu dipakai yang paling lengkap supaya penjahit
+ * tidak kekurangan ukuran.
+ */
+export function kelompokDari({
+  kelompokUkuran,
+  jenis,
+}: {
+  kelompokUkuran?: string | null;
+  jenis?: string | null;
+}): KelompokUkuran {
+  if (dikenal(kelompokUkuran)) return kelompokUkuran;
+  const j = (jenis ?? "").toLowerCase();
+  const ada = (pola: RegExp) => pola.test(j);
+  const rok = ada(/\b(rok|skirt)\b/);
+  if (ada(/kebaya/)) return "kebaya";
+  if (ada(/setelan|seragam|\bjas\b|\bset\b/)) return rok ? "setelan-rok" : "setelan-celana";
+  if (ada(/dress|gaun|gamis|terusan|abaya|jubah/)) return "terusan";
+  if (ada(/celana|kulot/)) return "celana";
+  if (rok) return "rok";
+  if (ada(/kemeja|jaket|blus|atasan|kaos|baju|tunik|blazer|rompi|koko|batik|outer/)) return "atasan";
+  return "setelan-celana";
+}
 
 // ---------------------------------------------------------------------------
 // Angka dasar ukuran standar
@@ -69,29 +184,37 @@ const DASAR: Record<"pria" | "wanita" | "anak", Record<string, number[]>> = {
 };
 
 const ATASAN = KOLOM.slice(0, 6).filter((k) => k !== "Lingkar pinggul");
-const BAWAHAN = ["Lingkar pinggang", "Lingkar pinggul", "Panjang celana"];
 
-/** Titik ukur yang relevan untuk jenis busana, supaya tabel tetap ringkas. */
-function kolomUntuk(jenis: string | null | undefined): string[] {
-  const j = (jenis ?? "").toLowerCase();
-  if (/celana|rok|kulot/.test(j)) return BAWAHAN;
-  if (/kemeja|jaket|blus|atasan|kaos/.test(j)) return ATASAN;
-  if (/dress|gaun|gamis/.test(j)) return KOLOM.slice(0, 6);
-  return KOLOM;
-}
+/** Kolom tabel S/M/L per kelompok, supaya tabel tetap ringkas. */
+const KOLOM_KELOMPOK: Record<KelompokUkuran, string[]> = {
+  atasan: ATASAN,
+  rok: ["Lingkar pinggang", "Lingkar pinggul"],
+  celana: ["Lingkar pinggang", "Lingkar pinggul", "Panjang celana"],
+  terusan: KOLOM.slice(0, 6),
+  kebaya: KOLOM.slice(0, 6),
+  "setelan-celana": KOLOM,
+  "setelan-rok": KOLOM.slice(0, 6),
+};
 
 type SumberTabel = {
   sizes: string[];
   jenis?: string | null;
+  kelompokUkuran?: string | null;
   kategoriSlug?: string | null;
   /** Angka yang disimpan admin; mengalahkan angka bawaan untuk label yang sama. */
   tabelUkuran?: BarisTabelUkuran[] | null;
 };
 
 /** Angka tiap ukuran sebuah produk: isian admin dulu, lalu angka bawaan. */
-export function tabelUkuranProduk({ sizes, jenis, kategoriSlug, tabelUkuran }: SumberTabel): BarisTabelUkuran[] {
+export function tabelUkuranProduk({
+  sizes,
+  jenis,
+  kelompokUkuran,
+  kategoriSlug,
+  tabelUkuran,
+}: SumberTabel): BarisTabelUkuran[] {
   const dasar = DASAR[kategoriSlug === "wanita" || kategoriSlug === "anak" ? kategoriSlug : "pria"];
-  const kolom = kolomUntuk(jenis);
+  const kolom = KOLOM_KELOMPOK[kelompokDari({ kelompokUkuran, jenis })];
   return sizes.map((ukuran) => {
     const milikAdmin = tabelUkuran?.find((b) => b.ukuran === ukuran)?.angka;
     if (milikAdmin?.length) return { ukuran, angka: milikAdmin };

@@ -11,6 +11,11 @@ describe("tabelUkuranProduk", () => {
     ]);
   });
 
+  it("tidak menampilkan panjang celana untuk rok", () => {
+    const [m] = tabelUkuranProduk({ sizes: ["M"], jenis: "Rok", kategoriSlug: "wanita" });
+    expect(m.angka.map((a) => a.namaUkuran)).toEqual(["Lingkar pinggang", "Lingkar pinggul"]);
+  });
+
   it("mendahulukan angka admin dan mengosongkan label yang tidak dikenal", () => {
     const tabel = tabelUkuranProduk({
       sizes: ["M", "Jumbo"],

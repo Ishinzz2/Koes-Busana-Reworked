@@ -7,7 +7,14 @@ import type { CaraUkur, JadwalUkur } from "@/lib/ukuran";
 
 export type ItemDraf = { kunci: string; productId: string; ukuran: string | null; jumlah: number };
 /** Nilai disimpan sebagai teks agar isian setengah jadi tidak hilang. */
-export type UkuranDraf = { kunci: string; namaUkuran: string; nilai: string; satuan: "cm" | "inci" };
+export type UkuranDraf = {
+  kunci: string;
+  namaUkuran: string;
+  nilai: string;
+  satuan: "cm" | "inci";
+  /** Ditambahkan sendiri oleh pengisi, di luar titik ukur yang dikenal. */
+  tambahan?: boolean;
+};
 
 /** "utama": sama dengan pengiriman, atau tanpa alamat bila diambil di butik. */
 export type SumberTagihan = "utama" | "akun" | "lain";

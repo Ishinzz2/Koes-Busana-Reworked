@@ -9,10 +9,18 @@ import { labelHubungan } from "@/lib/admin-labels";
 import { tanggalWib } from "@/lib/format";
 import type { ProfilUkuran } from "@/lib/profil-ukuran";
 import { toko } from "@/lib/site";
-import { JAM_UKUR, MAKS_HARI_UKUR, geserTanggal, labelCaraUkur, type CaraUkur } from "@/lib/ukuran";
+import {
+  JAM_UKUR,
+  MAKS_HARI_UKUR,
+  geserTanggal,
+  labelCaraUkur,
+  labelKelompok,
+  type CaraUkur,
+} from "@/lib/ukuran";
+import { barisLengkap } from "./baris-ukuran";
 import type { Draf } from "./draf";
 import type { BarisPesan } from "./pemesanan";
-import { EditorUkuran, barisLengkap } from "./ukuran-badan";
+import { EditorUkuran } from "./ukuran-badan";
 
 const PILIHAN: { nilai: CaraUkur; judul: string; teks: string }[] = [
   {
@@ -23,7 +31,7 @@ const PILIHAN: { nilai: CaraUkur; judul: string; teks: string }[] = [
   {
     nilai: "badan",
     judul: labelCaraUkur.badan,
-    teks: "Isi angka badan atau pakai profil ukuran. Menggantikan pilihan S, M, L.",
+    teks: "Isi semua ukuran yang dibutuhkan modelmu, atau pakai profil ukuran.",
   },
   {
     nilai: "ditempat",
@@ -38,12 +46,14 @@ export function BagianCaraUkur({
   ubah,
   baris,
   profil,
+  wajib,
   galat,
 }: {
   draf: Draf;
   ubah: (ubahan: Partial<Draf>) => void;
   baris: BarisPesan[];
   profil: ProfilUkuran[];
+  wajib: string[];
   galat: { ukuran?: string; jadwal?: string };
 }) {
   const hariIni = tanggalWib();
@@ -53,6 +63,7 @@ export function BagianCaraUkur({
       .filter((t) => t.angka.length > 0)
       .map((t) => ({ kunci: `${b.productId}|${t.ukuran}`, label: `${b.produk.nama} · ${t.ukuran}`, angka: t.angka }))
   );
+  const jenis = [...new Set(baris.map((b) => labelKelompok[b.produk.kelompok]))];
   const acuanUnik = [...new Map(acuan.map((a) => [a.kunci, a])).values()];
 
   return (
@@ -123,7 +134,24 @@ export function BagianCaraUkur({
                 Cara mengukur
               </Link>
             </div>
-            <EditorUkuran baris={draf.ukuranBadan} onUbah={(ukuranBadan) => ubah({ ukuranBadan })} />
+            {baris.length === 0 ? (
+              <p className="text-sm text-muted">
+                Pilih model dulu. Ukuran yang perlu diisi mengikuti jenis pakaiannya.
+              </p>
+            ) : (
+              <>
+                <p className="mb-1 text-sm">
+                  Untuk <span className="font-semibold">{jenis.join(", ")}</span>. Semua wajib diisi agar
+                  penjahit bisa membuat polanya.
+                </p>
+                <EditorUkuran
+                  baris={draf.ukuranBadan}
+                  wajib={wajib}
+                  diperiksa={Boolean(galat.ukuran)}
+                  onUbah={(ukuranBadan) => ubah({ ukuranBadan })}
+                />
+              </>
+            )}
           </div>
           {galat.ukuran && (
             <div data-galat tabIndex={-1} className="outline-none">

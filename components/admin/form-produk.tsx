@@ -12,7 +12,13 @@ import { cn } from "@/lib/cn";
 import { formatRupiah } from "@/lib/format";
 import { kirim, useAksi } from "@/lib/klien";
 import type { IsianProduk } from "@/lib/produk-admin";
-import { NAMA_UKURAN } from "@/lib/ukuran";
+import {
+  KELOMPOK_UKURAN,
+  NAMA_UKURAN,
+  labelKelompok,
+  titikWajib,
+  type KelompokUkuran,
+} from "@/lib/ukuran";
 
 const keTeks = (n: number) => String(n).replace(".", ",");
 const keAngka = (teks: string) => Number(teks.trim().replace(",", "."));
@@ -49,6 +55,7 @@ export function FormProdukAdmin({
     harga: awal.harga ? awal.harga.toLocaleString("id-ID") : "",
     kategoriId: awal.kategoriId ?? "",
     jenis: awal.jenis,
+    kelompokUkuran: awal.kelompokUkuran,
     bahan: awal.bahan,
     pengerjaan: awal.pengerjaan,
     tersedia: awal.tersedia,
@@ -133,6 +140,19 @@ export function FormProdukAdmin({
             value={umum.jenis}
             onChange={(e) => ubah({ jenis: e.target.value })}
           />
+          <Pilihan
+            className="sm:col-span-2"
+            label="Ukuran badan yang dibutuhkan"
+            bantuan={`Wajib diisi pelanggan yang memakai ukuran badan sendiri: ${titikWajib([umum.kelompokUkuran]).join(", ")}.`}
+            value={umum.kelompokUkuran}
+            onChange={(e) => ubah({ kelompokUkuran: e.target.value as KelompokUkuran })}
+          >
+            {KELOMPOK_UKURAN.map((k) => (
+              <option key={k} value={k}>
+                {labelKelompok[k]}
+              </option>
+            ))}
+          </Pilihan>
           <Isian
             label="Keterangan bahan"
             maxLength={120}

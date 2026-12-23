@@ -19,7 +19,7 @@ const faq = [
   {
     tanya: "Bagaimana cara mengirim ukuran?",
     jawab:
-      "Saat memesan kamu bisa memilih ukuran standar, mengisi ukuran badan dalam cm atau inci, atau diukur di tempat jahit. Simpan sebagai profil ukuran di akunmu supaya tidak perlu mengukur ulang. Cara mengukurnya ada di halaman Panduan ukuran.",
+      "Saat memesan kamu bisa memilih ukuran standar, mengisi ukuran badan dalam cm atau inci (yang wajib diisi mengikuti jenis pakaiannya), atau diukur di tempat jahit. Simpan sebagai profil ukuran di akunmu supaya tidak perlu mengukur ulang. Cara mengukurnya ada di halaman Panduan ukuran.",
   },
   {
     tanya: "Berapa lama waktu pengerjaan?",

@@ -14,6 +14,7 @@ import {
 } from "@/lib/payments";
 import { ambilPesananByNomor } from "@/lib/pesanan-baca";
 import { aturTarget, buatPesanan, catatUkuran, tetapkanHarga, ubahStatus } from "@/lib/pesanan-tulis";
+import { titikWajib } from "@/lib/ukuran";
 import { sanityServerClient } from "@/sanity/lib/server";
 
 // Menguji aturan bisnis dari ujung ke ujung di atas penyimpanan mode lokal.
@@ -82,13 +83,18 @@ describe("cara menentukan ukuran", () => {
   });
 
   it("mengabaikan label S/M/L saat memakai ukuran badan", async () => {
-    const { nomorPesanan } = await pesan(1, {
-      caraUkur: "badan",
-      ukuranBadan: [{ namaUkuran: "Lingkar dada", nilai: 98, satuan: "cm" }],
-    });
+    const ukuranBadan = titikWajib(["atasan", "celana"]).map((namaUkuran) => ({ namaUkuran, nilai: 50, satuan: "cm" }));
+    const { nomorPesanan } = await pesan(1, { caraUkur: "badan", ukuranBadan });
     const p = await ambilPesananByNomor(nomorPesanan);
     expect(p!.items.map((i) => i.ukuran ?? null)).toEqual([null, null]);
-    expect(p!.items.every((i) => i.measurements.length === 1)).toBe(true);
+    expect(p!.items.every((i) => i.measurements.length === ukuranBadan.length)).toBe(true);
+    expect(p!.items.map((i) => i.kelompokUkuranSnapshot).sort()).toEqual(["atasan", "celana"]);
+  });
+
+  it("menolak ukuran badan yang belum lengkap untuk jenis pakaiannya", async () => {
+    const atasan = titikWajib(["atasan"]).map((namaUkuran) => ({ namaUkuran, nilai: 50, satuan: "cm" }));
+    // Pesanannya juga berisi celana.
+    await expect(pesan(1, { caraUkur: "badan", ukuranBadan: atasan })).rejects.toThrow("Panjang celana");
   });
 
   it("menahan produksi sampai hasil ukur di tempat dicatat", async () => {

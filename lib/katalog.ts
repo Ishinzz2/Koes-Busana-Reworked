@@ -2,7 +2,7 @@ import "server-only";
 import { defineQuery } from "next-sanity";
 import { sanityPublicClient } from "@/sanity/lib/server";
 import { urlFor } from "@/sanity/lib/image";
-import { tabelUkuranProduk, type BarisTabelUkuran } from "@/lib/ukuran";
+import { kelompokDari, tabelUkuranProduk, type BarisTabelUkuran, type KelompokUkuran } from "@/lib/ukuran";
 
 export type Kategori = { slug: string; title: string; description?: string | null };
 
@@ -15,6 +15,8 @@ export type Produk = {
   sizes: string[];
   /** Angka badan tiap ukuran, sudah digabung dengan angka bawaan. */
   tabelUkuran: BarisTabelUkuran[];
+  /** Menentukan ukuran badan yang wajib diisi. */
+  kelompokUkuran: KelompokUkuran;
   jenis?: string | null;
   bahan?: string | null;
   pengerjaan?: string | null;
@@ -25,7 +27,8 @@ export type Produk = {
 };
 
 type GambarDb = { asset?: { _ref: string } | null };
-type ProdukDb = Omit<Produk, "foto" | "sizes" | "tabelUkuran"> & {
+type ProdukDb = Omit<Produk, "foto" | "sizes" | "tabelUkuran" | "kelompokUkuran"> & {
+  kelompokUkuran?: string | null;
   tabelUkuran?: BarisTabelUkuran[] | null;
   images?: GambarDb[] | null;
   sizes?: string[] | null;
@@ -49,7 +52,7 @@ const FOTO_DESAIN: Record<string, number> = {
 const kolomProduk = `
   _id, name, "slug": slug.current, description, price, sizes, images,
   tabelUkuran[]{ ukuran, "angka": coalesce(angka[]{namaUkuran, nilai}, []) },
-  jenis, bahan, pengerjaan,
+  jenis, kelompokUkuran, bahan, pengerjaan,
   "tersedia": isAvailable != false,
   "kategori": category->{title, description, "slug": slug.current},
   "video": select(defined(video.berkas.asset) => {
@@ -66,12 +69,14 @@ function bentuk({ images, sizes, tabelUkuran, ...p }: ProdukDb): Produk {
   const nomor = FOTO_DESAIN[p.slug];
   if (foto.length === 0 && nomor) foto.push(`/img/produk-${nomor}.jpg`);
   const daftar = sizes ?? [];
+  const kelompokUkuran = kelompokDari(p);
   return {
     ...p,
     sizes: daftar,
+    kelompokUkuran,
     tabelUkuran: tabelUkuranProduk({
       sizes: daftar,
-      jenis: p.jenis,
+      kelompokUkuran,
       kategoriSlug: p.kategori?.slug,
       tabelUkuran,
     }),

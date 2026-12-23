@@ -24,7 +24,14 @@ import {
 import { tanggalWib } from "@/lib/format";
 import { batasTanganiDari } from "@/lib/batas-tangani";
 import type { Alamat, RencanaBayar, Ukuran } from "@/lib/tipe";
-import { tabelUkuranProduk, type BarisTabelUkuran, type CaraUkur, type JadwalUkur } from "@/lib/ukuran";
+import {
+  kelompokDari,
+  tabelUkuranProduk,
+  titikKurang,
+  type BarisTabelUkuran,
+  type CaraUkur,
+  type JadwalUkur,
+} from "@/lib/ukuran";
 
 export type ItemMasukan = { productId: string; ukuran: string | null; jumlah: number };
 
@@ -71,7 +78,7 @@ async function buatNomorPesanan(): Promise<string> {
 
 const produkDipesanQuery = defineQuery(`
   *[_type == "product" && _id in $ids] {
-    _id, name, price, sizes, isAvailable, jenis, tabelUkuran,
+    _id, name, price, sizes, isAvailable, jenis, kelompokUkuran, tabelUkuran,
     "slug": slug.current, "kategori": category->title, "kategoriSlug": category->slug.current
   }
 `);
@@ -82,6 +89,7 @@ type ProdukDipesan = {
   price?: number | null;
   sizes?: string[] | null;
   jenis?: string | null;
+  kelompokUkuran?: string | null;
   tabelUkuran?: BarisTabelUkuran[] | null;
   kategoriSlug?: string | null;
   isAvailable?: boolean | null;
@@ -105,6 +113,10 @@ export async function buatPesanan(
   const ids = [...new Set(masukan.items.map((i) => i.productId))];
   const daftar = await sanityServerClient.fetch<ProdukDipesan[]>(produkDipesanQuery, { ids });
   const produk = new Map(daftar.map((p) => [p._id, p]));
+  if (masukan.caraUkur === "badan") {
+    const kurang = titikKurang(daftar.map(kelompokDari), masukan.ukuranBadan);
+    if (kurang.length > 0) throw new GalatApi(400, `Lengkapi ukuran badan: ${kurang.join(", ")}`);
+  }
 
   const orderId = idPrivat("order");
   const tx = sanityServerClient.transaction();
@@ -131,6 +143,7 @@ export async function buatPesanan(
       namaProdukSnapshot: p.name,
       slugSnapshot: p.slug ?? undefined,
       kategoriSnapshot: p.kategori ?? undefined,
+      kelompokUkuranSnapshot: kelompokDari(p),
       ukuran: ukuran ?? undefined,
       jumlah: item.jumlah,
       hargaSatuan: p.price ?? 0,

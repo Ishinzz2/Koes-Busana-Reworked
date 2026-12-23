@@ -267,6 +267,12 @@ export const orderItemType = defineType({
     defineField({ name: "ukuran", title: "Ukuran", type: "string" }),
     defineField({ name: "kategoriSnapshot", title: "Kategori (Snapshot)", type: "string" }),
     defineField({ name: "slugSnapshot", title: "Slug (Snapshot)", type: "string" }),
+    defineField({
+      name: "kelompokUkuranSnapshot",
+      title: "Kelompok Ukuran (Snapshot)",
+      type: "string",
+      readOnly: true,
+    }),
   ],
   preview: {
     select: {

@@ -131,13 +131,16 @@ export function alamat(nilai: unknown): Hasil<Alamat> {
   return { ok: true, data: data as Alamat };
 }
 
-/** Daftar ukuran badan, maksimal 20 baris. Kosong diperbolehkan. */
+/** Cukup untuk semua titik ukur ditambah beberapa ukuran khusus. */
+export const MAKS_UKURAN = 40;
+
+/** Daftar ukuran badan tanpa nama kembar. Kosong diperbolehkan. */
 export function ukuranBadan(
   nilai: unknown
 ): Hasil<{ namaUkuran: string; nilai: number; satuan: "cm" | "inci" }[]> {
   if (nilai === undefined || nilai === null) return { ok: true, data: [] };
-  if (!Array.isArray(nilai) || nilai.length > 20) {
-    return { ok: false, error: "Ukuran badan maksimal 20 baris" };
+  if (!Array.isArray(nilai) || nilai.length > MAKS_UKURAN) {
+    return { ok: false, error: `Ukuran badan maksimal ${MAKS_UKURAN} baris` };
   }
   const data: { namaUkuran: string; nilai: number; satuan: "cm" | "inci" }[] = [];
   for (const mentah of nilai) {
@@ -145,6 +148,9 @@ export function ukuranBadan(
     if (!o.ok) return o;
     const nama = teks(o.data.namaUkuran, { min: 2, maks: 80, label: "Nama ukuran" });
     if (!nama.ok) return nama;
+    if (data.some((u) => u.namaUkuran.toLowerCase() === nama.data.toLowerCase())) {
+      return { ok: false, error: `${nama.data} terisi dua kali` };
+    }
     const n = angka(o.data.nilai, { min: 1, maks: 500, label: nama.data });
     if (!n.ok) return n;
     const satuan = satuDari(o.data.satuan ?? "cm", ["cm", "inci"] as const, "Satuan");

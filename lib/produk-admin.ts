@@ -3,7 +3,7 @@ import { idPrivat } from "@/sanity/lib/privat";
 import { sanityServerClient } from "@/sanity/lib/server";
 import { GalatApi } from "@/lib/api";
 import { rujuk } from "@/lib/kunci";
-import { tabelUkuranProduk, type BarisTabelUkuran } from "@/lib/ukuran";
+import { kelompokDari, tabelUkuranProduk, type BarisTabelUkuran, type KelompokUkuran } from "@/lib/ukuran";
 
 export type BahanProduk = { materialId: string; jumlah: number };
 
@@ -14,6 +14,7 @@ export type IsianProduk = {
   harga: number | null;
   kategoriId: string | null;
   jenis: string;
+  kelompokUkuran: KelompokUkuran;
   bahan: string;
   pengerjaan: string;
   tersedia: boolean;
@@ -44,7 +45,8 @@ export async function ambilProdukAdmin(): Promise<RingkasProduk[]> {
   );
 }
 
-type DetailDb = Omit<IsianProduk, "tabelUkuran"> & {
+type DetailDb = Omit<IsianProduk, "tabelUkuran" | "kelompokUkuran"> & {
+  kelompokUkuran: string | null;
   _id: string;
   slug: string;
   sizes: string[];
@@ -57,7 +59,7 @@ export async function ambilDetailProduk(id: string) {
     `*[_type == "product" && _id == $id][0]{
       _id, "slug": slug.current, "nama": name, "deskripsi": coalesce(description, ""),
       "harga": price, "kategoriId": category._ref, "kategoriSlug": category->slug.current,
-      "jenis": coalesce(jenis, ""), "bahan": coalesce(bahan, ""),
+      "jenis": coalesce(jenis, ""), kelompokUkuran, "bahan": coalesce(bahan, ""),
       "pengerjaan": coalesce(pengerjaan, ""), "tersedia": isAvailable != false,
       "sizes": coalesce(sizes, []), tabelUkuran,
       "kebutuhan": *[_type == "materialRequirement" && product._ref == ^._id]{
@@ -68,10 +70,15 @@ export async function ambilDetailProduk(id: string) {
   );
   if (!p) return null;
   const { sizes, kategoriSlug, _id, slug, tabelUkuran, ...isian } = p;
+  const kelompokUkuran = kelompokDari(p);
   return {
     _id,
     slug,
-    isian: { ...isian, tabelUkuran: tabelUkuranProduk({ sizes, kategoriSlug, jenis: p.jenis, tabelUkuran }) },
+    isian: {
+      ...isian,
+      kelompokUkuran,
+      tabelUkuran: tabelUkuranProduk({ sizes, kategoriSlug, kelompokUkuran, tabelUkuran }),
+    },
   };
 }
 
@@ -112,6 +119,7 @@ export async function simpanProduk(id: string, isi: IsianProduk): Promise<{ slug
         name: isi.nama,
         description: isi.deskripsi,
         jenis: isi.jenis,
+        kelompokUkuran: isi.kelompokUkuran,
         bahan: isi.bahan,
         pengerjaan: isi.pengerjaan,
         isAvailable: isi.tersedia,

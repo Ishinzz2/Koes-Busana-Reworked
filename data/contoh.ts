@@ -18,6 +18,8 @@ type ProdukContoh = {
   slug: string;
   name: string;
   jenis: string;
+  /** Lihat KELOMPOK_UKURAN di lib/ukuran.ts. */
+  kelompokUkuran: "atasan" | "rok" | "celana" | "terusan" | "kebaya" | "setelan-celana" | "setelan-rok";
   kategori: (typeof kategori)[number][0];
   price: number;
   sizes: string[];
@@ -38,6 +40,7 @@ const produk: ProdukContoh[] = [
     slug: "kemeja-linen-natural",
     name: "Kemeja Linen Natural",
     jenis: "Kemeja",
+    kelompokUkuran: "atasan",
     kategori: "pria",
     price: 185000,
     sizes: ["S", "M", "L", "XL"],
@@ -50,6 +53,7 @@ const produk: ProdukContoh[] = [
     slug: "kemeja-polos-katun",
     name: "Kemeja Polos Katun",
     jenis: "Kemeja",
+    kelompokUkuran: "atasan",
     kategori: "pria",
     price: 150000,
     sizes: ["S", "M", "L", "XL", "XXL"],
@@ -62,6 +66,7 @@ const produk: ProdukContoh[] = [
     slug: "celana-chino-slim",
     name: "Celana Chino Slim",
     jenis: "Celana",
+    kelompokUkuran: "celana",
     kategori: "pria",
     price: 165000,
     sizes: ["S", "M", "L", "XL"],
@@ -73,6 +78,7 @@ const produk: ProdukContoh[] = [
     slug: "setelan-formal",
     name: "Setelan Formal",
     jenis: "Setelan",
+    kelompokUkuran: "setelan-celana",
     kategori: "pria",
     price: 320000,
     sizes: ["M", "L", "XL", "XXL"],
@@ -84,6 +90,7 @@ const produk: ProdukContoh[] = [
     slug: "jaket-denim",
     name: "Jaket Denim",
     jenis: "Jaket",
+    kelompokUkuran: "atasan",
     kategori: "pria",
     price: 220000,
     sizes: ["S", "M", "L", "XL"],
@@ -95,6 +102,7 @@ const produk: ProdukContoh[] = [
     slug: "celana-kulot",
     name: "Celana Kulot",
     jenis: "Celana",
+    kelompokUkuran: "celana",
     kategori: "wanita",
     price: 175000,
     sizes: ["S", "M", "L"],
@@ -107,6 +115,7 @@ const produk: ProdukContoh[] = [
     slug: "dress-sarimbit",
     name: "Dress Sarimbit",
     jenis: "Dress",
+    kelompokUkuran: "terusan",
     kategori: "wanita",
     price: 280000,
     sizes: ["S", "M", "L"],
@@ -119,6 +128,7 @@ const produk: ProdukContoh[] = [
     slug: "seragam-sekolah-anak",
     name: "Seragam Sekolah Anak",
     jenis: "Seragam",
+    kelompokUkuran: "setelan-celana",
     kategori: "anak",
     price: 125000,
     sizes: ["S", "M", "L"],
@@ -131,6 +141,7 @@ const produk: ProdukContoh[] = [
     slug: "celana-anak-kasual",
     name: "Celana Anak Kasual",
     jenis: "Celana",
+    kelompokUkuran: "celana",
     kategori: "anak",
     price: 95000,
     sizes: ["S", "M", "L"],
@@ -142,6 +153,7 @@ const produk: ProdukContoh[] = [
     slug: "seragam-kerja-kantor",
     name: "Seragam Kerja Kantor",
     jenis: "Seragam",
+    kelompokUkuran: "atasan",
     kategori: "seragam",
     price: 135000,
     sizes: ["M", "L", "XL", "XXL"],
@@ -154,6 +166,7 @@ const produk: ProdukContoh[] = [
     slug: "seragam-pramuka",
     name: "Seragam Pramuka",
     jenis: "Seragam",
+    kelompokUkuran: "setelan-celana",
     kategori: "seragam",
     price: 145000,
     sizes: ["S", "M", "L", "XL"],

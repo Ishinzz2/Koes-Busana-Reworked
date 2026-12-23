@@ -28,6 +28,7 @@ import { ambilPesananSegar } from "@/lib/pesanan-baca";
 import { formatNomorWa, siteUrl } from "@/lib/site";
 import { DP_PERSEN, adaKonsultasi, dpTerpenuhi, pilihanBayar, sudahLunas } from "@/lib/tagihan";
 import type { DetailPesanan } from "@/lib/tipe";
+import { kelompokDari, titikKurang, titikWajib } from "@/lib/ukuran";
 
 export async function generateMetadata({
   params,
@@ -69,6 +70,12 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
   const hargaTerkunci = Boolean(invoice && (!konsultasi || invoice.jumlahDibayar > 0));
   const siapSerah = !p.handover && p.status === "siap" && sudahLunas(p.statusPembayaran);
   const ukuran = p.items[0]?.measurements ?? [];
+  const kelompok = p.items.map((i) =>
+    kelompokDari({ kelompokUkuran: i.kelompokUkuranSnapshot, jenis: i.namaProdukSnapshot })
+  );
+  const wajibUkur = titikWajib(kelompok);
+  const belumDiukur =
+    p.caraUkur !== "standar" && ukuran.length > 0 ? titikKurang(kelompok, ukuran) : [];
 
   return (
     <>
@@ -166,13 +173,16 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
               aksi={
                 !final &&
                 p.caraUkur !== "standar" && (
-                  <CatatUkuran key={ukuran.map((u) => u._id).join()} orderId={p._id} awal={ukuran} />
+                  <CatatUkuran key={ukuran.map((u) => u._id).join()} orderId={p._id} awal={ukuran} wajib={wajibUkur} />
                 )
               }
             >
               Ukuran
             </JudulKartu>
             <DaftarUkuran pesanan={p} />
+            {!final && belumDiukur.length > 0 && (
+              <p className="mt-4 text-sm text-clay-deep">Belum ada: {belumDiukur.join(", ")}.</p>
+            )}
           </Kartu>
 
           {p.revisions.length > 0 && (

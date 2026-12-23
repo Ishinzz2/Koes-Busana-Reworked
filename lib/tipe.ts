@@ -34,6 +34,8 @@ export type ItemPesanan = {
   namaProdukSnapshot: string;
   slugSnapshot?: string | null;
   kategoriSnapshot?: string | null;
+  /** Kosong pada pesanan lama; pakai `kelompokDari` dengan nama produk. */
+  kelompokUkuranSnapshot?: string | null;
   ukuran?: string | null;
   jumlah: number;
   hargaSatuan: number;

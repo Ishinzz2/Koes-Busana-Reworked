@@ -10,7 +10,7 @@ import { Lencana } from "@/components/ui/lencana";
 import { formatRupiah } from "@/lib/format";
 import { ambilProduk, ambilSemuaProduk } from "@/lib/katalog";
 import { siteUrl } from "@/lib/site";
-import { TITIK_UTAMA } from "@/lib/ukuran";
+import { titikWajib } from "@/lib/ukuran";
 
 export const revalidate = 60;
 
@@ -138,7 +138,7 @@ export default async function HalamanProduk({ params }: PageProps<"/katalog/[slu
           <h2 className="judul-3">Siapkan ukuranmu</h2>
           <p className="mt-3 text-muted">
             Pilih ukuran standar, isi ukuran badan sendiri, atau datang untuk diukur. Bila mengukur sendiri,
-            siapkan setidaknya empat titik ini.
+            semua titik ini wajib diisi supaya hasilnya pas.
           </p>
           <Link
             href="/panduan-ukuran"
@@ -148,7 +148,7 @@ export default async function HalamanProduk({ params }: PageProps<"/katalog/[slu
           </Link>
         </div>
         <ul className="divide-y divide-line border-y border-line">
-          {TITIK_UTAMA.map((u) => (
+          {titikWajib([produk.kelompokUkuran]).map((u) => (
             <li key={u} className="flex justify-between py-3 text-sm">
               {u}
               <span className="text-muted">cm atau inci</span>
