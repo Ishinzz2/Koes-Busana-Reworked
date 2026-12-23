@@ -33,3 +33,7 @@ next-env.d.ts
 
 # Penyimpanan mode lokal
 /.data/
+
+# Tes browser
+/test-results/
+/playwright-report/
