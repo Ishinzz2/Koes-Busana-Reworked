@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { TITIK_UKUR } from "@/lib/ukuran";
 import { MAKS_UKURAN, barisTampil, barisUkuran, galatNilai } from "./baris-ukuran";
 import type { UkuranDraf } from "./draf";
+import { GambarUkur } from "./gambar-ukur";
 
 /**
  * Isian ukuran badan. Titik ukur yang dikenal bernama tetap dan disertai cara
@@ -57,13 +58,16 @@ export function EditorUkuran({
               )}
             >
               {titik ? (
-                <div className="col-span-2 sm:col-span-1">
-                  <label htmlFor={id} className="block text-sm font-semibold">
-                    {titik.nama}
-                  </label>
-                  <p id={`${id}-cara`} className="text-xs leading-5 text-muted">
-                    {titik.cara}
-                  </p>
+                <div className="col-span-2 flex items-center gap-3 sm:col-span-1">
+                  <GambarUkur nama={titik.nama} className="w-16 border border-line" />
+                  <div className="min-w-0">
+                    <label htmlFor={id} className="block text-sm font-semibold">
+                      {titik.nama}
+                    </label>
+                    <p id={`${id}-cara`} className="text-xs leading-5 text-muted">
+                      {titik.cara}
+                    </p>
+                  </div>
                 </div>
               ) : (
                 <input
