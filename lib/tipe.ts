@@ -79,6 +79,10 @@ export type DetailPesanan = {
   _id: string;
   nomorPesanan: string;
   tanggalPesan: string;
+  /** Tenggat admin menangani pesanan. Kosong pada pesanan lama dan buatan admin. */
+  batasTanganiAt?: string | null;
+  ditanganiAt?: string | null;
+  dibatalkanOtomatisAt?: string | null;
   deadline?: string | null;
   status: string;
   statusPembayaran: StatusBayar;
@@ -106,6 +110,8 @@ export type DetailPesanan = {
     status: string;
     catatan?: string | null;
     changedAt: string;
+    /** Dicatat sistem, bukan admin. */
+    otomatis?: boolean | null;
   }[];
   payments: Pembayaran[];
   revisions: Revisi[];

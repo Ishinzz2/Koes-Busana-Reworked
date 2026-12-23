@@ -154,6 +154,13 @@ export const statusHistoryType = defineType({
       type: "datetime",
       initialValue: () => new Date().toISOString(),
     }),
+    defineField({
+      name: "otomatis",
+      title: "Dicatat Sistem",
+      description: "Aktif bila perubahan dilakukan sistem, misalnya pembatalan otomatis.",
+      type: "boolean",
+      readOnly: true,
+    }),
   ],
   preview: {
     select: {

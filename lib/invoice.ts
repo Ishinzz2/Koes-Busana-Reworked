@@ -91,7 +91,11 @@ export async function terapkanVerifikasi(input: {
     } else {
       tx.delete(idAlokasi(input.paymentId));
     }
-    tx.patch(input.orderId, (p) => p.set({ statusPembayaran: statusBayar }));
+    // Verifikasi oleh admin (transfer, tunai) dihitung sebagai menangani pesanan;
+    // QRIS dan GoPay yang terverifikasi otomatis tidak.
+    tx.patch(input.orderId, (p) =>
+      (input.adminId ? p.setIfMissing({ ditanganiAt: sekarang }) : p).set({ statusPembayaran: statusBayar })
+    );
 
     try {
       await tx.commit();

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { GalatApi, bacaJson, rutePengguna, wajib } from "@/lib/api";
 import { notifikasiPesanan } from "@/lib/notify";
-import { buatPesanan, type ItemMasukan } from "@/lib/pesanan-tulis";
+import { buatPesanan, type ItemMasukan, type MasukanPesanan } from "@/lib/pesanan-tulis";
 import type { RencanaBayar } from "@/lib/tipe";
 import { tanggalWib } from "@/lib/format";
 import { CARA_UKUR, galatJadwalUkur, type JadwalUkur } from "@/lib/ukuran";
@@ -51,7 +51,7 @@ export const POST = rutePengguna(
     if (caraUkur === "badan" && ukuran.length === 0) {
       throw new GalatApi(400, "Isi ukuran badan, atau pilih diukur di tempat jahit");
     }
-    const hasil = await buatPesanan(user._id, {
+    const masukan: MasukanPesanan = {
       items: bacaItem(o.items),
       namaPemesan: wajib(teks(o.namaPemesan, { min: 2, maks: 80, label: "Nama lengkap" })),
       noWhatsapp: wajib(nomorWa(o.noWhatsapp)),
@@ -63,7 +63,8 @@ export const POST = rutePengguna(
       caraUkur,
       ukuranBadan: ukuran,
       jadwalUkur: caraUkur === "ditempat" ? bacaJadwal(o.jadwalUkur) : null,
-    });
+    };
+    const hasil = await buatPesanan(user._id, masukan, user.role === "admin");
 
     await notifikasiPesanan({
       orderId: hasil.orderId,

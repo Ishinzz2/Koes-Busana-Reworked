@@ -17,6 +17,7 @@ import {
   type KeputusanBayar,
 } from "@/lib/midtrans";
 import { BATAS_BAYAR_MENIT, lewatTenggat } from "@/lib/batas-bayar";
+import { lewatBatasTangani } from "@/lib/batas-tangani";
 import { notifikasiPesanan } from "@/lib/notify";
 import { statusTerminal } from "@/lib/order-status";
 import { nominalUntuk } from "@/lib/tagihan";
@@ -24,7 +25,7 @@ import type { JenisBayar, MetodeBayar, StatusVerifikasi } from "@/lib/tipe";
 
 const pesananBayarQuery = defineQuery(`
   *[_type == "order" && _id == $id][0] {
-    _id, _rev, nomorPesanan, status, namaPemesan, noWhatsapp,
+    _id, _rev, nomorPesanan, status, batasTanganiAt, ditanganiAt, namaPemesan, noWhatsapp,
     "userId": user._ref, "email": user->email,
     "menunggu": count(*[_type == "payment" && order._ref == ^._id
       && statusVerifikasi == "pending"])
@@ -36,6 +37,8 @@ type PesananBayar = {
   _rev: string;
   nomorPesanan: string;
   status: string;
+  batasTanganiAt?: string | null;
+  ditanganiAt?: string | null;
   namaPemesan: string;
   noWhatsapp: string;
   userId: string;
@@ -65,6 +68,10 @@ async function catatMenunggu(
   }
   if (statusTerminal(order.status)) {
     throw new GalatApi(409, "Pesanan sudah selesai atau dibatalkan");
+  }
+  // Jangan terima uang untuk pesanan yang sebentar lagi dibatalkan otomatis.
+  if (user.role !== "admin" && lewatBatasTangani(order)) {
+    throw new GalatApi(409, "Pesanan ini melewati batas waktu penanganan dan akan dibatalkan. Muat ulang halaman.");
   }
   if (order.menunggu > 0) {
     throw new GalatApi(409, "Masih ada pembayaran yang menunggu. Selesaikan atau batalkan dulu.");

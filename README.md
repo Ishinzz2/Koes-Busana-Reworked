@@ -41,7 +41,7 @@ Buka <http://localhost:3000>. Tanpa Project ID Sanity, situs berjalan dalam **mo
 ## Alur pesanan
 
 1. Pelanggan memesan. Tagihan langsung terbit sesuai harga katalog (belum termasuk ongkos kirim), lalu harga terkunci.
-2. Admin mengatur target selesai. Khusus model berharga konsultasi, admin menetapkan harga dulu sebelum pelanggan membayar.
+2. Admin mengatur target selesai dalam 48 jam. Pesanan yang belum ditangani lewat batas itu dibatalkan otomatis (lihat di bawah). Khusus model berharga konsultasi, admin menetapkan harga dulu sebelum pelanggan membayar.
 3. Pelanggan membayar DP 50% atau langsung penuh.
    - QRIS dan GoPay terverifikasi otomatis lewat Midtrans.
    - Transfer bank: pelanggan mengunggah bukti, admin menerima atau menolak dengan alasan.

@@ -22,6 +22,7 @@ import {
   sudahLunas,
 } from "@/lib/tagihan";
 import { tanggalWib } from "@/lib/format";
+import { batasTanganiDari } from "@/lib/batas-tangani";
 import type { Alamat, RencanaBayar, Ukuran } from "@/lib/tipe";
 import { tabelUkuranProduk, type BarisTabelUkuran, type CaraUkur, type JadwalUkur } from "@/lib/ukuran";
 
@@ -97,7 +98,9 @@ function ukuranItem(p: ProdukDipesan, ukuran: string | null, masukan: MasukanPes
 
 export async function buatPesanan(
   userId: string,
-  masukan: MasukanPesanan
+  masukan: MasukanPesanan,
+  /** Pesanan yang dibuat admin tidak punya batas waktu ditangani. */
+  olehAdmin = false
 ): Promise<{ orderId: string; nomorPesanan: string; siapBayar: boolean }> {
   const ids = [...new Set(masukan.items.map((i) => i.productId))];
   const daftar = await sanityServerClient.fetch<ProdukDipesan[]>(produkDipesanQuery, { ids });
@@ -159,6 +162,7 @@ export async function buatPesanan(
     user: rujuk(userId),
     nomorPesanan,
     tanggalPesan: sekarang,
+    batasTanganiAt: olehAdmin ? undefined : batasTanganiDari(sekarang),
     status: "baru",
     statusPembayaran: tagihan?.statusBayar ?? "menunggu_harga",
     dpDiminta: tagihan?.jumlahDP,
@@ -286,7 +290,7 @@ export async function tetapkanHarga(
 
   const tx = sanityServerClient.transaction();
   tx.patch(orderId, (p) =>
-    p.ifRevisionId(order._rev).set({
+    p.ifRevisionId(order._rev).setIfMissing({ ditanganiAt: sekarang }).set({
       totalHarga: input.totalHarga,
       ongkir: 0,
       dpDiminta: jumlahDP,
@@ -315,10 +319,17 @@ export async function aturTarget(orderId: string, input: { deadline: string; kes
   if (statusTerminal(order.status)) {
     throw new GalatApi(409, "Pesanan sudah ditutup, target tidak bisa diubah");
   }
-  await sanityServerClient
-    .patch(orderId)
-    .set({ deadline: input.deadline, kesepakatanCustom: input.kesepakatan })
-    .commit();
+  try {
+    // Revisi diperiksa supaya tidak menimpa pembatalan otomatis yang baru terjadi.
+    await sanityServerClient
+      .patch(orderId)
+      .ifRevisionId(order._rev)
+      .setIfMissing({ ditanganiAt: new Date().toISOString() })
+      .set({ deadline: input.deadline, kesepakatanCustom: input.kesepakatan })
+      .commit();
+  } catch {
+    throw new GalatApi(409, KONFLIK);
+  }
   return { nomorPesanan: order.nomorPesanan, berubah: order.deadline !== input.deadline };
 }
 
@@ -437,7 +448,7 @@ export async function ubahStatus(
   }
 
   tx.patch(orderId, (p) =>
-    p.ifRevisionId(order._rev).set({
+    p.ifRevisionId(order._rev).setIfMissing({ ditanganiAt: sekarang }).set({
       status,
       ...(potongStok ? { stokTerpotong: true } : {}),
     })
@@ -497,7 +508,12 @@ export async function catatUkuran(orderId: string, ukuran: Ukuran[]) {
     }
   }
   // Menyentuh pesanan agar dua penyimpanan bersamaan bentrok, bukan tercampur.
-  tx.patch(orderId, (p) => p.ifRevisionId(order._rev).set({ caraUkur: order.caraUkur ?? "badan" }));
+  tx.patch(orderId, (p) =>
+    p
+      .ifRevisionId(order._rev)
+      .setIfMissing({ ditanganiAt: new Date().toISOString() })
+      .set({ caraUkur: order.caraUkur ?? "badan" })
+  );
   try {
     await tx.commit();
   } catch {

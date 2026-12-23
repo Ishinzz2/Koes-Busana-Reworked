@@ -19,7 +19,8 @@ import { TombolLuar, TombolTautan } from "@/components/ui/tombol";
 import { labelJenisBayar, labelMetode, labelStatus } from "@/lib/admin-labels";
 import { formatAlamat } from "@/lib/alamat";
 import { cn } from "@/lib/cn";
-import { formatRupiah, formatTanggal } from "@/lib/format";
+import { menungguDitangani } from "@/lib/batas-tangani";
+import { formatRupiah, formatTanggal, formatWaktu } from "@/lib/format";
 import { petaFoto } from "@/lib/foto";
 import { wajibAdmin } from "@/lib/guard";
 import { STATUS_PESANAN, bolehTransisi, butuhStok, statusTerminal } from "@/lib/order-status";
@@ -94,6 +95,17 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
         </div>
       </header>
 
+      {menungguDitangani(p) && (
+        <Pesan nada="galat" className="mb-5" judul={`Tangani sebelum ${formatWaktu(p.batasTanganiAt)}`}>
+          Simpan target selesai, tetapkan harga, periksa bukti bayar, catat ukuran, atau ubah status. Bila tidak ada
+          tindakan, pesanan dibatalkan otomatis.
+        </Pesan>
+      )}
+      {p.status === "dibatalkan" && invoice && invoice.jumlahDibayar > 0 && (
+        <Pesan nada="galat" className="mb-5" judul={`Kembalikan ${formatRupiah(invoice.jumlahDibayar)} ke pelanggan`}>
+          Pesanan dibatalkan setelah pelanggan membayar. Pengembalian dilakukan di luar sistem.
+        </Pesan>
+      )}
       {!final && invoice && !bolehProduksi && (
         <Pesan className="mb-5" judul="Menunggu DP">
           Status produksi bisa dimajukan setelah DP {formatRupiah(invoice.jumlahDP)} diterima.
@@ -333,7 +345,9 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
                 <li key={s._id}>
                   <div className="flex items-center justify-between gap-3">
                     <LencanaStatus status={s.status} />
-                    <span className="text-muted">{formatTanggal(s.changedAt)}</span>
+                    <span className="text-right text-muted">
+                      {s.otomatis ? `${formatWaktu(s.changedAt)} · Sistem` : formatTanggal(s.changedAt)}
+                    </span>
                   </div>
                   {s.catatan && <p className="mt-1 text-muted">{s.catatan}</p>}
                 </li>

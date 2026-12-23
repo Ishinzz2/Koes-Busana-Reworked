@@ -1,11 +1,12 @@
 import "server-only";
 import { sanityServerClient } from "@/sanity/lib/server";
 import { lewatTenggat } from "@/lib/batas-bayar";
-import { sapuPembayaranKedaluwarsa } from "@/lib/payments";
+import { sapuBatasWaktu } from "@/lib/batal-otomatis";
+import { lewatBatasTangani } from "@/lib/batas-tangani";
 import type { DetailPesanan } from "@/lib/tipe";
 
 const kolomDetail = `
-  _id, nomorPesanan, tanggalPesan, deadline, status, statusPembayaran,
+  _id, nomorPesanan, tanggalPesan, batasTanganiAt, ditanganiAt, dibatalkanOtomatisAt, deadline, status, statusPembayaran,
   namaPemesan, noWhatsapp, pengambilan, alamatKirim, alamatPenagihan, rencanaBayar{metode, skema}, totalHarga, kesepakatanCustom,
   hargaDikonfirmasiAt, stokTerpotong, caraUkur, jadwalUkur{tanggal, jam},
   "ongkir": coalesce(ongkir, 0),
@@ -18,7 +19,7 @@ const kolomDetail = `
     }
   },
   "statusHistory": *[_type == "statusHistory" && order._ref == ^._id] | order(changedAt asc) {
-    _id, status, catatan, changedAt
+    _id, status, catatan, changedAt, otomatis
   },
   "payments": *[_type == "payment" && order._ref == ^._id] | order(dibayarAt asc) {
     _id, jenis, metode, jumlah, statusVerifikasi, midtransUrl, alasanTolak,
@@ -37,10 +38,16 @@ const kolomDetail = `
 `;
 
 export async function ambilPesananPelanggan(userId: string): Promise<DetailPesanan[]> {
-  return sanityServerClient.fetch<DetailPesanan[]>(
-    `*[_type == "order" && user._ref == $userId] | order(tanggalPesan desc) [0...100] {${kolomDetail}}`,
-    { userId }
-  );
+  const ambil = () =>
+    sanityServerClient.fetch<DetailPesanan[]>(
+      `*[_type == "order" && user._ref == $userId] | order(tanggalPesan desc) [0...100] {${kolomDetail}}`,
+      { userId }
+    );
+  const pesanan = await ambil();
+  const lewat = pesanan.filter((p) => lewatBatasTangani(p));
+  if (lewat.length === 0) return pesanan;
+  for (const p of lewat) await sapuBatasWaktu(p._id);
+  return ambil();
 }
 
 /** Cari pesanan lewat nomor, misalnya KB-261214-0001. */
@@ -52,15 +59,16 @@ export async function ambilPesananByNomor(nomor: string): Promise<DetailPesanan 
 }
 
 /**
- * Seperti `ambilPesananByNomor`, tetapi pembayaran online yang sudah lewat batas
- * waktu ditutup lebih dulu, jadi halaman tidak menampilkan tagihan yang mati.
+ * Seperti `ambilPesananByNomor`, tetapi batas waktu yang sudah lewat diterapkan
+ * lebih dulu: pembayaran online ditutup, pesanan yang tidak ditangani dibatalkan.
  */
 export async function ambilPesananSegar(nomor: string): Promise<DetailPesanan | null> {
   const p = await ambilPesananByNomor(nomor);
-  const adaYangLewat = p?.payments.some(
+  if (!p) return p;
+  const pembayaranLewat = p.payments.some(
     (b) => b.statusVerifikasi === "pending" && b.metode !== "transfer" && b.metode !== "tunai" && lewatTenggat(b.dibayarAt)
   );
-  if (!p || !adaYangLewat) return p;
-  await sapuPembayaranKedaluwarsa(p._id);
+  if (!pembayaranLewat && !lewatBatasTangani(p)) return p;
+  await sapuBatasWaktu(p._id);
   return ambilPesananByNomor(nomor);
 }

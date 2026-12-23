@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { LencanaBayar, LencanaStatus } from "@/components/ui/lencana";
 import type { BarisPesanan } from "@/lib/admin-data";
-import { formatRupiah, formatTanggal } from "@/lib/format";
+import { menungguDitangani } from "@/lib/batas-tangani";
+import { formatRupiah, formatTanggal, formatWaktu } from "@/lib/format";
 import { formatNomorWa } from "@/lib/site";
 import { Sel, Tabel } from "./tabel";
 
@@ -29,6 +30,11 @@ export function TabelPesanan({ pesanan }: { pesanan: BarisPesanan[] }) {
           </Sel>
           <Sel>
             <LencanaStatus status={p.status} />
+            {menungguDitangani(p) && (
+              <span className="mt-1 block text-xs font-semibold text-clay-deep">
+                Tangani sebelum {formatWaktu(p.batasTanganiAt)}
+              </span>
+            )}
           </Sel>
         </tr>
       ))}

@@ -11,7 +11,7 @@ import { BATAS_BAYAR_MENIT } from "@/lib/batas-bayar";
 import { formatAlamat } from "@/lib/alamat";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { wajibMasuk } from "@/lib/guard";
-import { ambilPesananByNomor } from "@/lib/pesanan-baca";
+import { ambilPesananSegar } from "@/lib/pesanan-baca";
 import { formatNomorWa, rekening, siteName, toko, whatsappNumber } from "@/lib/site";
 import { DP_PERSEN, dpTerpenuhi, sudahLunas } from "@/lib/tagihan";
 
@@ -35,7 +35,7 @@ export default async function HalamanInvoice({ params }: PageProps<"/invoice/[no
   const { nomor } = await params;
   const user = await wajibMasuk(`/invoice/${nomor}`);
   const admin = user.role === "admin";
-  const p = await ambilPesananByNomor(nomor);
+  const p = await ambilPesananSegar(nomor);
   if (!p?.invoice || (!admin && p.userId !== user._id)) notFound();
   const { invoice } = p;
 

@@ -1,22 +1,23 @@
 import { NextResponse } from "next/server";
+import { sapuBatasWaktu } from "@/lib/batal-otomatis";
 import { cronSah } from "@/lib/cron";
 import { logger } from "@/lib/logger";
 import { emailProviderSiap } from "@/lib/outbox";
 import { prosesOutbox } from "@/lib/outbox-kirim";
-import { sapuPembayaranKedaluwarsa } from "@/lib/payments";
 
 /**
- * Tugas harian: tutup pembayaran yang lewat batas waktu, lalu kirim ulang email
- * yang tertunda. Dijadwalkan di vercel.json.
+ * Tugas harian: tutup pembayaran dan batalkan pesanan yang lewat batas waktu, lalu
+ * kirim email yang tertunda. Dijadwalkan di vercel.json (01.00 UTC = 08.00 WIB) dan
+ * aman dipanggil lebih sering oleh penjadwal lain.
  */
 export async function GET(request: Request) {
   if (!cronSah(request)) {
     return NextResponse.json({ error: "Akses ditolak" }, { status: 401 });
   }
-  await sapuPembayaranKedaluwarsa().catch(() => 0);
-  if (!emailProviderSiap()) return NextResponse.json({ dilewati: "RESEND_API_KEY kosong" });
+  const batas = await sapuBatasWaktu().catch(() => null);
+  if (!emailProviderSiap()) return NextResponse.json({ batas, dilewati: "RESEND_API_KEY kosong" });
   try {
-    return NextResponse.json(await prosesOutbox());
+    return NextResponse.json({ batas, ...(await prosesOutbox()) });
   } catch (galat) {
     logger.error("Outbox gagal diproses", {
       pesan: galat instanceof Error ? galat.message : String(galat),

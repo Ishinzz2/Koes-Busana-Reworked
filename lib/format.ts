@@ -20,6 +20,19 @@ export function formatTanggal(iso: string | null | undefined) {
   }).format(tanggal);
 }
 
+/** "26 Des 2026 pukul 14.05 WIB" */
+export function formatWaktu(iso: string | null | undefined) {
+  const tanggal = formatTanggal(iso);
+  if (!tanggal) return "";
+  const jam = new Intl.DateTimeFormat("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date(iso!));
+  return `${tanggal} pukul ${jam.replace(":", ".")} WIB`;
+}
+
 /** Tanggal YYYY-MM-DD menurut WIB. */
 export function tanggalWib(d = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(d);

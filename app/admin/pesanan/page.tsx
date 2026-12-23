@@ -4,6 +4,7 @@ import { TabelPesanan } from "@/components/admin/tabel-pesanan";
 import { KepalaHalaman } from "@/components/ui/halaman";
 import { JudulKartu, Kartu } from "@/components/ui/kartu";
 import { BATAS_ADMIN, ambilDaftarPesanan } from "@/lib/admin-data";
+import { sapuBatasWaktu } from "@/lib/batal-otomatis";
 import { labelStatus } from "@/lib/admin-labels";
 import { wajibAdmin } from "@/lib/guard";
 import { STATUS_PESANAN, statusDikenal } from "@/lib/order-status";
@@ -12,6 +13,7 @@ export const metadata: Metadata = { title: "Pesanan" };
 
 export default async function PesananAdmin({ searchParams }: PageProps<"/admin/pesanan">) {
   await wajibAdmin();
+  await sapuBatasWaktu();
   const { status } = await searchParams;
   const terpilih = typeof status === "string" && statusDikenal(status) ? status : null;
   const pesanan = await ambilDaftarPesanan(terpilih);

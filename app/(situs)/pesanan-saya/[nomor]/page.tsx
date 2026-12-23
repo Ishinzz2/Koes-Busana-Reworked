@@ -12,7 +12,8 @@ import { Baris, JudulKartu, Kartu } from "@/components/ui/kartu";
 import { LencanaBayar, LencanaRevisi, LencanaStatus } from "@/components/ui/lencana";
 import { TombolTautan } from "@/components/ui/tombol";
 import { formatAlamat } from "@/lib/alamat";
-import { formatRupiah, formatTanggal } from "@/lib/format";
+import { menungguDitangani } from "@/lib/batas-tangani";
+import { formatRupiah, formatTanggal, formatWaktu } from "@/lib/format";
 import { petaFoto } from "@/lib/foto";
 import { wajibMasuk } from "@/lib/guard";
 import { bayarOnlineAktif, simulasiBayar } from "@/lib/midtrans";
@@ -65,19 +66,33 @@ export default async function HalamanDetailPesanan({
 
       {(await searchParams).baru === "1" && !batal && (
         <Pesan nada="sukses" judul="Pesanan tersimpan" className="mb-8">
-          {invoice
-            ? "Terima kasih. Lanjutkan pembayarannya di bawah agar jahitan bisa dimulai."
-            : "Terima kasih. Kami menetapkan harga dulu, lalu mengabarimu lewat email."}
+          {sudahLunas(p.statusPembayaran)
+            ? "Terima kasih. Pembayaranmu sudah lunas."
+            : invoice
+              ? "Terima kasih. Lanjutkan pembayarannya di bawah agar jahitan bisa dimulai."
+              : "Terima kasih. Kami menetapkan harga dulu, lalu mengabarimu lewat email."}
         </Pesan>
       )}
 
       {batal ? (
         <Pesan nada="galat" judul="Pesanan dibatalkan" className="mb-8">
           {p.statusHistory.at(-1)?.catatan ?? "Hubungi kami bila kamu punya pertanyaan."}
+          {invoice && invoice.jumlahDibayar > 0 && (
+            <span className="mt-1 block font-semibold">
+              Pembayaran yang sudah diterima: {formatRupiah(invoice.jumlahDibayar)}. Hubungi kami untuk
+              pengembaliannya.
+            </span>
+          )}
         </Pesan>
       ) : (
         <div className="mb-8">
           <AlurProduksi status={p.status} />
+          {menungguDitangani(p) && (
+            <p className="mt-4 text-sm text-muted">
+              Menunggu ditangani toko, paling lambat {formatWaktu(p.batasTanganiAt)}. Lewat dari itu pesanan
+              dibatalkan otomatis.
+            </p>
+          )}
         </div>
       )}
 
@@ -200,7 +215,9 @@ export default async function HalamanDetailPesanan({
                 <li key={s._id}>
                   <div className="flex items-center justify-between gap-3">
                     <LencanaStatus status={s.status} />
-                    <span className="text-muted">{formatTanggal(s.changedAt)}</span>
+                    <span className="text-right text-muted">
+                      {s.otomatis ? `${formatWaktu(s.changedAt)} · Sistem` : formatTanggal(s.changedAt)}
+                    </span>
                   </div>
                   {s.catatan && <p className="mt-1 text-muted">{s.catatan}</p>}
                 </li>

@@ -17,7 +17,10 @@ export const POST = ruteAdmin<{ paymentId: string }>(
     if (p.midtransOrderId) {
       throw new GalatApi(409, "QRIS dan GoPay diverifikasi otomatis oleh Midtrans");
     }
-    if (statusTerminal(p.orderStatus ?? "")) {
+    // Bukti yang masih menunggu saat pesanan dibatalkan tetap harus diputuskan,
+    // supaya uang yang benar-benar masuk tercatat dan bisa dikembalikan.
+    const buktiPesananBatal = p.orderStatus === "dibatalkan" && p.statusVerifikasi === "pending";
+    if (statusTerminal(p.orderStatus ?? "") && !buktiPesananBatal) {
       throw new GalatApi(409, "Pesanan sudah final, pembayaran tidak bisa diubah");
     }
     // Salah klik "Valid" masih bisa ditarik; keputusan lain bersifat final.

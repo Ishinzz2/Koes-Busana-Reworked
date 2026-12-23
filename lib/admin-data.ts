@@ -12,6 +12,8 @@ export type BarisPesanan = {
   _id: string;
   nomorPesanan: string;
   tanggalPesan: string;
+  batasTanganiAt?: string | null;
+  ditanganiAt?: string | null;
   deadline?: string | null;
   status: string;
   statusPembayaran: StatusBayar;
@@ -21,7 +23,7 @@ export type BarisPesanan = {
 };
 
 const kolomPesanan = `
-  _id, nomorPesanan, tanggalPesan, deadline, status, statusPembayaran,
+  _id, nomorPesanan, tanggalPesan, batasTanganiAt, ditanganiAt, deadline, status, statusPembayaran,
   namaPemesan, noWhatsapp, "total": coalesce(totalHarga, 0) + coalesce(ongkir, 0)
 `;
 
@@ -120,14 +122,38 @@ export async function ambilDeadline(): Promise<{
   };
 }
 
+export type PesananBatalOtomatis = {
+  _id: string;
+  nomorPesanan: string;
+  namaPemesan: string;
+  dibatalkanOtomatisAt: string;
+  dibayar: number;
+  /** Bukti transfer yang belum diputuskan. */
+  bukti: number;
+};
+
+/** Pembatalan otomatis seminggu terakhir, supaya pengembalian dana tidak terlewat. */
+async function ambilBatalOtomatis(): Promise<PesananBatalOtomatis[]> {
+  return sanityServerClient.fetch<PesananBatalOtomatis[]>(
+    `*[_type == "order" && status == "dibatalkan" && dibatalkanOtomatisAt >= $sejak]
+      | order(dibatalkanOtomatisAt desc) [0...50] {
+        _id, nomorPesanan, namaPemesan, dibatalkanOtomatisAt,
+        "dibayar": coalesce(*[_type == "invoice" && order._ref == ^._id][0].jumlahDibayar, 0),
+        "bukti": count(*[_type == "payment" && order._ref == ^._id && statusVerifikasi == "pending"])
+      }`,
+    { sejak: new Date(Date.now() - 7 * 86_400_000).toISOString() }
+  );
+}
+
 export async function ambilRingkasan() {
-  const [aktif, pembayaran, bahan, deadline] = await Promise.all([
+  const [aktif, pembayaran, bahan, deadline, batalOtomatis] = await Promise.all([
     sanityServerClient.fetch<BarisPesanan[]>(
       `*[${AKTIF}] | order(tanggalPesan desc) [0...${BATAS_ADMIN}] {${kolomPesanan}}`
     ),
     ambilDaftarPembayaran(),
     ambilBahan(),
     ambilDeadline(),
+    ambilBatalOtomatis(),
   ]);
   return {
     aktif,
@@ -137,5 +163,6 @@ export async function ambilRingkasan() {
     ),
     menipis: bahan.filter(menipis),
     deadline,
+    batalOtomatis,
   };
 }

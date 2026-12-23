@@ -9,7 +9,7 @@ export default function HalamanSyarat() {
     <Dokumen
       judul="Syarat dan ketentuan"
       pengantar="Ketentuan penggunaan situs dan pemesanan busana di Koes Busana."
-      berlaku="1 Desember 2026"
+      berlaku="24 Desember 2026"
       pasal={[
         {
           id: "penggunaan",
@@ -37,6 +37,8 @@ export default function HalamanSyarat() {
           isi: (
             <p>
               Pilih produk, isi detail pesanan, lalu simpan. Pesanan mulai dikerjakan setelah DP diterima.
+              Bila toko belum menangani pesananmu dalam 2 hari (48 jam) sejak dibuat, pesanan dibatalkan
+              otomatis dan pembayaran yang sudah diterima dikembalikan.
             </p>
           ),
         },
