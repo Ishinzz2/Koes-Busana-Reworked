@@ -6,7 +6,7 @@ import { Pesan } from "@/components/ui/halaman";
 import { Baris } from "@/components/ui/kartu";
 import { Tombol } from "@/components/ui/tombol";
 import { formatRupiah, formatTanggal } from "@/lib/format";
-import { toko } from "@/lib/site";
+import { usePengaturan } from "@/components/situs/pengaturan";
 import { labelCaraUkur, titikWajib } from "@/lib/ukuran";
 import type { Draf } from "./draf";
 import type { BarisPesan } from "./pemesanan";
@@ -59,6 +59,7 @@ function Isi({
   galat,
   onSetuju,
 }: Omit<Parameters<typeof KonfirmasiPesanan>[0], "buka">) {
+  const { toko, dpPersen } = usePengaturan();
   // Dipasang ulang tiap dialog dibuka, jadi persetujuan selalu diminta lagi.
   const [setuju, setSetuju] = useState(false);
   const ukuran = keUkuran(
@@ -97,7 +98,7 @@ function Isi({
         {metode ? (
           <>
             <Baris label="Cara bayar">{metode}</Baris>
-            <Baris label={draf.skemaPembayaran === "dp" ? "DP 50%" : "Total bayar"} besar>
+            <Baris label={draf.skemaPembayaran === "dp" ? `DP ${dpPersen}%` : "Total bayar"} besar>
               {formatRupiah(nominal)}
             </Baris>
           </>

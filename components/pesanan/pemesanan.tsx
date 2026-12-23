@@ -22,7 +22,7 @@ import { LangkahPesanan } from "./langkah";
 import { MetodeBayar } from "./metode-bayar";
 import { barisTampil, keUkuran, segarkanBaris } from "./baris-ukuran";
 import { titikWajib, type BarisTabelUkuran, type KelompokUkuran } from "@/lib/ukuran";
-import { rekening } from "@/lib/site";
+import { usePengaturan } from "@/components/situs/pengaturan";
 import { adaKonsultasi } from "@/lib/tagihan";
 
 export type ProdukPesan = {
@@ -57,6 +57,7 @@ export function Pemesanan({
   /** QRIS bisa dipakai: Midtrans aktif, atau simulasi di mode lokal. */
   online: boolean;
 }) {
+  const { rekening } = usePengaturan();
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();

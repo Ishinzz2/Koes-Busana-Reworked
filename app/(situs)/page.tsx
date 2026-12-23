@@ -5,11 +5,16 @@ import { TombolWa } from "@/components/situs/tautan-wa";
 import { VideoProduk } from "@/components/situs/video-produk";
 import { TombolTautan } from "@/components/ui/tombol";
 import { ambilKategori, ambilSemuaProduk } from "@/lib/katalog";
+import { ambilPengaturan } from "@/lib/pengaturan-server";
 
 export const revalidate = 60;
 
 export default async function Beranda() {
-  const [kategori, produk] = await Promise.all([ambilKategori(), ambilSemuaProduk()]);
+  const [kategori, produk, { dpPersen }] = await Promise.all([
+    ambilKategori(),
+    ambilSemuaProduk(),
+    ambilPengaturan(),
+  ]);
   const berVideo = produk.find((p) => p.video);
 
   return (
@@ -122,7 +127,7 @@ export default async function Beranda() {
               },
               {
                 judul: "Konfirmasi dan jahit",
-                teks: "Harga dan DP 50% disepakati lebih dulu, lalu status produksi bisa dipantau dari akun.",
+                teks: `Harga dan DP ${dpPersen}% disepakati lebih dulu, lalu status produksi bisa dipantau dari akun.`,
               },
             ]}
           />

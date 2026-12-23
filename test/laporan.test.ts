@@ -24,6 +24,7 @@ describe("hitungLaporan", () => {
       { _id: "e1", tanggal: "2026-12-05", kategori: "Listrik", jumlah: 150_000 },
       { _id: "e2", tanggal: "2026-12-06", kategori: "Upah", jumlah: 100_000 },
     ],
+    dikembalikan: 120_000,
     pesananBaru: 4,
     dibatalkan: 1,
     piutang: 90_000,
@@ -45,6 +46,7 @@ describe("hitungLaporan", () => {
 
   it("merangkum kas masuk per metode dan menandai HPP yang belum lengkap", () => {
     expect(hasil.kasMasuk).toBe(620_000);
+    expect(hasil.kasBersih).toBe(500_000);
     expect(hasil.kasPerMetode[0]).toEqual({ metode: "qris", jumlah: 420_000 });
     expect(hasil.hppBelumLengkap).toBe(1);
     expect(hasil.rataRataPesanan).toBe(300_000);
@@ -52,7 +54,7 @@ describe("hitungLaporan", () => {
   });
 
   it("aman untuk periode tanpa transaksi", () => {
-    const kosong = hitungLaporan({ selesai: [], kasMasuk: [], pengeluaran: [], pesananBaru: 0, dibatalkan: 0, piutang: 0 });
+    const kosong = hitungLaporan({ selesai: [], kasMasuk: [], dikembalikan: 0, pengeluaran: [], pesananBaru: 0, dibatalkan: 0, piutang: 0 });
     expect(kosong.marginKotor).toBe(0);
     expect(kosong.rataRataPesanan).toBe(0);
   });

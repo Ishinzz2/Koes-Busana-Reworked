@@ -25,8 +25,8 @@ export const orderType = defineType({
       initialValue: () => new Date().toISOString(),
       validation: (rule) => rule.required(),
     }),
-    // Tenggat admin menangani pesanan: 48 jam sejak dibuat. Kosong berarti tidak
-    // pernah dibatalkan otomatis (pesanan lama dan buatan admin).
+    // Tenggat admin menangani pesanan menurut pengaturan toko saat dibuat (bawaan
+    // 48 jam). Kosong berarti tidak pernah dibatalkan otomatis (pesanan lama dan buatan admin).
     defineField({
       name: "batasTanganiAt",
       title: "Batas Ditangani",
@@ -36,6 +36,12 @@ export const orderType = defineType({
     defineField({
       name: "ditanganiAt",
       title: "Pertama Ditangani Pada",
+      type: "datetime",
+      readOnly: true,
+    }),
+    defineField({
+      name: "pengingatAt",
+      title: "Admin Diingatkan Pada",
       type: "datetime",
       readOnly: true,
     }),

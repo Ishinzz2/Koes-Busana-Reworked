@@ -3,10 +3,15 @@ import { modeLokal } from "@/sanity/lib/konfigurasi";
 import { BahasaProvider } from "./bahasa";
 import { Footer } from "./footer";
 import { Header } from "./header";
+import { ambilPengaturan } from "@/lib/pengaturan-server";
+import { bagianPublik } from "@/lib/pengaturan";
+import { PengaturanProvider } from "./pengaturan";
 import { SesiProvider } from "./sesi";
 
-export function Kerangka({ children }: { children: ReactNode }) {
+export async function Kerangka({ children }: { children: ReactNode }) {
+  const pengaturan = bagianPublik(await ambilPengaturan());
   return (
+    <PengaturanProvider nilai={pengaturan}>
     <BahasaProvider>
       <SesiProvider>
       <div className="flex min-h-dvh flex-col">
@@ -25,9 +30,10 @@ export function Kerangka({ children }: { children: ReactNode }) {
         <main id="isi" tabIndex={-1} className="flex-1 outline-none">
           {children}
         </main>
-        <Footer />
+        <Footer pengaturan={pengaturan} />
       </div>
     </SesiProvider>
     </BahasaProvider>
+    </PengaturanProvider>
   );
 }

@@ -12,6 +12,7 @@ const kelola = [
   ["Inventaris", "/admin/inventaris"],
   ["Deadline", "/admin/deadline"],
   ["Laporan", "/admin/laporan"],
+  ["Pengaturan", "/admin/pengaturan"],
   ["Keamanan", "/admin/keamanan"],
 ];
 const kelas =

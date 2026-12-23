@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { galatJadwalUkur, tabelUkuranProduk } from "@/lib/ukuran";
+import { adaGambar } from "@/components/pesanan/gambar-ukur";
+import { NAMA_UKURAN, galatJadwalUkur, tabelUkuranProduk } from "@/lib/ukuran";
 
 describe("tabelUkuranProduk", () => {
   it("memakai titik ukur sesuai jenis busana", () => {
@@ -41,5 +42,11 @@ describe("galatJadwalUkur", () => {
     ["kosong", "", ""],
   ])("menolak %s", (_, tanggal, jam) => {
     expect(galatJadwalUkur({ tanggal, jam }, hariIni)).toBeTypeOf("string");
+  });
+});
+
+describe("gambar cara mengukur", () => {
+  it("tersedia untuk semua titik ukur", () => {
+    expect(NAMA_UKURAN.filter((n) => !adaGambar(n))).toEqual([]);
   });
 });

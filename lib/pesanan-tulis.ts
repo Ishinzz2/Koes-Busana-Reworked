@@ -13,7 +13,6 @@ import {
   type StatusPesanan,
 } from "@/lib/order-status";
 import {
-  DP_PERSEN,
   adaKonsultasi,
   dpTerpenuhi,
   jumlahDPDari,
@@ -23,11 +22,13 @@ import {
 } from "@/lib/tagihan";
 import { tanggalWib } from "@/lib/format";
 import { batasTanganiDari } from "@/lib/batas-tangani";
+import { ambilPengaturan } from "@/lib/pengaturan-server";
 import type { Alamat, RencanaBayar, Ukuran } from "@/lib/tipe";
 import {
   kelompokDari,
   tabelUkuranProduk,
   titikKurang,
+  type AngkaDasar,
   type BarisTabelUkuran,
   type CaraUkur,
   type JadwalUkur,
@@ -97,10 +98,15 @@ type ProdukDipesan = {
   kategori?: string | null;
 };
 
-function ukuranItem(p: ProdukDipesan, ukuran: string | null, masukan: MasukanPesanan): Ukuran[] {
+function ukuranItem(
+  p: ProdukDipesan,
+  ukuran: string | null,
+  masukan: MasukanPesanan,
+  angkaDasar: AngkaDasar
+): Ukuran[] {
   if (masukan.caraUkur === "badan") return masukan.ukuranBadan;
   if (masukan.caraUkur === "ditempat" || !ukuran) return [];
-  const [baris] = tabelUkuranProduk({ ...p, sizes: [ukuran] });
+  const [baris] = tabelUkuranProduk({ ...p, sizes: [ukuran] }, angkaDasar);
   return baris.angka.map((a) => ({ ...a, satuan: "cm" }));
 }
 
@@ -111,7 +117,10 @@ export async function buatPesanan(
   olehAdmin = false
 ): Promise<{ orderId: string; nomorPesanan: string; siapBayar: boolean }> {
   const ids = [...new Set(masukan.items.map((i) => i.productId))];
-  const daftar = await sanityServerClient.fetch<ProdukDipesan[]>(produkDipesanQuery, { ids });
+  const [daftar, pengaturan] = await Promise.all([
+    sanityServerClient.fetch<ProdukDipesan[]>(produkDipesanQuery, { ids }),
+    ambilPengaturan(),
+  ]);
   const produk = new Map(daftar.map((p) => [p._id, p]));
   if (masukan.caraUkur === "badan") {
     const kurang = titikKurang(daftar.map(kelompokDari), masukan.ukuranBadan);
@@ -150,7 +159,7 @@ export async function buatPesanan(
     });
     // Angka ukuran standar ikut disalin, jadi pesanan lama tidak berubah saat
     // admin memperbarui tabel ukuran produk.
-    for (const u of ukuranItem(p, ukuran, masukan)) {
+    for (const u of ukuranItem(p, ukuran, masukan, pengaturan.angkaDasar)) {
       tx.create({
         _id: idPrivat("orderMeasurement"),
         _type: "orderMeasurement",
@@ -167,7 +176,7 @@ export async function buatPesanan(
   // dilihat pelanggan. Produk konsultasi menunggu harga dari admin.
   const siapBayar = !adaKonsultasi(masukan.items.map((i) => produk.get(i.productId)?.price));
   const sekarang = new Date().toISOString();
-  const tagihan = siapBayar ? tagihanBaru(totalPerkiraan, 0, sekarang) : null;
+  const tagihan = siapBayar ? tagihanBaru(totalPerkiraan, pengaturan.dpPersen, sekarang) : null;
   if (tagihan) tx.create(dokumenInvoice(orderId, nomorPesanan, tagihan));
   tx.create({
     _id: orderId,
@@ -175,7 +184,7 @@ export async function buatPesanan(
     user: rujuk(userId),
     nomorPesanan,
     tanggalPesan: sekarang,
-    batasTanganiAt: olehAdmin ? undefined : batasTanganiDari(sekarang),
+    batasTanganiAt: olehAdmin ? undefined : batasTanganiDari(sekarang, pengaturan.batasTanganiJam),
     status: "baru",
     statusPembayaran: tagihan?.statusBayar ?? "menunggu_harga",
     dpDiminta: tagihan?.jumlahDP,
@@ -201,15 +210,15 @@ export async function buatPesanan(
   return { orderId, nomorPesanan, siapBayar };
 }
 
-function tagihanBaru(totalTagihan: number, dibayar: number, sekarang: string) {
-  const jumlahDP = jumlahDPDari(totalTagihan);
+function tagihanBaru(totalTagihan: number, dpPersen: number, sekarang: string) {
+  const jumlahDP = jumlahDPDari(totalTagihan, dpPersen);
   return {
     totalTagihan,
-    dpPersen: DP_PERSEN,
+    dpPersen,
     jumlahDP,
-    jumlahDibayar: dibayar,
-    sisaTagihan: Math.max(0, totalTagihan - dibayar),
-    statusBayar: statusBayarDari(totalTagihan, dibayar, jumlahDP),
+    jumlahDibayar: 0,
+    sisaTagihan: totalTagihan,
+    statusBayar: statusBayarDari(totalTagihan, 0, jumlahDP),
     updatedAt: sekarang,
   };
 }
@@ -298,7 +307,7 @@ export async function tetapkanHarga(
 
   const totalTagihan = input.totalHarga;
   const sekarang = new Date().toISOString();
-  const tagihan = tagihanBaru(totalTagihan, 0, sekarang);
+  const tagihan = tagihanBaru(totalTagihan, (await ambilPengaturan()).dpPersen, sekarang);
   const { jumlahDP } = tagihan;
 
   const tx = sanityServerClient.transaction();

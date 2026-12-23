@@ -1,6 +1,7 @@
 import "server-only";
 import { sanityServerClient } from "@/sanity/lib/server";
 import { tanggalWib } from "@/lib/format";
+import { ambilPerluDikembalikan } from "@/lib/pengembalian-server";
 import type { JenisBayar, MetodeBayar, StatusBayar, StatusVerifikasi } from "@/lib/tipe";
 
 /** Batas keras supaya panel tidak menarik seluruh riwayat sekaligus. */
@@ -127,18 +128,16 @@ export type PesananBatalOtomatis = {
   nomorPesanan: string;
   namaPemesan: string;
   dibatalkanOtomatisAt: string;
-  dibayar: number;
   /** Bukti transfer yang belum diputuskan. */
   bukti: number;
 };
 
-/** Pembatalan otomatis seminggu terakhir, supaya pengembalian dana tidak terlewat. */
+/** Pembatalan otomatis seminggu terakhir. Uangnya ada di `ambilPerluDikembalikan`. */
 async function ambilBatalOtomatis(): Promise<PesananBatalOtomatis[]> {
   return sanityServerClient.fetch<PesananBatalOtomatis[]>(
     `*[_type == "order" && status == "dibatalkan" && dibatalkanOtomatisAt >= $sejak]
       | order(dibatalkanOtomatisAt desc) [0...50] {
         _id, nomorPesanan, namaPemesan, dibatalkanOtomatisAt,
-        "dibayar": coalesce(*[_type == "invoice" && order._ref == ^._id][0].jumlahDibayar, 0),
         "bukti": count(*[_type == "payment" && order._ref == ^._id && statusVerifikasi == "pending"])
       }`,
     { sejak: new Date(Date.now() - 7 * 86_400_000).toISOString() }
@@ -146,7 +145,7 @@ async function ambilBatalOtomatis(): Promise<PesananBatalOtomatis[]> {
 }
 
 export async function ambilRingkasan() {
-  const [aktif, pembayaran, bahan, deadline, batalOtomatis] = await Promise.all([
+  const [aktif, pembayaran, bahan, deadline, batalOtomatis, perluDikembalikan] = await Promise.all([
     sanityServerClient.fetch<BarisPesanan[]>(
       `*[${AKTIF}] | order(tanggalPesan desc) [0...${BATAS_ADMIN}] {${kolomPesanan}}`
     ),
@@ -154,6 +153,7 @@ export async function ambilRingkasan() {
     ambilBahan(),
     ambilDeadline(),
     ambilBatalOtomatis(),
+    ambilPerluDikembalikan(),
   ]);
   return {
     aktif,
@@ -164,5 +164,6 @@ export async function ambilRingkasan() {
     menipis: bahan.filter(menipis),
     deadline,
     batalOtomatis,
+    perluDikembalikan,
   };
 }

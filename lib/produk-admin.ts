@@ -3,6 +3,7 @@ import { idPrivat } from "@/sanity/lib/privat";
 import { sanityServerClient } from "@/sanity/lib/server";
 import { GalatApi } from "@/lib/api";
 import { rujuk } from "@/lib/kunci";
+import { ambilPengaturan } from "@/lib/pengaturan-server";
 import { kelompokDari, tabelUkuranProduk, type BarisTabelUkuran, type KelompokUkuran } from "@/lib/ukuran";
 
 export type BahanProduk = { materialId: string; jumlah: number };
@@ -71,13 +72,14 @@ export async function ambilDetailProduk(id: string) {
   if (!p) return null;
   const { sizes, kategoriSlug, _id, slug, tabelUkuran, ...isian } = p;
   const kelompokUkuran = kelompokDari(p);
+  const { angkaDasar } = await ambilPengaturan();
   return {
     _id,
     slug,
     isian: {
       ...isian,
       kelompokUkuran,
-      tabelUkuran: tabelUkuranProduk({ sizes, kategoriSlug, kelompokUkuran, tabelUkuran }),
+      tabelUkuran: tabelUkuranProduk({ sizes, kategoriSlug, kelompokUkuran, tabelUkuran }, angkaDasar),
     },
   };
 }

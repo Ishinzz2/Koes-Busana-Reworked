@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { Dokumen } from "@/components/situs/dokumen";
-import { formatNomorWa, toko, whatsappNumber } from "@/lib/site";
+import { teksJam } from "@/lib/batas-tangani";
+import { ambilPengaturan } from "@/lib/pengaturan-server";
+import { formatNomorWa } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Syarat dan ketentuan" };
 
-export default function HalamanSyarat() {
+export default async function HalamanSyarat() {
+  const { toko, whatsapp, dpPersen, batasTanganiJam } = await ambilPengaturan();
   return (
     <Dokumen
       judul="Syarat dan ketentuan"
@@ -37,7 +40,7 @@ export default function HalamanSyarat() {
           isi: (
             <p>
               Pilih produk, isi detail pesanan, lalu simpan. Pesanan mulai dikerjakan setelah DP diterima.
-              Bila toko belum menangani pesananmu dalam 2 hari (48 jam) sejak dibuat, pesanan dibatalkan
+              Bila toko belum menangani pesananmu dalam {teksJam(batasTanganiJam)} sejak dibuat, pesanan dibatalkan
               otomatis dan pembayaran yang sudah diterima dikembalikan.
             </p>
           ),
@@ -51,7 +54,7 @@ export default function HalamanSyarat() {
                 Kamu membayar sesuai harga katalog saat memesan, belum termasuk ongkos kirim. Untuk model berharga konsultasi, admin menetapkan harga sebelum pembayaran diminta.
               </p>
               <p>
-                Produksi dimulai setelah DP 50% diterima. Sisa tagihan dilunasi sebelum pesanan diambil
+                Produksi dimulai setelah DP {dpPersen}% diterima. Sisa tagihan dilunasi sebelum pesanan diambil
                 atau dikirim. Pembayaran bisa lewat QRIS, GoPay, transfer bank, atau tunai di toko.
               </p>
             </>
@@ -92,7 +95,7 @@ export default function HalamanSyarat() {
           judul: "Hubungi kami",
           isi: (
             <p>
-              {whatsappNumber && `WhatsApp ${formatNomorWa(whatsappNumber)}, `}
+              {whatsapp && `WhatsApp ${formatNomorWa(whatsapp)}, `}
               {toko.jam}.
             </p>
           ),

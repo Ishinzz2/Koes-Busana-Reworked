@@ -6,7 +6,8 @@ import { Scissors } from "lucide-react";
 import { Lencana } from "@/components/ui/lencana";
 import { Tombol } from "@/components/ui/tombol";
 import { formatRupiah, tanggalWib } from "@/lib/format";
-import { waLink, whatsappNumber } from "@/lib/site";
+import { usePengaturan } from "@/components/situs/pengaturan";
+import { waLink } from "@/lib/site";
 import { jumlahDPDari } from "@/lib/tagihan";
 import type { BarisPesan } from "./pemesanan";
 
@@ -53,16 +54,17 @@ export function RingkasanPesan({
   kodeDiskon?: string;
   onUbahDiskon?: (kode: string) => void;
 }) {
+  const { whatsapp, dpPersen } = usePengaturan();
   const [infoDiskon, setInfoDiskon] = useState<string | null>(null);
   const subtotal = totalPerkiraan(baris);
   const adaKonsultasi = baris.some((b) => b.produk.harga === null);
   const pengerjaan = [...new Set(baris.map((b) => b.produk.pengerjaan).filter(Boolean))];
   const estimasiJahit = pengerjaan.length === 1 ? pengerjaan[0]! : "5 – 7 hari kerja";
 
-  const nominalBayar = skemaPembayaran === "dp" ? jumlahDPDari(subtotal) : subtotal;
+  const nominalBayar = skemaPembayaran === "dp" ? jumlahDPDari(subtotal, dpPersen) : subtotal;
 
-  const waHref = whatsappNumber
-    ? waLink(PESAN_WA_CUSTOM)
+  const waHref = whatsapp
+    ? waLink(whatsapp, PESAN_WA_CUSTOM)
     : `https://wa.me/?text=${encodeURIComponent(PESAN_WA_CUSTOM)}`;
 
   const kodeInvoice = `INV-KB-${tanggalWib().replaceAll("-", "")}`;
@@ -87,7 +89,7 @@ export function RingkasanPesan({
       {baris.length === 0 ? (
         <p className="mb-4 text-sm text-muted">Belum ada produk yang dipilih.</p>
       ) : (
-        <ul className="grid gap-3.5 pb-4">
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-3.5 pb-4">
           {baris.map((b) => (
             <li key={b.kunci} className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3.5">
@@ -188,7 +190,7 @@ export function RingkasanPesan({
               <div className="flex items-baseline justify-between gap-4">
                 <dt className="text-muted">Skema pembayaran</dt>
                 <dd className="font-semibold text-ink">
-                  {skemaPembayaran === "dp" ? "DP (50%)" : "Lunas (100%)"}
+                  {skemaPembayaran === "dp" ? `DP (${dpPersen}%)` : "Lunas (100%)"}
                 </dd>
               </div>
             )}

@@ -144,7 +144,7 @@ describe("pembatalan otomatis", () => {
       .set({ dibayarAt: new Date(Date.now() - 3_600_000).toISOString() })
       .commit();
     await mundurkan(orderId, 49);
-    expect(await sapuBatasWaktu()).toEqual({ pembayaran: 1, pesanan: 1 });
+    expect(await sapuBatasWaktu()).toEqual({ pembayaran: 1, pesanan: 1, pengingat: 0 });
   });
 
   it("membatalkan walau ada bukti transfer, dan buktinya tetap bisa diputuskan", async () => {

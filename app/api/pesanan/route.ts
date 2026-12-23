@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { GalatApi, bacaJson, rutePengguna, wajib } from "@/lib/api";
-import { notifikasiPesanan } from "@/lib/notify";
+import { notifikasiAdmin, notifikasiPesanan } from "@/lib/notify";
+import { batasTanganiDari } from "@/lib/batas-tangani";
+import { ambilPengaturan } from "@/lib/pengaturan-server";
 import { buatPesanan, type ItemMasukan, type MasukanPesanan } from "@/lib/pesanan-tulis";
 import type { RencanaBayar } from "@/lib/tipe";
-import { tanggalWib } from "@/lib/format";
+import { formatWaktu, tanggalWib } from "@/lib/format";
 import { CARA_UKUR, galatJadwalUkur, type JadwalUkur } from "@/lib/ukuran";
 import { alamat, angka, nomorWa, objek, satuDari, teks, ukuranBadan } from "@/lib/validation";
 
@@ -74,6 +76,22 @@ export const POST = rutePengguna(
         ? `Pesanan ${hasil.nomorPesanan} sudah kami terima. Selesaikan DP atau pelunasan dari halaman pesanan agar jahitan bisa dimulai.`
         : `Pesanan ${hasil.nomorPesanan} sudah kami terima. Kami akan menetapkan harga model konsultasi dan target selesai, lalu mengabari Anda.`,
     });
+    // Admin yang membuat pesanan sendiri tidak perlu dikabari.
+    if (user.role !== "admin") {
+      const potong = masukan.items.reduce((n, i) => n + i.jumlah, 0);
+      const { batasTanganiJam } = await ambilPengaturan();
+      const batas = formatWaktu(batasTanganiDari(new Date().toISOString(), batasTanganiJam));
+      await notifikasiAdmin({
+        orderId: hasil.orderId,
+        nomorPesanan: hasil.nomorPesanan,
+        peristiwa: "admin_pesanan_baru",
+        subjek: `Pesanan baru ${hasil.nomorPesanan}`,
+        isi:
+          `${masukan.namaPemesan} memesan ${potong} potong busana. ` +
+          (hasil.siapBayar ? "Harga mengikuti katalog. " : "Ada model konsultasi, jadi harganya perlu ditetapkan. ") +
+          `Tangani sebelum ${batas}.`,
+      });
+    }
     return NextResponse.json(hasil, { status: 201 });
   }
 );

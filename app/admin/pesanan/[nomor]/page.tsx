@@ -5,6 +5,10 @@ import { ChevronLeft, PackageCheck } from "lucide-react";
 import { CatatUkuran } from "@/components/admin/catat-ukuran";
 import { CatatTunai, StatusRevisi } from "@/components/admin/aksi-pesanan";
 import { FormTarget } from "@/components/admin/form-target";
+import { FormPengembalian } from "@/components/admin/form-pengembalian";
+import { DaftarPengembalian } from "@/components/pesanan/daftar-pengembalian";
+import { penyimpananBuktiSiap } from "@/lib/berkas";
+import { harusDikembalikan } from "@/lib/pengembalian";
 import { FormHarga } from "@/components/admin/form-harga";
 import { FormSerahTerima } from "@/components/admin/form-serah-terima";
 import { FormStatus } from "@/components/admin/form-status";
@@ -26,7 +30,7 @@ import { wajibAdmin } from "@/lib/guard";
 import { STATUS_PESANAN, bolehTransisi, butuhStok, statusTerminal } from "@/lib/order-status";
 import { ambilPesananSegar } from "@/lib/pesanan-baca";
 import { formatNomorWa, siteUrl } from "@/lib/site";
-import { DP_PERSEN, adaKonsultasi, dpTerpenuhi, pilihanBayar, sudahLunas } from "@/lib/tagihan";
+import { adaKonsultasi, dpTerpenuhi, pilihanBayar, sudahLunas } from "@/lib/tagihan";
 import type { DetailPesanan } from "@/lib/tipe";
 import { kelompokDari, titikKurang, titikWajib } from "@/lib/ukuran";
 
@@ -58,6 +62,7 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
 
   const foto = await petaFoto(p.items.map((i) => i.slugSnapshot));
   const { invoice } = p;
+  const kembalikan = harusDikembalikan(p.status, invoice);
   const final = statusTerminal(p.status);
   const menunggu = p.payments.filter((b) => b.statusVerifikasi === "pending");
   const bolehProduksi = dpTerpenuhi(p.statusPembayaran);
@@ -108,10 +113,20 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
           tindakan, pesanan dibatalkan otomatis.
         </Pesan>
       )}
-      {p.status === "dibatalkan" && invoice && invoice.jumlahDibayar > 0 && (
-        <Pesan nada="galat" className="mb-5" judul={`Kembalikan ${formatRupiah(invoice.jumlahDibayar)} ke pelanggan`}>
-          Pesanan dibatalkan setelah pelanggan membayar. Pengembalian dilakukan di luar sistem.
-        </Pesan>
+      {kembalikan > 0 && (
+        <div className="mb-5 grid justify-items-start gap-3">
+          <Pesan
+            nada="galat"
+            className="w-full"
+            judul={`Kembalikan ${formatRupiah(kembalikan)} ke pelanggan`}
+          >
+            {p.status === "dibatalkan"
+              ? "Pesanan dibatalkan setelah pelanggan membayar."
+              : "Pelanggan membayar lebih dari tagihan."}{" "}
+            Kirim uangnya lewat bank, tunai, atau dasbor Midtrans, lalu catat di sini.
+          </Pesan>
+          <FormPengembalian key={kembalikan} orderId={p._id} sisa={kembalikan} bolehFoto={penyimpananBuktiSiap} />
+        </div>
       )}
       {!final && invoice && !bolehProduksi && (
         <Pesan className="mb-5" judul="Menunggu DP">
@@ -284,18 +299,12 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
               <>
                 <dl>
                   <Baris label="Total tagihan">{formatRupiah(invoice.totalTagihan)}</Baris>
-                  <Baris label={`DP ${DP_PERSEN}%`}>{formatRupiah(invoice.jumlahDP)}</Baris>
+                  <Baris label={`DP ${invoice.dpPersen}%`}>{formatRupiah(invoice.jumlahDP)}</Baris>
                   <Baris label="Sudah dibayar">{formatRupiah(invoice.jumlahDibayar)}</Baris>
                   <Baris label="Sisa tagihan" besar>
                     {formatRupiah(invoice.sisaTagihan)}
                   </Baris>
                 </dl>
-                {invoice.statusBayar === "lebih" && (
-                  <Pesan nada="galat" className="mt-3">
-                    Pelanggan membayar lebih{" "}
-                    {formatRupiah(invoice.jumlahDibayar - invoice.totalTagihan)}. Kembalikan selisihnya.
-                  </Pesan>
-                )}
               </>
             ) : (
               <p className="text-sm text-muted">Tagihan dibuat setelah harga konsultasi ditetapkan.</p>
@@ -334,6 +343,12 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
                   </li>
                 ))}
               </ul>
+            )}
+            {p.pengembalian.length > 0 && (
+              <div className="mt-2 border-t border-line pt-4">
+                <p className="mb-3 text-sm font-semibold">Dana dikembalikan</p>
+                <DaftarPengembalian daftar={p.pengembalian} />
+              </div>
             )}
             {invoice && !final && menunggu.length === 0 && !sudahLunas(invoice.statusBayar) && (
               <div className="mt-2 border-t border-line pt-4">

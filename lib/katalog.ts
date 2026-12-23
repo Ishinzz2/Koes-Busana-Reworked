@@ -2,7 +2,8 @@ import "server-only";
 import { defineQuery } from "next-sanity";
 import { sanityPublicClient } from "@/sanity/lib/server";
 import { urlFor } from "@/sanity/lib/image";
-import { kelompokDari, tabelUkuranProduk, type BarisTabelUkuran, type KelompokUkuran } from "@/lib/ukuran";
+import { ambilPengaturan } from "@/lib/pengaturan-server";
+import { kelompokDari, tabelUkuranProduk, type BarisTabelUkuran, type AngkaDasar, type KelompokUkuran } from "@/lib/ukuran";
 
 export type Kategori = { slug: string; title: string; description?: string | null };
 
@@ -62,7 +63,7 @@ const kolomProduk = `
   })
 `;
 
-function bentuk({ images, sizes, tabelUkuran, ...p }: ProdukDb): Produk {
+function bentuk({ images, sizes, tabelUkuran, ...p }: ProdukDb, angkaDasar: AngkaDasar): Produk {
   const foto = (images ?? [])
     .filter((g) => g.asset)
     .map((g) => urlFor(g as { asset: { _ref: string } }).width(1200).auto("format").url());
@@ -74,14 +75,17 @@ function bentuk({ images, sizes, tabelUkuran, ...p }: ProdukDb): Produk {
     ...p,
     sizes: daftar,
     kelompokUkuran,
-    tabelUkuran: tabelUkuranProduk({
-      sizes: daftar,
-      kelompokUkuran,
-      kategoriSlug: p.kategori?.slug,
-      tabelUkuran,
-    }),
+    tabelUkuran: tabelUkuranProduk(
+      { sizes: daftar, kelompokUkuran, kategoriSlug: p.kategori?.slug, tabelUkuran },
+      angkaDasar
+    ),
     foto,
   };
+}
+
+async function bentukSemua(data: ProdukDb[]): Promise<Produk[]> {
+  const { angkaDasar } = await ambilPengaturan();
+  return data.map((p) => bentuk(p, angkaDasar));
 }
 
 // Katalog berubah jarang. Cache 60 detik membuat editor cukup menunggu semenit.
@@ -130,7 +134,7 @@ export async function ambilHalamanKatalog(input: {
     ),
     sanityPublicClient.fetch<number>(`count(*[${saring}])`, params, opsi),
   ]);
-  return { produk: produk.map(bentuk), total };
+  return { produk: await bentukSemua(produk), total };
 }
 
 /** Semua produk yang bisa dipesan, untuk langkah pertama pemesanan. */
@@ -141,7 +145,7 @@ export async function ambilSemuaProduk(): Promise<Produk[]> {
     {},
     opsi
   );
-  return data.map(bentuk);
+  return bentukSemua(data);
 }
 
 export async function ambilProduk(slug: string): Promise<Produk | null> {
@@ -150,7 +154,7 @@ export async function ambilProduk(slug: string): Promise<Produk | null> {
     { slug },
     opsi
   );
-  return data ? bentuk(data) : null;
+  return data ? (await bentukSemua([data]))[0] : null;
 }
 
 export async function ambilProdukBySlugs(slugs: string[]): Promise<Produk[]> {
@@ -160,5 +164,5 @@ export async function ambilProdukBySlugs(slugs: string[]): Promise<Produk[]> {
     { slugs },
     opsi
   );
-  return data.map(bentuk);
+  return bentukSemua(data);
 }

@@ -4,6 +4,8 @@ import { sanityServerClient } from "@/sanity/lib/server";
 import { logger } from "@/lib/logger";
 import { antreNotifikasi, emailProviderSiap, type PeristiwaNotifikasi } from "@/lib/outbox";
 import { prosesOutbox } from "@/lib/outbox-kirim";
+import { ambilPengaturan } from "@/lib/pengaturan-server";
+import { siteUrl } from "@/lib/site";
 
 /**
  * Email ke pemilik pesanan. Pesan ditulis ke outbox lebih dulu lalu dikirim
@@ -28,6 +30,35 @@ export async function notifikasiPesanan(input: {
     if (emailProviderSiap()) after(prosesOutbox);
   } catch (galat) {
     logger.warn("Gagal mengantre notifikasi pesanan", {
+      peristiwa: input.peristiwa,
+      pesan: galat instanceof Error ? galat.message : String(galat),
+    });
+  }
+}
+
+/**
+ * Email untuk admin: ke alamat di pengaturan toko, atau semua akun admin bila
+ * alamatnya kosong. Tidak pernah menggagalkan pesanan pelanggan.
+ */
+export async function notifikasiAdmin(input: {
+  orderId: string;
+  nomorPesanan: string;
+  peristiwa: PeristiwaNotifikasi;
+  subjek: string;
+  isi: string;
+}): Promise<void> {
+  const { nomorPesanan, isi, ...sisa } = input;
+  try {
+    const { emailAdmin } = await ambilPengaturan();
+    const tujuan = emailAdmin.length
+      ? emailAdmin
+      : await sanityServerClient.fetch<string[]>(`*[_type == "user" && role == "admin" && defined(email)][0...5].email`);
+    if (tujuan.length === 0) return;
+    const lengkap = `${isi}\n\nBuka pesanan: ${siteUrl}/admin/pesanan/${nomorPesanan}`;
+    for (const t of tujuan) await antreNotifikasi({ kanal: "email", tujuan: t, ...sisa, isi: lengkap });
+    if (emailProviderSiap()) after(prosesOutbox);
+  } catch (galat) {
+    logger.warn("Gagal mengantre notifikasi admin", {
       peristiwa: input.peristiwa,
       pesan: galat instanceof Error ? galat.message : String(galat),
     });

@@ -6,9 +6,10 @@ import { emailProviderSiap } from "@/lib/outbox";
 import { prosesOutbox } from "@/lib/outbox-kirim";
 
 /**
- * Tugas harian: tutup pembayaran dan batalkan pesanan yang lewat batas waktu, lalu
- * kirim email yang tertunda. Dijadwalkan di vercel.json (01.00 UTC = 08.00 WIB) dan
- * aman dipanggil lebih sering oleh penjadwal lain.
+ * Tutup pembayaran dan batalkan pesanan yang lewat batas waktu, ingatkan admin, lalu
+ * kirim email yang tertunda. Dipanggil tiap jam oleh GitHub Actions
+ * (.github/workflows/tiap-jam.yml), dan harian oleh Vercel sebagai cadangan
+ * (vercel.json, 01.00 UTC = 08.00 WIB). Aman dipanggil berulang kali.
  */
 export async function GET(request: Request) {
   if (!cronSah(request)) {

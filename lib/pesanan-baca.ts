@@ -3,6 +3,7 @@ import { sanityServerClient } from "@/sanity/lib/server";
 import { lewatTenggat } from "@/lib/batas-bayar";
 import { sapuBatasWaktu } from "@/lib/batal-otomatis";
 import { lewatBatasTangani } from "@/lib/batas-tangani";
+import { DP_PERSEN } from "@/lib/tagihan";
 import type { DetailPesanan } from "@/lib/tipe";
 
 const kolomDetail = `
@@ -23,7 +24,10 @@ const kolomDetail = `
   },
   "payments": *[_type == "payment" && order._ref == ^._id] | order(dibayarAt asc) {
     _id, jenis, metode, jumlah, statusVerifikasi, midtransUrl, alasanTolak,
-    catatanPelanggan, dibayarAt, diverifikasiAt, "adaBukti": defined(buktiKunci)
+    catatanPelanggan, dibayarAt, batasMenit, diverifikasiAt, "adaBukti": defined(buktiKunci)
+  },
+  "pengembalian": *[_type == "pengembalian" && order._ref == ^._id] | order(createdAt asc) {
+    _id, jumlah, tanggal, metode, referensi, "adaBukti": defined(buktiKunci)
   },
   "revisions": *[_type == "revision" && order._ref == ^._id] | order(createdAt asc) {
     _id, deskripsi, status, diajukanOleh, createdAt,
@@ -33,7 +37,8 @@ const kolomDetail = `
     metode, kurir, nomorResi, tanggalSerah
   },
   "invoice": *[_type == "invoice" && order._ref == ^._id][0]{
-    nomorInvoice, totalTagihan, jumlahDP, jumlahDibayar, sisaTagihan, statusBayar, createdAt, updatedAt
+    nomorInvoice, totalTagihan, "dpPersen": coalesce(dpPersen, ${DP_PERSEN}), jumlahDP, jumlahDibayar,
+    "jumlahDikembalikan": coalesce(jumlahDikembalikan, 0), sisaTagihan, statusBayar, createdAt, updatedAt
   }
 `;
 
@@ -66,7 +71,7 @@ export async function ambilPesananSegar(nomor: string): Promise<DetailPesanan | 
   const p = await ambilPesananByNomor(nomor);
   if (!p) return p;
   const pembayaranLewat = p.payments.some(
-    (b) => b.statusVerifikasi === "pending" && b.metode !== "transfer" && b.metode !== "tunai" && lewatTenggat(b.dibayarAt)
+    (b) => b.statusVerifikasi === "pending" && b.metode !== "transfer" && b.metode !== "tunai" && lewatTenggat(b)
   );
   if (!pembayaranLewat && !lewatBatasTangani(p)) return p;
   await sapuBatasWaktu(p._id);

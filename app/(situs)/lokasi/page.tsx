@@ -5,21 +5,19 @@ import { TombolWa } from "@/components/situs/tautan-wa";
 import { KepalaHalaman } from "@/components/ui/halaman";
 import { Baris, JudulKartu, Kartu } from "@/components/ui/kartu";
 import { TombolLuar } from "@/components/ui/tombol";
-import {
-  formatNomorWa,
-  petaSemat,
-  petaTautan,
-  siteName,
-  toko,
-  whatsappNumber,
-} from "@/lib/site";
+import { ambilPengaturan } from "@/lib/pengaturan-server";
+import { formatNomorWa, siteName } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Lokasi toko",
-  description: `Kunjungi workshop Koes Busana di ${toko.alamat}. Buka ${toko.jam}.`,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { toko } = await ambilPengaturan();
+  return {
+    title: "Lokasi toko",
+    description: `Kunjungi workshop Koes Busana di ${toko.alamat}. Buka ${toko.jam}.`,
+  };
+}
 
-export default function HalamanLokasi() {
+export default async function HalamanLokasi() {
+  const { toko, whatsapp, petaTautan, petaSemat } = await ambilPengaturan();
   return (
     <div className="wadah py-8 md:py-16">
       <KepalaHalaman eyebrow="Lokasi toko" judul="Kunjungi workshop kami">
@@ -31,7 +29,7 @@ export default function HalamanLokasi() {
           <dl>
             <Baris label="Alamat">{toko.alamatLengkap}</Baris>
             <Baris label="Jam kunjungan">{toko.jam}</Baris>
-            {whatsappNumber && <Baris label="WhatsApp">{formatNomorWa(whatsappNumber)}</Baris>}
+            {whatsapp && <Baris label="WhatsApp">{formatNomorWa(whatsapp)}</Baris>}
           </dl>
           <p className="mt-3 text-sm text-muted">
             Sebaiknya kabari kami lewat WhatsApp sebelum datang supaya ada yang menemani mengukur.

@@ -6,6 +6,8 @@ import { DaftarItem } from "@/components/pesanan/baris-item";
 import { DaftarUkuran } from "@/components/pesanan/daftar-ukuran";
 import { FormRevisi } from "@/components/pesanan/form-revisi";
 import { LampiranRevisi } from "@/components/pesanan/lampiran-revisi";
+import { DaftarPengembalian } from "@/components/pesanan/daftar-pengembalian";
+import { harusDikembalikan } from "@/lib/pengembalian";
 import { PanelBayar } from "@/components/pesanan/panel-bayar";
 import { TombolWa } from "@/components/situs/tautan-wa";
 import { Pesan, Remah } from "@/components/ui/halaman";
@@ -20,8 +22,8 @@ import { wajibMasuk } from "@/lib/guard";
 import { bayarOnlineAktif, simulasiBayar } from "@/lib/midtrans";
 import { bolehRevisi } from "@/lib/order-status";
 import { ambilPesananSegar } from "@/lib/pesanan-baca";
-import { rekening, toko } from "@/lib/site";
-import { DP_PERSEN, sudahLunas } from "@/lib/tagihan";
+import { ambilPengaturan } from "@/lib/pengaturan-server";
+import { sudahLunas } from "@/lib/tagihan";
 
 export async function generateMetadata({
   params,
@@ -41,6 +43,8 @@ export default async function HalamanDetailPesanan({
   const foto = await petaFoto(p.items.map((i) => i.slugSnapshot));
   const batal = p.status === "dibatalkan";
   const { invoice } = p;
+  const { toko } = await ambilPengaturan();
+  const kembali = harusDikembalikan(p.status, invoice);
 
   return (
     <div className="wadah py-6 md:py-12">
@@ -80,10 +84,10 @@ export default async function HalamanDetailPesanan({
       {batal ? (
         <Pesan nada="galat" judul="Pesanan dibatalkan" className="mb-8">
           {p.statusHistory.at(-1)?.catatan ?? "Hubungi kami bila kamu punya pertanyaan."}
-          {invoice && invoice.jumlahDibayar > 0 && (
+          {kembali > 0 && (
             <span className="mt-1 block font-semibold">
-              Pembayaran yang sudah diterima: {formatRupiah(invoice.jumlahDibayar)}. Hubungi kami untuk
-              pengembaliannya.
+              Dana yang akan dikembalikan: {formatRupiah(kembali)}. Hubungi kami untuk memberi tahu rekening
+              tujuannya.
             </span>
           )}
         </Pesan>
@@ -112,7 +116,7 @@ export default async function HalamanDetailPesanan({
               ) : (
                 <>
                   <dl className="mb-5">
-                    <Baris label={`DP ${DP_PERSEN}%`}>{formatRupiah(invoice.jumlahDP)}</Baris>
+                    <Baris label={`DP ${invoice.dpPersen}%`}>{formatRupiah(invoice.jumlahDP)}</Baris>
                     <Baris label="Sudah dibayar">{formatRupiah(invoice.jumlahDibayar)}</Baris>
                     <Baris label="Sisa tagihan" besar>
                       {formatRupiah(Math.max(0, invoice.sisaTagihan))}
@@ -129,7 +133,6 @@ export default async function HalamanDetailPesanan({
                         orderId={p._id}
                         tagihan={invoice}
                         payments={p.payments}
-                        rekening={rekening}
                         online={bayarOnlineAktif}
                         simulasi={simulasiBayar}
                         rencana={p.rencanaBayar}
@@ -145,6 +148,13 @@ export default async function HalamanDetailPesanan({
                   </TombolTautan>
                 </>
               )}
+            </Kartu>
+          )}
+
+          {p.pengembalian.length > 0 && (
+            <Kartu>
+              <JudulKartu>Dana dikembalikan</JudulKartu>
+              <DaftarPengembalian daftar={p.pengembalian} />
             </Kartu>
           )}
 

@@ -16,9 +16,11 @@ import {
   simulasiBayar,
   type KeputusanBayar,
 } from "@/lib/midtrans";
-import { BATAS_BAYAR_MENIT, lewatTenggat } from "@/lib/batas-bayar";
+import { lewatTenggat } from "@/lib/batas-bayar";
 import { lewatBatasTangani } from "@/lib/batas-tangani";
 import { notifikasiPesanan } from "@/lib/notify";
+import { RENTANG } from "@/lib/pengaturan";
+import { ambilPengaturan } from "@/lib/pengaturan-server";
 import { statusTerminal } from "@/lib/order-status";
 import { nominalUntuk } from "@/lib/tagihan";
 import type { JenisBayar, MetodeBayar, StatusVerifikasi } from "@/lib/tipe";
@@ -129,12 +131,13 @@ export async function mulaiBayarOnline(
   input: { orderId: string; jenis: JenisBayar; metode: "qris" | "gopay" }
 ): Promise<{ url: string }> {
   const midtransOrderId = `KB-${randomUUID()}`;
+  const batasMenit = (await ambilPengaturan()).batasBayarMenit;
   const { paymentId, jumlah, order } = await catatMenunggu(
     user,
     input.orderId,
     input.jenis,
     input.metode,
-    { midtransOrderId }
+    { midtransOrderId, batasMenit }
   );
 
   let url = `/simulasi-bayar/${paymentId}`;
@@ -148,6 +151,7 @@ export async function mulaiBayarOnline(
         email: order.email,
         telepon: order.noWhatsapp,
         nomorPesanan: order.nomorPesanan,
+        batasMenit,
       });
     } catch (galat) {
       logger.error("Midtrans gagal membuat transaksi", { paymentId, pesan: pesanGalat(galat) });
@@ -182,10 +186,11 @@ export type PembayaranDb = {
   buktiKunci?: string | null;
   midtransOrderId?: string | null;
   dibayarAt?: string;
+  batasMenit?: number | null;
 };
 
 const kolomPembayaran = `
-  _id, jenis, metode, jumlah, statusVerifikasi, buktiKunci, midtransOrderId, dibayarAt,
+  _id, jenis, metode, jumlah, statusVerifikasi, buktiKunci, midtransOrderId, dibayarAt, batasMenit,
   "orderId": order._ref, "nomorPesanan": order->nomorPesanan,
   "userId": order->user._ref, "orderStatus": order->status
 `;
@@ -251,6 +256,9 @@ export async function putuskanPembayaran(
   });
 }
 
+const sudahLewat = (p: PembayaranDb) =>
+  p.dibayarAt != null && lewatTenggat({ dibayarAt: p.dibayarAt, batasMenit: p.batasMenit });
+
 /**
  * Samakan pembayaran online dengan data Midtrans. Dipanggil webhook, tombol
  * "Periksa status", dan saat halaman pesanan dibuka. Status selalu dibaca
@@ -258,7 +266,7 @@ export async function putuskanPembayaran(
  */
 export async function selaraskanMidtrans(p: PembayaranDb): Promise<KeputusanBayar> {
   if (p.metode === "transfer" || p.metode === "tunai") return p.statusVerifikasi;
-  const lewat = p.statusVerifikasi === "pending" && p.dibayarAt != null && lewatTenggat(p.dibayarAt);
+  const lewat = p.statusVerifikasi === "pending" && sudahLewat(p);
   const kedaluwarsakan = async () => {
     await putuskanPembayaran(p, { status: "kedaluwarsa", catatan: "Melewati batas waktu pembayaran" });
     return "kedaluwarsa" as const;
@@ -270,6 +278,10 @@ export async function selaraskanMidtrans(p: PembayaranDb): Promise<KeputusanBaya
   // Tanpa transaksi di Midtrans (cara bayar tidak pernah dipilih), batas waktu
   // dihitung di sini. Bila ada, Midtrans sendiri mengirim status "expire".
   if (!status) return lewat ? kedaluwarsakan() : p.statusVerifikasi;
+
+  // Dana yang dikembalikan lewat Midtrans tetap pernah diterima. Pengembaliannya
+  // dicatat admin tersendiri, jadi pembayaran ini tidak diubah menjadi ditolak.
+  if (p.statusVerifikasi === "valid" && status.transaction_status.endsWith("refund")) return "valid";
 
   const keputusan = keputusanDari(status);
   if (keputusan === "pending") return keputusan;
@@ -291,12 +303,15 @@ export async function selaraskanMidtrans(p: PembayaranDb): Promise<KeputusanBaya
  * `orderId` membatasi sapuan ke satu pesanan.
  */
 export async function sapuPembayaranKedaluwarsa(orderId?: string): Promise<number> {
-  const batas = new Date(Date.now() - (BATAS_BAYAR_MENIT + 1) * 60_000).toISOString();
-  const daftar = await sanityServerClient.fetch<PembayaranDb[]>(
+  // Tiap pembayaran punya batasnya sendiri. Kueri memakai batas terpendek yang
+  // mungkin, lalu yang belum lewat disaring di bawah.
+  const batas = new Date(Date.now() - RENTANG.batasBayarMenit.min * 60_000).toISOString();
+  const calon = await sanityServerClient.fetch<PembayaranDb[]>(
     `*[_type == "payment" && statusVerifikasi == "pending" && metode in ["qris", "gopay"]
-      && dibayarAt < $batas && (!defined($orderId) || order._ref == $orderId)][0...50]{${kolomPembayaran}}`,
+      && dibayarAt < $batas && (!defined($orderId) || order._ref == $orderId)] | order(dibayarAt asc) [0...100]{${kolomPembayaran}}`,
     { batas, orderId: orderId ?? null }
   );
+  const daftar = calon.filter(sudahLewat);
   let jumlah = 0;
   for (const p of daftar) {
     try {

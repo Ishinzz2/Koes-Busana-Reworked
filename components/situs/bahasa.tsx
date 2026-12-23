@@ -166,7 +166,6 @@ const KAMUS_EN: Record<string, string> = {
   "Skema pembayaran": "Payment scheme",
   "Pilih metode pembayaran": "Choose payment method",
   "Bayar Lunas (100%)": "Pay in Full (100%)",
-  "Bayar DP (50%)": "Pay Deposit (50%)",
   "Total": "Total",
   "Total bayar": "Total due",
   "Ubah": "Change",
@@ -182,6 +181,7 @@ const KAMUS_EN: Record<string, string> = {
 const KAMUS_REGEX: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^Konfirmasi & Bayar — (.+)$/, (m) => `Confirm & Pay — ${m[1]}`],
   [/^(\d+)\s+model\s*·\s*(\d+)\s+potong$/, (m) => `${m[1]} model(s) · ${m[2]} item(s)`],
+  [/^Bayar DP \((\d+)%\)$/, (m) => `Pay Deposit (${m[1]}%)`],
   [/^Ukuran\s+(.+)$/, (m) => `Size ${m[1]}`],
   [/^(\d+)\s*–\s*(\d+)\s*hari kerja$/, (m) => `${m[1]} – ${m[2]} business days`],
 ];

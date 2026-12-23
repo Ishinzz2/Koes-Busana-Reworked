@@ -8,7 +8,7 @@ import { Tombol } from "@/components/ui/tombol";
 import { labelHubungan } from "@/lib/admin-labels";
 import { tanggalWib } from "@/lib/format";
 import type { ProfilUkuran } from "@/lib/profil-ukuran";
-import { toko } from "@/lib/site";
+import { usePengaturan } from "@/components/situs/pengaturan";
 import {
   JAM_UKUR,
   MAKS_HARI_UKUR,
@@ -56,6 +56,7 @@ export function BagianCaraUkur({
   wajib: string[];
   galat: { ukuran?: string; jadwal?: string };
 }) {
+  const { toko } = usePengaturan();
   const hariIni = tanggalWib();
   // Titik awal bagi yang badannya mirip satu ukuran, tetapi perlu disesuaikan.
   const acuan = baris.flatMap((b) =>

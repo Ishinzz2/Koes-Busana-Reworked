@@ -8,11 +8,11 @@ import { Tombol, TombolLuar } from "@/components/ui/tombol";
 import { labelJenisBayar, labelMetode } from "@/lib/admin-labels";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { kirim, muatPenuh, useAksi } from "@/lib/klien";
-import { toko } from "@/lib/site";
+import { usePengaturan } from "@/components/situs/pengaturan";
 import { pilihanBayar } from "@/lib/tagihan";
 import type { JenisBayar, Pembayaran, RencanaBayar, Tagihan } from "@/lib/tipe";
-import { BATAS_BAYAR_MENIT, tenggatBayar } from "@/lib/batas-bayar";
-import { FormTransfer, type Rekening } from "./form-transfer";
+import { batasMenitDari, tenggatBayar } from "@/lib/batas-bayar";
+import { FormTransfer } from "./form-transfer";
 import { TombolSimulasi } from "./tombol-simulasi";
 import { LencanaHitungMundur, useSisaDetik } from "./hitung-mundur";
 
@@ -28,7 +28,6 @@ export function PanelBayar({
   orderId,
   tagihan,
   payments,
-  rekening,
   online,
   simulasi,
   rencana,
@@ -36,7 +35,6 @@ export function PanelBayar({
   orderId: string;
   tagihan: Tagihan;
   payments: Pembayaran[];
-  rekening: Rekening | null;
   online: boolean;
   simulasi: boolean;
   /** Pilihan saat memesan, dipakai sebagai nilai awal. */
@@ -55,11 +53,11 @@ export function PanelBayar({
       )}
       {terakhir?.statusVerifikasi === "kedaluwarsa" && (
         <Pesan className="mb-5">
-          Pembayaran {labelMetode[terakhir.metode]} sebelumnya tidak diselesaikan dalam batas {BATAS_BAYAR_MENIT} menit.
+          Pembayaran {labelMetode[terakhir.metode]} sebelumnya tidak diselesaikan dalam batas {batasMenitDari(terakhir)} menit.
           Kamu bisa mencoba lagi.
         </Pesan>
       )}
-      <PilihCara orderId={orderId} tagihan={tagihan} rekening={rekening} online={online} rencana={rencana} />
+      <PilihCara orderId={orderId} tagihan={tagihan} online={online} rencana={rencana} />
     </>
   );
 }
@@ -67,16 +65,15 @@ export function PanelBayar({
 function PilihCara({
   orderId,
   tagihan,
-  rekening,
   online,
   rencana,
 }: {
   orderId: string;
   tagihan: Tagihan;
-  rekening: Rekening | null;
   online: boolean;
   rencana?: RencanaBayar | null;
 }) {
+  const { toko, rekening } = usePengaturan();
   const { memuat, galat, jalankan } = useAksi();
   const opsi = pilihanBayar(tagihan);
   const [jenisPilih, setJenis] = useState<JenisBayar | null>(rencana?.skema ?? null);
@@ -179,7 +176,7 @@ function PembayaranMenunggu({ p, simulasi }: { p: Pembayaran; simulasi: boolean 
   const { memuat, galat, jalankan } = useAksi();
   const [info, setInfo] = useState<string | null>(null);
   const transfer = p.metode === "transfer";
-  const sisa = useSisaDetik(transfer ? null : tenggatBayar(p.dibayarAt));
+  const sisa = useSisaDetik(transfer ? null : tenggatBayar(p));
   const habis = !transfer && sisa === 0;
 
   useEffect(() => {

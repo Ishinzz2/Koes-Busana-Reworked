@@ -7,14 +7,14 @@ import { HARI_DEADLINE, ambilRingkasan } from "@/lib/admin-data";
 import { labelJenisBayar } from "@/lib/admin-labels";
 import { cn } from "@/lib/cn";
 import { menungguDitangani } from "@/lib/batas-tangani";
-import { formatRupiah, formatWaktu } from "@/lib/format";
+import { formatRupiah, formatTanggal, formatWaktu } from "@/lib/format";
 import { wajibAdmin } from "@/lib/guard";
 import { sapuBatasWaktu } from "@/lib/batal-otomatis";
 
 export default async function RingkasanAdmin() {
   await wajibAdmin();
   await sapuBatasWaktu();
-  const { aktif, menunggu, menipis, deadline, batalOtomatis } = await ambilRingkasan();
+  const { aktif, menunggu, menipis, deadline, batalOtomatis, perluDikembalikan } = await ambilRingkasan();
   // Harga hanya ditetapkan untuk model konsultasi; target untuk semua pesanan.
   const butuhHarga = aktif.filter((p) => p.statusPembayaran === "menunggu_harga" || !p.deadline);
   const belumDitangani = aktif
@@ -99,6 +99,26 @@ export default async function RingkasanAdmin() {
           </TombolTautan>
         </Kartu>
         <div className="grid gap-5">
+          {perluDikembalikan.length > 0 && (
+            <Kartu>
+              <JudulKartu>Dana perlu dikembalikan</JudulKartu>
+              <ul className="grid gap-3 text-sm">
+                {perluDikembalikan.map((p) => (
+                  <li key={p.orderId}>
+                    <Link href={`/admin/pesanan/${p.nomorPesanan}`} className="font-semibold underline">
+                      {p.nomorPesanan}
+                    </Link>{" "}
+                    {p.namaPemesan}
+                    <span className="block font-semibold text-clay-deep">{formatRupiah(p.sisa)}</span>
+                    <span className="block text-muted">
+                      {p.status === "dibatalkan" ? "Pesanan dibatalkan" : "Kelebihan bayar"}, sejak{" "}
+                      {formatTanggal(p.sejak)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Kartu>
+          )}
           {batalOtomatis.length > 0 && (
             <Kartu>
               <JudulKartu>Batal otomatis, 7 hari terakhir</JudulKartu>
@@ -110,11 +130,6 @@ export default async function RingkasanAdmin() {
                     </Link>{" "}
                     {p.namaPemesan}
                     <span className="block text-muted">{formatWaktu(p.dibatalkanOtomatisAt)}</span>
-                    {p.dibayar > 0 && (
-                      <span className="block font-semibold text-clay-deep">
-                        Kembalikan {formatRupiah(p.dibayar)}
-                      </span>
-                    )}
                     {p.bukti > 0 && (
                       <span className="block font-semibold text-clay-deep">Periksa bukti transfernya</span>
                     )}

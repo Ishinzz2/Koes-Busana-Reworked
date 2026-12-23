@@ -1,4 +1,5 @@
 import { GalatApi, bacaJson, ruteAdmin, wajib } from "@/lib/api";
+import { ambilInvoice } from "@/lib/invoice";
 import { statusTerminal } from "@/lib/order-status";
 import { ambilPembayaran, putuskanPembayaran } from "@/lib/payments";
 import { satuDari, teks } from "@/lib/validation";
@@ -27,6 +28,9 @@ export const POST = ruteAdmin<{ paymentId: string }>(
     const boleh =
       p.statusVerifikasi === "pending" || (p.statusVerifikasi === "valid" && status === "ditolak");
     if (!boleh) throw new GalatApi(409, "Pembayaran ini sudah diputuskan");
+    if (p.statusVerifikasi === "valid" && (await ambilInvoice(p.orderId))?.jumlahDikembalikan) {
+      throw new GalatApi(409, "Sudah ada dana yang dikembalikan, jadi pembayaran ini tidak bisa ditarik");
+    }
 
     await putuskanPembayaran(p, { status, alasan, adminId: user._id });
     return { status };

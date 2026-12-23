@@ -9,7 +9,8 @@ import { Area } from "@/components/ui/isian";
 import { Tombol, TombolLuar } from "@/components/ui/tombol";
 import { MAKS_GAMBAR_REVISI, MAKS_TOTAL_REVISI, TIPE_BUKTI, galatBerkas } from "@/lib/bukti";
 import { kirim, useAksi } from "@/lib/klien";
-import { waLink, whatsappNumber } from "@/lib/site";
+import { usePengaturan } from "@/components/situs/pengaturan";
+import { waLink } from "@/lib/site";
 
 type Gambar = { kunci: string; berkas: File; pratinjau: string; catatan: string };
 
@@ -33,6 +34,7 @@ async function perkecil(berkas: File): Promise<File> {
 }
 
 export function FormRevisi({ orderId, nomorPesanan }: { orderId: string; nomorPesanan: string }) {
+  const { whatsapp } = usePengaturan();
   const router = useRouter();
   const { memuat, galat, setGalat, jalankan } = useAksi();
   const [buka, setBuka] = useState(false);
@@ -193,13 +195,13 @@ export function FormRevisi({ orderId, nomorPesanan }: { orderId: string; nomorPe
             <Tombol type="submit" memuat={memuat}>
               Kirim revisi
             </Tombol>
-            {whatsappNumber && (
-              <TombolLuar href={waLink(pesanWa)} varian="garis">
+            {whatsapp && (
+              <TombolLuar href={waLink(whatsapp, pesanWa)} varian="garis">
                 Ajukan lewat WhatsApp
               </TombolLuar>
             )}
           </div>
-          {whatsappNumber && gambar.length > 0 && (
+          {whatsapp && gambar.length > 0 && (
             <p className="-mt-2 text-xs text-muted">
               Lewat WhatsApp, foto perlu dilampirkan lagi di chat. Catatan tiap foto sudah ikut di pesan.
             </p>

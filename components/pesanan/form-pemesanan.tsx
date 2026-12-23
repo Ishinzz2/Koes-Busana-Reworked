@@ -11,7 +11,7 @@ import { Tombol } from "@/components/ui/tombol";
 import { cn } from "@/lib/cn";
 import { formatRupiah, tanggalWib } from "@/lib/format";
 import type { ProfilUkuran } from "@/lib/profil-ukuran";
-import { toko } from "@/lib/site";
+import { usePengaturan } from "@/components/situs/pengaturan";
 import { alamatLengkap, galatAlamat, type GalatAlamat } from "@/lib/alamat";
 import { galatJadwalUkur, labelCaraUkur } from "@/lib/ukuran";
 import {
@@ -91,6 +91,7 @@ export function FormPemesanan({
   galat: GalatPemesanan;
   onLanjut: () => void;
 }) {
+  const { toko } = usePengaturan();
   const [pilihTerbuka, setPilihTerbuka] = useState(baris.length === 0);
   const [kategori, setKategori] = useState<string | null>(null);
   const daftarKategori = [...new Set(produk.map((p) => p.kategori).filter(Boolean))];
@@ -117,7 +118,7 @@ export function FormPemesanan({
   return (
     <form
       noValidate
-      className="grid items-start gap-8 lg:grid-cols-[1fr_26rem] lg:gap-12"
+      className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-12"
       onSubmit={(e) => {
         e.preventDefault();
         onLanjut();

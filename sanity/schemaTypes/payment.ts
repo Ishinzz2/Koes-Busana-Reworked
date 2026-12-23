@@ -67,6 +67,13 @@ export const paymentType = defineType({
       type: "url",
       readOnly: true,
     }),
+    // Batas saat pembayaran dimulai; tidak ikut berubah dengan pengaturan toko.
+    defineField({
+      name: "batasMenit",
+      title: "Batas Bayar (menit)",
+      type: "number",
+      readOnly: true,
+    }),
     defineField({
       name: "diverifikasiOleh",
       title: "Diverifikasi Oleh",

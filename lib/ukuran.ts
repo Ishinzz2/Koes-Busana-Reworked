@@ -148,7 +148,7 @@ export function kelompokDari({
 export type AngkaUkuran = { namaUkuran: string; nilai: number };
 export type BarisTabelUkuran = { ukuran: string; angka: AngkaUkuran[] };
 
-const KOLOM = [
+export const KOLOM_DASAR = [
   "Lebar bahu",
   "Lingkar dada",
   "Lingkar pinggang",
@@ -158,8 +158,15 @@ const KOLOM = [
   "Panjang celana",
 ];
 
-// Angka awal yang umum dipakai. Penjahit bisa menggantinya per produk di panel admin.
-const DASAR: Record<"pria" | "wanita" | "anak", Record<string, number[]>> = {
+
+export const KATEGORI_DASAR = ["pria", "wanita", "anak"] as const;
+export const LABEL_DASAR = ["S", "M", "L", "XL", "XXL"] as const;
+/** Angka per kategori dan label, berurutan menurut `KOLOM_DASAR`. */
+export type AngkaDasar = Record<(typeof KATEGORI_DASAR)[number], Record<string, number[]>>;
+
+// Angka awal yang umum dipakai. Admin bisa menggantinya di /admin/pengaturan, atau
+// per produk di /admin/produk.
+export const ANGKA_DASAR: AngkaDasar = {
   pria: {
     S: [42, 92, 76, 92, 68, 58, 96],
     M: [44, 96, 80, 96, 70, 60, 98],
@@ -183,17 +190,17 @@ const DASAR: Record<"pria" | "wanita" | "anak", Record<string, number[]>> = {
   },
 };
 
-const ATASAN = KOLOM.slice(0, 6).filter((k) => k !== "Lingkar pinggul");
+const ATASAN = KOLOM_DASAR.slice(0, 6).filter((k) => k !== "Lingkar pinggul");
 
 /** Kolom tabel S/M/L per kelompok, supaya tabel tetap ringkas. */
 const KOLOM_KELOMPOK: Record<KelompokUkuran, string[]> = {
   atasan: ATASAN,
   rok: ["Lingkar pinggang", "Lingkar pinggul"],
   celana: ["Lingkar pinggang", "Lingkar pinggul", "Panjang celana"],
-  terusan: KOLOM.slice(0, 6),
-  kebaya: KOLOM.slice(0, 6),
-  "setelan-celana": KOLOM,
-  "setelan-rok": KOLOM.slice(0, 6),
+  terusan: KOLOM_DASAR.slice(0, 6),
+  kebaya: KOLOM_DASAR.slice(0, 6),
+  "setelan-celana": KOLOM_DASAR,
+  "setelan-rok": KOLOM_DASAR.slice(0, 6),
 };
 
 type SumberTabel = {
@@ -206,14 +213,11 @@ type SumberTabel = {
 };
 
 /** Angka tiap ukuran sebuah produk: isian admin dulu, lalu angka bawaan. */
-export function tabelUkuranProduk({
-  sizes,
-  jenis,
-  kelompokUkuran,
-  kategoriSlug,
-  tabelUkuran,
-}: SumberTabel): BarisTabelUkuran[] {
-  const dasar = DASAR[kategoriSlug === "wanita" || kategoriSlug === "anak" ? kategoriSlug : "pria"];
+export function tabelUkuranProduk(
+  { sizes, jenis, kelompokUkuran, kategoriSlug, tabelUkuran }: SumberTabel,
+  angkaDasar: AngkaDasar = ANGKA_DASAR
+): BarisTabelUkuran[] {
+  const dasar = angkaDasar[kategoriSlug === "wanita" || kategoriSlug === "anak" ? kategoriSlug : "pria"];
   const kolom = KOLOM_KELOMPOK[kelompokDari({ kelompokUkuran, jenis })];
   return sizes.map((ukuran) => {
     const milikAdmin = tabelUkuran?.find((b) => b.ukuran === ukuran)?.angka;
@@ -221,7 +225,7 @@ export function tabelUkuranProduk({
     const angka = dasar[ukuran.toUpperCase()];
     return {
       ukuran,
-      angka: angka ? kolom.map((k) => ({ namaUkuran: k, nilai: angka[KOLOM.indexOf(k)] })) : [],
+      angka: angka ? kolom.map((k) => ({ namaUkuran: k, nilai: angka[KOLOM_DASAR.indexOf(k)] })) : [],
     };
   });
 }

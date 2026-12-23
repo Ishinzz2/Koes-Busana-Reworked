@@ -8,6 +8,8 @@ import { materialType, materialRequirementType, stockMutationType, handoverType 
 import { invoiceType, paymentAllocationType, orderCounterType, expenseType } from "./finance";
 import { authTokenType, notificationType } from "./auth";
 
+import { pengaturanType } from "./pengaturan";
+import { pengembalianType } from "./pengembalian";
 import { wishesType } from "./wishes";
 
 export const schemaTypes = [
@@ -29,6 +31,8 @@ export const schemaTypes = [
   paymentAllocationType,
   orderCounterType,
   expenseType,
+  pengaturanType,
+  pengembalianType,
   wishesType,
   authTokenType,
   notificationType,

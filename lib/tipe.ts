@@ -1,5 +1,6 @@
 // Bentuk data pesanan yang dipakai bersama oleh server dan komponen klien.
 
+import type { Pengembalian } from "@/lib/pengembalian";
 import type { CaraUkur, JadwalUkur } from "@/lib/ukuran";
 
 export type JenisBayar = "dp" | "pelunasan" | "penuh";
@@ -53,6 +54,8 @@ export type Pembayaran = {
   alasanTolak?: string | null;
   catatanPelanggan?: string | null;
   dibayarAt: string;
+  /** Batas bayar QRIS dan GoPay saat pembayaran dimulai. Kosong pada data lama. */
+  batasMenit?: number | null;
   diverifikasiAt?: string | null;
 };
 
@@ -69,8 +72,12 @@ export type Revisi = {
 export type Tagihan = {
   nomorInvoice: string;
   totalTagihan: number;
+  /** Persentase saat tagihan terbit; tidak ikut berubah dengan pengaturan. */
+  dpPersen: number;
   jumlahDP: number;
   jumlahDibayar: number;
+  /** Uang yang sudah dikembalikan ke pelanggan. */
+  jumlahDikembalikan: number;
   sisaTagihan: number;
   statusBayar: StatusBayar;
   createdAt?: string | null;
@@ -116,6 +123,7 @@ export type DetailPesanan = {
     otomatis?: boolean | null;
   }[];
   payments: Pembayaran[];
+  pengembalian: Pengembalian[];
   revisions: Revisi[];
   handover?: {
     metode: string;

@@ -20,7 +20,7 @@ export const labelStatusBayar: Record<string, string> = {
 };
 
 export const labelJenisBayar: Record<string, string> = {
-  dp: "DP 50%",
+  dp: "DP",
   pelunasan: "Pelunasan",
   penuh: "Bayar penuh",
 };

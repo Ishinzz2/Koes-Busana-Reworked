@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { NavAdmin } from "@/components/admin/nav-admin";
 import { Logo } from "@/components/situs/logo";
+import { PengaturanProvider } from "@/components/situs/pengaturan";
 import { TombolKeluar } from "@/components/akun/tombol-keluar";
 import { wajibAdmin } from "@/lib/guard";
+import { bagianPublik } from "@/lib/pengaturan";
+import { ambilPengaturan } from "@/lib/pengaturan-server";
 
 export const metadata: Metadata = { title: { default: "Panel admin", template: "%s · Admin" } };
 
@@ -22,7 +25,7 @@ export default async function LayoutAdmin({ children }: { children: ReactNode })
         <NavAdmin />
       </header>
       <main id="isi" className="wadah flex-1 py-6 md:py-12">
-        {children}
+        <PengaturanProvider nilai={bagianPublik(await ambilPengaturan())}>{children}</PengaturanProvider>
       </main>
       <footer className="tanpa-cetak border-t border-line bg-panel">
         <p className="wadah py-5 text-sm text-muted">Koes Busana Admin · Panel operasional</p>
