@@ -25,7 +25,7 @@ const nadaBayar: Record<string, Nada> = {
   menunggu_harga: "linen",
   belum_bayar: "pasir",
   kurang_dp: "pasir",
-  dp_terbayar: "sage",
+  dp_terbayar: "bata",
   lunas: "sage",
   lebih: "pasir",
 };

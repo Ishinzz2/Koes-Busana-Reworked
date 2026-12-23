@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { BannerDp } from "@/components/pesanan/banner-dp";
 import { Penggaris } from "@/components/ui/halaman";
 import { Baris, JudulKartu, Kartu } from "@/components/ui/kartu";
 import { LencanaBayar, LencanaStatus, LencanaVerifikasi } from "@/components/ui/lencana";
@@ -75,6 +76,8 @@ export default async function HalamanInvoice({ params }: PageProps<"/invoice/[no
           </TombolTautan>
         </div>
       </header>
+
+      <BannerDp pesanan={p} className="mb-5" />
 
       <Kartu className="mb-5">
         <dl className="grid gap-5 text-sm sm:grid-cols-3 lg:grid-cols-6">

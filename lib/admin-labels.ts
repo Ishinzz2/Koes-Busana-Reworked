@@ -14,7 +14,7 @@ export const labelStatusBayar: Record<string, string> = {
   menunggu_harga: "Menunggu harga",
   belum_bayar: "Belum bayar",
   kurang_dp: "DP kurang",
-  dp_terbayar: "DP terbayar",
+  dp_terbayar: "DP, belum lunas",
   lunas: "Lunas",
   lebih: "Lebih bayar",
 };

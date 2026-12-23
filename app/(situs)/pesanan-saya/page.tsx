@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BannerDp } from "@/components/pesanan/banner-dp";
 import { AlurProduksi } from "@/components/pesanan/alur-produksi";
 import { DaftarItem } from "@/components/pesanan/baris-item";
 import { KepalaHalaman, Kosong } from "@/components/ui/halaman";
@@ -79,6 +80,7 @@ export default async function HalamanPesananSaya({ searchParams }: PageProps<"/p
                         {p.status !== "dibatalkan" && <LencanaBayar status={p.statusPembayaran} />}
                       </div>
                     </div>
+                    <BannerDp pesanan={p} ringkas className="mt-5" />
                     <div className="grid gap-6 pt-5 lg:grid-cols-[1fr_18rem] lg:gap-12">
                       <div className="grid gap-5">
                         <DaftarItem items={p.items} foto={foto} harga={false} />
@@ -108,7 +110,11 @@ export default async function HalamanPesananSaya({ searchParams }: PageProps<"/p
                           href={`/pesanan-saya/${p.nomorPesanan}`}
                           varian={bisaBayar && !menunggu ? "utama" : "garis"}
                         >
-                          {bisaBayar && !menunggu ? "Bayar sekarang" : "Lihat detail"}
+                          {bisaBayar && !menunggu
+                            ? p.statusPembayaran === "dp_terbayar"
+                              ? "Lunasi sekarang"
+                              : "Bayar sekarang"
+                            : "Lihat detail"}
                           <span className="sr-only"> {p.nomorPesanan}</span>
                         </TombolTautan>
                       </div>

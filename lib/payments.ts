@@ -234,12 +234,19 @@ export async function putuskanPembayaran(
 
   if (keputusan.status === "kedaluwarsa") return;
   const valid = keputusan.status === "valid";
+  const baruDp = hasil.invoice.statusBayar === "dp_terbayar";
   await notifikasiPesanan({
     orderId: p.orderId,
     peristiwa: valid ? "pembayaran_diverifikasi" : "pembayaran_ditolak",
-    subjek: valid ? "Pembayaran diterima" : "Pembayaran belum bisa diterima",
+    subjek: !valid
+      ? "Pembayaran belum bisa diterima"
+      : baruDp
+        ? "DP diterima, pesanan belum lunas"
+        : "Pembayaran diterima",
     isi: valid
-      ? `Pembayaran ${formatRupiah(p.jumlah)} sudah kami terima. Sisa tagihan ${formatRupiah(hasil.invoice.sisaTagihan)}.`
+      ? baruDp
+        ? `Pembayaran ${formatRupiah(p.jumlah)} sudah kami terima. Ini baru uang muka (DP), pesanan belum lunas. Sisa tagihan ${formatRupiah(hasil.invoice.sisaTagihan)} dilunasi sebelum pesanan diambil atau dikirim.`
+        : `Pembayaran ${formatRupiah(p.jumlah)} sudah kami terima. Sisa tagihan ${formatRupiah(hasil.invoice.sisaTagihan)}.`
       : `Pembayaran ${formatRupiah(p.jumlah)} belum bisa diterima. ${keputusan.alasan ?? ""} Buka halaman pesanan untuk membayar ulang.`,
   });
 }

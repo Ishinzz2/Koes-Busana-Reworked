@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { BannerDp } from "@/components/pesanan/banner-dp";
 import { AlurProduksi } from "@/components/pesanan/alur-produksi";
 import { DaftarItem } from "@/components/pesanan/baris-item";
 import { DaftarUkuran } from "@/components/pesanan/daftar-ukuran";
@@ -20,7 +21,7 @@ import { bayarOnlineAktif, simulasiBayar } from "@/lib/midtrans";
 import { bolehRevisi } from "@/lib/order-status";
 import { ambilPesananSegar } from "@/lib/pesanan-baca";
 import { rekening, toko } from "@/lib/site";
-import { DP_PERSEN, dpTerpenuhi, sudahLunas } from "@/lib/tagihan";
+import { DP_PERSEN, sudahLunas } from "@/lib/tagihan";
 
 export async function generateMetadata({
   params,
@@ -64,7 +65,9 @@ export default async function HalamanDetailPesanan({
         </div>
       </header>
 
-      {(await searchParams).baru === "1" && !batal && (
+      <BannerDp pesanan={p} tautanBayar="#bayar" className="mb-8" />
+
+      {(await searchParams).baru === "1" && !batal && p.statusPembayaran !== "dp_terbayar" && (
         <Pesan nada="sukses" judul="Pesanan tersimpan" className="mb-8">
           {sudahLunas(p.statusPembayaran)
             ? "Terima kasih. Pembayaranmu sudah lunas."
@@ -121,12 +124,7 @@ export default async function HalamanDetailPesanan({
                     </Pesan>
                   ) : (
                     <>
-                      {dpTerpenuhi(invoice.statusBayar) && p.status !== "siap" && (
-                        <p className="mb-5 text-sm text-muted">
-                          DP sudah diterima. Sisanya bisa dilunasi kapan saja sebelum pesanan diambil atau
-                          dikirim.
-                        </p>
-                      )}
+
                       <PanelBayar
                         orderId={p._id}
                         tagihan={invoice}
