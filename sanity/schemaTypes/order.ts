@@ -80,10 +80,33 @@ export const orderType = defineType({
       hidden: ({ document }) => document?.pengambilan !== "kirim",
       fields: [
         defineField({ name: "jalan", title: "Jalan dan nomor", type: "string" }),
+        defineField({ name: "patokan", title: "Patokan", type: "string" }),
         defineField({ name: "kecamatan", title: "Kecamatan", type: "string" }),
         defineField({ name: "kota", title: "Kota/Kabupaten", type: "string" }),
         defineField({ name: "provinsi", title: "Provinsi", type: "string" }),
         defineField({ name: "kodePos", title: "Kode pos", type: "string" }),
+      ],
+    }),
+    defineField({
+      name: "alamatPenagihan",
+      title: "Alamat Penagihan",
+      type: "object",
+      fields: [
+        defineField({ name: "jalan", title: "Jalan dan nomor", type: "string" }),
+        defineField({ name: "patokan", title: "Patokan", type: "string" }),
+        defineField({ name: "kecamatan", title: "Kecamatan", type: "string" }),
+        defineField({ name: "kota", title: "Kota/Kabupaten", type: "string" }),
+        defineField({ name: "provinsi", title: "Provinsi", type: "string" }),
+        defineField({ name: "kodePos", title: "Kode pos", type: "string" }),
+      ],
+    }),
+    defineField({
+      name: "rencanaBayar",
+      title: "Rencana Bayar",
+      type: "object",
+      fields: [
+        defineField({ name: "metode", title: "Cara bayar", type: "string" }),
+        defineField({ name: "skema", title: "Skema", type: "string" }),
       ],
     }),
     defineField({

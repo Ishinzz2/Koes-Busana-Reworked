@@ -21,7 +21,7 @@ export default async function HalamanDaftar({ searchParams }: PageProps<"/daftar
         poin: [
           "Simpan ukuran untuk diri sendiri, anak, atau pasangan.",
           "Simpan model favorit ke wishlist.",
-          "Harga final dan DP terlihat jelas sebelum kain dipotong.",
+          "Harga dan DP terlihat jelas sebelum kain dipotong.",
         ],
       }}
     >

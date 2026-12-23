@@ -14,6 +14,7 @@ import {
 } from "@/lib/order-status";
 import {
   DP_PERSEN,
+  adaKonsultasi,
   dpTerpenuhi,
   jumlahDPDari,
   nomorInvoiceDari,
@@ -21,7 +22,7 @@ import {
   sudahLunas,
 } from "@/lib/tagihan";
 import { tanggalWib } from "@/lib/format";
-import type { Alamat, Ukuran } from "@/lib/tipe";
+import type { Alamat, RencanaBayar, Ukuran } from "@/lib/tipe";
 import { tabelUkuranProduk, type BarisTabelUkuran, type CaraUkur, type JadwalUkur } from "@/lib/ukuran";
 
 export type ItemMasukan = { productId: string; ukuran: string | null; jumlah: number };
@@ -31,6 +32,8 @@ export type MasukanPesanan = {
   noWhatsapp: string;
   pengambilan: "ambil" | "kirim";
   alamatKirim: Alamat | null;
+  alamatPenagihan: Alamat | null;
+  rencanaBayar: RencanaBayar | null;
   catatan: string | null;
   caraUkur: CaraUkur;
   /** Hanya untuk cara "badan". */
@@ -95,7 +98,7 @@ function ukuranItem(p: ProdukDipesan, ukuran: string | null, masukan: MasukanPes
 export async function buatPesanan(
   userId: string,
   masukan: MasukanPesanan
-): Promise<{ orderId: string; nomorPesanan: string }> {
+): Promise<{ orderId: string; nomorPesanan: string; siapBayar: boolean }> {
   const ids = [...new Set(masukan.items.map((i) => i.productId))];
   const daftar = await sanityServerClient.fetch<ProdukDipesan[]>(produkDipesanQuery, { ids });
   const produk = new Map(daftar.map((p) => [p._id, p]));
@@ -144,21 +147,32 @@ export async function buatPesanan(
   }
 
   const nomorPesanan = await buatNomorPesanan();
+  // Semua produk berharga katalog: tagihan langsung terbit dengan harga yang
+  // dilihat pelanggan. Produk konsultasi menunggu harga dari admin.
+  const siapBayar = !adaKonsultasi(masukan.items.map((i) => produk.get(i.productId)?.price));
+  const sekarang = new Date().toISOString();
+  const tagihan = siapBayar ? tagihanBaru(totalPerkiraan, 0, sekarang) : null;
+  if (tagihan) tx.create(dokumenInvoice(orderId, nomorPesanan, tagihan));
   tx.create({
     _id: orderId,
     _type: "order",
     user: rujuk(userId),
     nomorPesanan,
-    tanggalPesan: new Date().toISOString(),
+    tanggalPesan: sekarang,
     status: "baru",
-    statusPembayaran: "menunggu_harga",
+    statusPembayaran: tagihan?.statusBayar ?? "menunggu_harga",
+    dpDiminta: tagihan?.jumlahDP,
+    hargaDikonfirmasiAt: tagihan ? sekarang : undefined,
     namaPemesan: masukan.namaPemesan,
     noWhatsapp: masukan.noWhatsapp,
     pengambilan: masukan.pengambilan,
     alamatKirim: masukan.alamatKirim ?? undefined,
+    alamatPenagihan: masukan.alamatPenagihan ?? undefined,
+    rencanaBayar: masukan.rencanaBayar ?? undefined,
     caraUkur: masukan.caraUkur,
     jadwalUkur: masukan.jadwalUkur ?? undefined,
     totalHarga: totalPerkiraan,
+    // Ongkos kirim diurus di luar tagihan ini.
     ongkir: 0,
     kesepakatanCustom: masukan.catatan ?? undefined,
     stokTerpotong: false,
@@ -167,8 +181,30 @@ export async function buatPesanan(
 
   // Semua dokumen pesanan ditulis sekaligus: tidak ada pesanan tanpa item.
   await tx.commit();
-  return { orderId, nomorPesanan };
+  return { orderId, nomorPesanan, siapBayar };
 }
+
+function tagihanBaru(totalTagihan: number, dibayar: number, sekarang: string) {
+  const jumlahDP = jumlahDPDari(totalTagihan);
+  return {
+    totalTagihan,
+    dpPersen: DP_PERSEN,
+    jumlahDP,
+    jumlahDibayar: dibayar,
+    sisaTagihan: Math.max(0, totalTagihan - dibayar),
+    statusBayar: statusBayarDari(totalTagihan, dibayar, jumlahDP),
+    updatedAt: sekarang,
+  };
+}
+
+const dokumenInvoice = (orderId: string, nomorPesanan: string, tagihan: ReturnType<typeof tagihanBaru>) => ({
+  _id: idInvoice(orderId),
+  _type: "invoice",
+  order: rujuk(orderId),
+  nomorInvoice: nomorInvoiceDari(nomorPesanan),
+  createdAt: tagihan.updatedAt,
+  ...tagihan,
+});
 
 function riwayat(orderId: string, status: string, oleh: string, catatan?: string | null) {
   return {
@@ -183,7 +219,7 @@ function riwayat(orderId: string, status: string, oleh: string, catatan?: string
 }
 
 // ---------------------------------------------------------------------------
-// Menetapkan harga final (admin)
+// Harga konsultasi dan target selesai (admin)
 // ---------------------------------------------------------------------------
 
 type RingkasPesanan = {
@@ -195,13 +231,16 @@ type RingkasPesanan = {
   stokTerpotong?: boolean | null;
   pengambilan: "ambil" | "kirim";
   menungguBayar: number;
+  hargaItem: (number | null)[];
+  deadline?: string | null;
   caraUkur?: CaraUkur | null;
   jumlahUkuran: number;
 };
 
 const ringkasPesananQuery = defineQuery(`
   *[_type == "order" && _id == $id][0] {
-    _id, _rev, nomorPesanan, status, statusPembayaran, stokTerpotong, pengambilan, caraUkur,
+    _id, _rev, nomorPesanan, status, statusPembayaran, stokTerpotong, pengambilan, caraUkur, deadline,
+    "hargaItem": *[_type == "orderItem" && order._ref == ^._id].hargaSatuan,
     "jumlahUkuran": count(*[_type == "orderMeasurement" && orderItem->order._ref == ^._id]),
     "menungguBayar": count(*[_type == "payment" && order._ref == ^._id
       && statusVerifikasi == "pending"])
@@ -220,7 +259,7 @@ const KONFLIK = "Data baru saja diubah orang lain. Muat ulang lalu coba lagi.";
 
 export async function tetapkanHarga(
   orderId: string,
-  input: { totalHarga: number; ongkir: number; deadline: string; kesepakatan: string | null }
+  input: { totalHarga: number; deadline: string; kesepakatan: string | null }
 ) {
   const order = await ambilRingkas(orderId);
   if (statusTerminal(order.status)) {
@@ -231,32 +270,28 @@ export async function tetapkanHarga(
     throw new GalatApi(409, "Ada pembayaran yang menunggu. Selesaikan dulu sebelum mengubah harga.");
   }
 
-  const ongkir = order.pengambilan === "kirim" ? input.ongkir : 0;
-  const totalTagihan = input.totalHarga + ongkir;
-  const jumlahDP = jumlahDPDari(totalTagihan);
   const lama = await ambilInvoice(orderId);
-  const dibayar = lama?.jumlahDibayar ?? 0;
-  const statusBayar = statusBayarDari(totalTagihan, dibayar, jumlahDP);
-  const sekarang = new Date().toISOString();
+  // Pelanggan sudah melihat atau membayar harga ini, jadi tidak boleh berubah sepihak.
+  if (lama && !adaKonsultasi(order.hargaItem)) {
+    throw new GalatApi(409, "Pesanan ini memakai harga katalog, jadi harganya tidak bisa diubah");
+  }
+  if (lama && lama.jumlahDibayar > 0) {
+    throw new GalatApi(409, "Pelanggan sudah membayar, jadi harga tidak bisa diubah lagi");
+  }
 
-  const tagihan = {
-    totalTagihan,
-    dpPersen: DP_PERSEN,
-    jumlahDP,
-    jumlahDibayar: dibayar,
-    sisaTagihan: Math.max(0, totalTagihan - dibayar),
-    statusBayar,
-    updatedAt: sekarang,
-  };
+  const totalTagihan = input.totalHarga;
+  const sekarang = new Date().toISOString();
+  const tagihan = tagihanBaru(totalTagihan, 0, sekarang);
+  const { jumlahDP } = tagihan;
 
   const tx = sanityServerClient.transaction();
   tx.patch(orderId, (p) =>
     p.ifRevisionId(order._rev).set({
       totalHarga: input.totalHarga,
-      ongkir,
+      ongkir: 0,
       dpDiminta: jumlahDP,
       deadline: input.deadline,
-      statusPembayaran: statusBayar,
+      statusPembayaran: tagihan.statusBayar,
       hargaDikonfirmasiAt: sekarang,
       ...(input.kesepakatan === null ? {} : { kesepakatanCustom: input.kesepakatan }),
     })
@@ -264,14 +299,7 @@ export async function tetapkanHarga(
   if (lama) {
     tx.patch(lama._id, (p) => p.ifRevisionId(lama._rev).set(tagihan));
   } else {
-    tx.create({
-      _id: idInvoice(orderId),
-      _type: "invoice",
-      order: rujuk(orderId),
-      nomorInvoice: nomorInvoiceDari(order.nomorPesanan),
-      createdAt: sekarang,
-      ...tagihan,
-    });
+    tx.create(dokumenInvoice(orderId, order.nomorPesanan, tagihan));
   }
   try {
     await tx.commit();
@@ -279,6 +307,19 @@ export async function tetapkanHarga(
     throw new GalatApi(409, KONFLIK);
   }
   return { nomorPesanan: order.nomorPesanan, totalTagihan, jumlahDP };
+}
+
+/** Atur target selesai dan catatan tanpa menyentuh harga. */
+export async function aturTarget(orderId: string, input: { deadline: string; kesepakatan: string }) {
+  const order = await ambilRingkas(orderId);
+  if (statusTerminal(order.status)) {
+    throw new GalatApi(409, "Pesanan sudah ditutup, target tidak bisa diubah");
+  }
+  await sanityServerClient
+    .patch(orderId)
+    .set({ deadline: input.deadline, kesepakatanCustom: input.kesepakatan })
+    .commit();
+  return { nomorPesanan: order.nomorPesanan, berubah: order.deadline !== input.deadline };
 }
 
 // ---------------------------------------------------------------------------

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ChevronLeft, PackageCheck } from "lucide-react";
 import { CatatUkuran } from "@/components/admin/catat-ukuran";
 import { CatatTunai, StatusRevisi } from "@/components/admin/aksi-pesanan";
+import { FormTarget } from "@/components/admin/form-target";
 import { FormHarga } from "@/components/admin/form-harga";
 import { FormSerahTerima } from "@/components/admin/form-serah-terima";
 import { FormStatus } from "@/components/admin/form-status";
@@ -16,6 +17,7 @@ import { Baris, JudulKartu, Kartu } from "@/components/ui/kartu";
 import { Lencana, LencanaBayar, LencanaRevisi, LencanaStatus, LencanaVerifikasi } from "@/components/ui/lencana";
 import { TombolLuar, TombolTautan } from "@/components/ui/tombol";
 import { labelJenisBayar, labelMetode, labelStatus } from "@/lib/admin-labels";
+import { formatAlamat } from "@/lib/alamat";
 import { cn } from "@/lib/cn";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { petaFoto } from "@/lib/foto";
@@ -23,7 +25,7 @@ import { wajibAdmin } from "@/lib/guard";
 import { STATUS_PESANAN, bolehTransisi, butuhStok, statusTerminal } from "@/lib/order-status";
 import { ambilPesananSegar } from "@/lib/pesanan-baca";
 import { formatNomorWa, siteUrl } from "@/lib/site";
-import { DP_PERSEN, dpTerpenuhi, pilihanBayar, sudahLunas } from "@/lib/tagihan";
+import { DP_PERSEN, adaKonsultasi, dpTerpenuhi, pilihanBayar, sudahLunas } from "@/lib/tagihan";
 import type { DetailPesanan } from "@/lib/tipe";
 
 export async function generateMetadata({
@@ -38,10 +40,12 @@ function pesanWa(p: DetailPesanan) {
   const awal = `Halo ${p.namaPemesan}, ini Koes Busana. `;
   if (!p.invoice) return `${awal}Pesanan ${p.nomorPesanan} sudah kami terima dan sedang kami periksa.`;
   if (!dpTerpenuhi(p.invoice.statusBayar)) {
-    return `${awal}Harga final pesanan ${p.nomorPesanan} adalah ${formatRupiah(p.invoice.totalTagihan)}. DP ${formatRupiah(p.invoice.jumlahDP)} bisa dibayar di ${tautan}`;
+    return `${awal}Total pesanan ${p.nomorPesanan} adalah ${formatRupiah(p.invoice.totalTagihan)}. DP ${formatRupiah(p.invoice.jumlahDP)} bisa dibayar di ${tautan}`;
   }
   return `${awal}Status pesanan ${p.nomorPesanan}: ${labelStatus[p.status]}. Detailnya di ${tautan}`;
 }
+
+const labelRencana = { qris: "QRIS", transfer: "transfer bank", butik: "di butik" };
 
 const nomorInternasional = (nomor: string) => nomor.replace(/\D/g, "").replace(/^0/, "62");
 
@@ -59,6 +63,9 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
   const pilihanStatus = STATUS_PESANAN.filter(
     (s) => s !== "selesai" && bolehTransisi(p.status, s) && (bolehProduksi || !butuhStok(s))
   );
+  const konsultasi = adaKonsultasi(p.items.map((i) => i.hargaSatuan));
+  // Sama dengan aturan server di tetapkanHarga.
+  const hargaTerkunci = Boolean(invoice && (!konsultasi || invoice.jumlahDibayar > 0));
   const siapSerah = !p.handover && p.status === "siap" && sudahLunas(p.statusPembayaran);
   const ukuran = p.items[0]?.measurements ?? [];
 
@@ -97,8 +104,22 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
         <div className="grid min-w-0 gap-5">
           {!final && (
             <Kartu>
-              <JudulKartu>{invoice ? "Harga dan target" : "Tetapkan harga final"}</JudulKartu>
-              {menunggu.length > 0 ? (
+              <JudulKartu>{hargaTerkunci ? "Target pengerjaan" : invoice ? "Harga dan target" : "Tetapkan harga konsultasi"}</JudulKartu>
+              {hargaTerkunci ? (
+                <>
+                  <p className="mb-5 text-sm text-muted">
+                    {konsultasi
+                      ? "Pelanggan sudah membayar, jadi harga terkunci."
+                      : "Harga mengikuti katalog saat pelanggan memesan, jadi tidak bisa diubah."}{" "}
+                    Total {formatRupiah(invoice!.totalTagihan)}
+                    {p.ongkir > 0 && `, termasuk ongkir ${formatRupiah(p.ongkir)}`}.
+                  </p>
+                  <FormTarget
+                    orderId={p._id}
+                    awal={{ deadline: p.deadline ?? "", kesepakatan: p.kesepakatanCustom ?? "" }}
+                  />
+                </>
+              ) : menunggu.length > 0 ? (
                 <p className="text-sm text-muted">
                   Harga dikunci selama ada pembayaran yang menunggu.
                 </p>
@@ -106,11 +127,9 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
                 <FormHarga
                   key={p.hargaDikonfirmasiAt ?? "baru"}
                   orderId={p._id}
-                  dikirim={p.pengambilan === "kirim"}
                   sudahAda={Boolean(invoice)}
                   awal={{
                     totalHarga: p.totalHarga,
-                    ongkir: p.ongkir,
                     deadline: p.deadline ?? "",
                     kesepakatan: p.kesepakatanCustom ?? "",
                   }}
@@ -219,11 +238,15 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
               <Baris label="Email">{p.email ?? "-"}</Baris>
               <Baris label="WhatsApp">{formatNomorWa(p.noWhatsapp)}</Baris>
               <Baris label="Penerimaan">
-                {p.alamatKirim
-                  ? `${p.alamatKirim.jalan}, ${p.alamatKirim.kecamatan}, ${p.alamatKirim.kota}, ${p.alamatKirim.provinsi} ${p.alamatKirim.kodePos}`
-                  : "Ambil di toko"}
+                {p.alamatKirim ? formatAlamat(p.alamatKirim) : "Ambil di toko"}
               </Baris>
             </dl>
+            {p.rencanaBayar && !sudahLunas(p.statusPembayaran) && (
+              <p className="mt-3 text-sm text-muted">
+                Rencana bayar: {labelRencana[p.rencanaBayar.metode]},{" "}
+                {p.rencanaBayar.skema === "dp" ? "DP dulu" : "langsung lunas"}.
+              </p>
+            )}
             <TombolLuar
               href={`https://wa.me/${nomorInternasional(p.noWhatsapp)}?text=${encodeURIComponent(pesanWa(p))}`}
               varian="garis"
@@ -253,7 +276,7 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
                 )}
               </>
             ) : (
-              <p className="text-sm text-muted">Tagihan dibuat setelah harga final ditetapkan.</p>
+              <p className="text-sm text-muted">Tagihan dibuat setelah harga konsultasi ditetapkan.</p>
             )}
             {p.payments.length > 0 && (
               <ul className="mt-4 divide-y divide-line border-t border-line">

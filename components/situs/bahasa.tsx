@@ -103,11 +103,10 @@ const KAMUS_EN: Record<string, string> = {
   // Form Pemesanan (Tahap 1 & 2)
   "Form pemesanan": "Order form",
   "Form Pemesanan": "Order Form",
-  "Lengkapi informasi kontak dan pengantaran Anda, atau konsultasikan ukuran custom via WhatsApp.":
-    "Complete your contact and shipping information, or consult custom measurements via WhatsApp.",
+  "Pilih model dan ukuran, lalu tentukan pengantarannya.": "Choose your models and sizes, then set the delivery.",
   "Metode & pembayaran": "Method & payment",
-  "Periksa kembali data pengiriman, pilih skema serta metode pembayaran, lalu selesaikan transaksi.":
-    "Review your shipping details, choose a payment scheme and method, then complete the transaction.",
+  "Periksa kembali data pengiriman, lalu pilih skema dan cara membayar.":
+    "Review the delivery details, then choose how to pay.",
   "Data & Pengantaran": "Details & Shipping",
   "Metode & Bayar": "Method & Payment",
   "Model dipilih": "Selected models",
@@ -115,19 +114,21 @@ const KAMUS_EN: Record<string, string> = {
   "Ubah / tambah model": "Edit / add model",
   "Tutup katalog": "Close catalog",
   "Pengantaran": "Shipping",
-  "Nama depan": "First name",
-  "Nama belakang": "Last name",
+  "Nama penerima": "Recipient name",
+  "Nama di akun": "Name on my account",
+  "Nama lain": "Another name",
+  "Alamat pengiriman": "Shipping address",
+  "Alamat di akun": "Address on my account",
+  "Alamat baru": "New address",
+  "Alamat lain": "Another address",
+  "Tanpa alamat": "No address",
   "Alamat lengkap": "Full address",
-  "Apartemen, suite, patokan, dsb. (opsional)": "Apartment, suite, landmark, etc. (optional)",
+  "Patokan (opsional)": "Landmark (optional)",
   "Kota / Kabupaten": "City / Regency",
   "Kecamatan": "District",
   "Provinsi": "Province",
   "Kode pos": "Postal code",
-  "Nomor telepon / WhatsApp": "Phone / WhatsApp number",
-  "Kirimi saya email berita, promo, dan update status pesanan":
-    "Email me with news, offers, and order status updates",
-  "Simpan informasi ini untuk pemesanan berikutnya":
-    "Save this information for next time",
+  "Nomor WhatsApp": "WhatsApp number",
   "Metode pengiriman": "Shipping method",
   "Kirim ke alamat (Ekspedisi Reguler)": "Ship to address (Regular Courier)",
   "Ambil langsung di butik Koes Busana": "Pick up at Koes Busana boutique",
@@ -146,7 +147,6 @@ const KAMUS_EN: Record<string, string> = {
   "Periksa lagi": "Review again",
   "Alamat penagihan": "Billing address",
   "Sama dengan alamat pengiriman": "Same as shipping address",
-  "Pakai alamat penagihan lain": "Use a different billing address",
   "Lanjut ke Metode Pembayaran": "Continue to Payment Method",
   "Ketentuan dan kebijakan": "Terms and policies",
   "Butuh ukuran khusus, ganti bahan, atau model custom?":
@@ -177,14 +177,6 @@ const KAMUS_EN: Record<string, string> = {
   "Progres jahitan (pemotongan kain, penjahitan, hingga resi kirim) akan dikirimkan otomatis melalui WhatsApp Anda.":
     "Tailoring progress (fabric cutting, sewing, and tracking number) will be sent automatically via WhatsApp.",
 
-  // Instruksi Pembayaran
-  "Selesaikan Pembayaran": "Complete Payment",
-  "Salin Nominal": "Copy Amount",
-  "Salin Nomor": "Copy Number",
-  "Tersalin": "Copied",
-  "Ganti Metode Pembayaran": "Change Payment Method",
-  "Pembayaran Selesai!": "Payment Complete!",
-  "Pantau Pesanan Saya": "Track My Order",
 };
 
 const KAMUS_REGEX: [RegExp, (m: RegExpMatchArray) => string][] = [

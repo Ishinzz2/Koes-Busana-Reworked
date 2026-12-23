@@ -2,6 +2,8 @@
 // Semua fungsi mengembalikan hasil terdiskriminasi agar pemanggil tidak
 // pernah menerima nilai yang belum tervalidasi.
 
+import type { Alamat } from "@/lib/tipe";
+
 export type Hasil<T> = { ok: true; data: T } | { ok: false; error: string };
 
 export function teks(
@@ -105,6 +107,28 @@ export function url(nilai: unknown, label: string): Hasil<string> {
   } catch {
     return { ok: false, error: `${label} bukan URL yang valid` };
   }
+}
+
+/** Alamat lengkap; patokan boleh kosong. */
+export function alamat(nilai: unknown): Hasil<Alamat> {
+  const o = objek(nilai);
+  if (!o.ok) return { ok: false, error: "Alamat tidak valid" };
+  const aturan = [
+    ["jalan", "Alamat (jalan dan nomor)", 5, 200],
+    ["patokan", "Patokan", 0, 120],
+    ["kecamatan", "Kecamatan", 2, 80],
+    ["kota", "Kota atau kabupaten", 2, 80],
+    ["provinsi", "Provinsi", 2, 80],
+    ["kodePos", "Kode pos", 5, 5],
+  ] as const;
+  const data: Record<string, string> = {};
+  for (const [kunci, label, min, maks] of aturan) {
+    const isi = teks(o.data[kunci] ?? (kunci === "patokan" ? "" : undefined), { min, maks, label });
+    if (!isi.ok) return isi;
+    data[kunci] = isi.data;
+  }
+  if (!/^\d{5}$/.test(data.kodePos)) return { ok: false, error: "Kode pos harus 5 angka" };
+  return { ok: true, data: data as Alamat };
 }
 
 /** Daftar ukuran badan, maksimal 20 baris. Kosong diperbolehkan. */

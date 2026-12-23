@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Pemesanan, type ProdukPesan } from "@/components/pesanan/pemesanan";
 import { wajibMasuk } from "@/lib/guard";
+import { bayarOnlineAktif } from "@/lib/midtrans";
 import { ambilSemuaProduk } from "@/lib/katalog";
 import { ambilProfilUkuran } from "@/lib/profil-ukuran";
 
@@ -39,7 +40,8 @@ export default async function HalamanPemesanan({ searchParams }: PageProps<"/pes
       <Suspense>
         <Pemesanan
           produk={produk}
-          pemesan={{ nama: user.name, noWhatsapp: user.noWhatsapp ?? "" }}
+          pemesan={{ nama: user.name, noWhatsapp: user.noWhatsapp ?? "", alamat: user.alamat ?? null }}
+          online={bayarOnlineAktif}
           profil={profil}
         />
       </Suspense>

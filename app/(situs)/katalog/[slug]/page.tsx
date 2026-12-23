@@ -105,7 +105,9 @@ export default async function HalamanProduk({ params }: PageProps<"/katalog/[slu
             {tersedia ? (
               <>
                 <p className="mt-1 border-b border-line pb-5 text-sm text-muted">
-                  Harga katalog. Harga final disepakati setelah bahan dan detail model dikonfirmasi.
+                  {price
+                    ? "Harga ini yang kamu bayar, belum termasuk ongkos kirim."
+                    : "Harga ditetapkan setelah kamu memesan dan detailnya kami periksa."}
                 </p>
                 <FormProduk slug={slug} nama={name} ukuran={sizes} tabel={produk.tabelUkuran} />
               </>

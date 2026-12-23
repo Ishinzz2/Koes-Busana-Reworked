@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { alamatKosong } from "@/lib/alamat";
 import type { Alamat } from "@/lib/tipe";
 import type { CaraUkur, JadwalUkur } from "@/lib/ukuran";
 
@@ -8,25 +9,27 @@ export type ItemDraf = { kunci: string; productId: string; ukuran: string | null
 /** Nilai disimpan sebagai teks agar isian setengah jadi tidak hilang. */
 export type UkuranDraf = { kunci: string; namaUkuran: string; nilai: string; satuan: "cm" | "inci" };
 
+/** "utama": sama dengan pengiriman, atau tanpa alamat bila diambil di butik. */
+export type SumberTagihan = "utama" | "akun" | "lain";
+
 export type Draf = {
   langkah: 1 | 2;
   items: ItemDraf[];
-  kontak: string;
-  kirimUpdate: boolean;
-  namaDepan: string;
-  namaBelakang: string;
-  namaPemesan: string;
+  /** False: memakai nama di akun. */
+  namaLain: boolean;
+  namaPenerima: string;
   noWhatsapp: string;
-  patokan: string;
   catatan: string;
   caraUkur: CaraUkur;
   ukuranBadan: UkuranDraf[];
   jadwalUkur: JadwalUkur;
   pengambilan: "ambil" | "kirim";
   alamatKirim: Alamat;
-  simpanInfo: boolean;
-  alamatPenagihanSama: boolean;
-  alamatPenagihan: string;
+  /** False: memakai alamat di akun bila ada. */
+  alamatBaru: boolean;
+  simpanAlamat: boolean;
+  penagihan: SumberTagihan;
+  alamatPenagihan: Alamat;
   skemaPembayaran: "lunas" | "dp";
   metodePembayaran: "qris" | "transfer" | "butik";
   kodeDiskon: string;
@@ -39,26 +42,42 @@ export const kunciBaru = () => Math.random().toString(36).slice(2);
 export const drafKosong: Draf = {
   langkah: 1,
   items: [],
-  kontak: "",
-  kirimUpdate: false,
-  namaDepan: "",
-  namaBelakang: "",
-  namaPemesan: "",
+  namaLain: false,
+  namaPenerima: "",
   noWhatsapp: "",
-  patokan: "",
   catatan: "",
   caraUkur: "standar",
   ukuranBadan: [],
   jadwalUkur: { tanggal: "", jam: "" },
   pengambilan: "kirim",
-  alamatKirim: { jalan: "", kecamatan: "", kota: "", provinsi: "Daerah Khusus Ibukota Jakarta", kodePos: "" },
-  simpanInfo: false,
-  alamatPenagihanSama: true,
-  alamatPenagihan: "",
+  alamatKirim: alamatKosong,
+  alamatBaru: false,
+  simpanAlamat: false,
+  penagihan: "utama",
+  alamatPenagihan: alamatKosong,
   skemaPembayaran: "lunas",
   metodePembayaran: "qris",
   kodeDiskon: "",
 };
+
+export const pakaiAlamatAkun = (d: Draf, akun: Alamat | null) => akun !== null && !d.alamatBaru;
+
+export const alamatKirimDari = (d: Draf, akun: Alamat | null): Alamat | null =>
+  d.pengambilan === "ambil" ? null : pakaiAlamatAkun(d, akun) ? akun : d.alamatKirim;
+
+/** Pilihan "alamat di akun" gugur bila akun tidak punya alamat atau sudah dipakai untuk pengiriman. */
+export function sumberTagihan(d: Draf, akun: Alamat | null): SumberTagihan {
+  if (d.penagihan !== "akun") return d.penagihan;
+  return akun && !(d.pengambilan === "kirim" && pakaiAlamatAkun(d, akun)) ? "akun" : "utama";
+}
+
+export function alamatTagihanDari(d: Draf, akun: Alamat | null): Alamat | null {
+  const sumber = sumberTagihan(d, akun);
+  return sumber === "lain" ? d.alamatPenagihan : sumber === "akun" ? akun : alamatKirimDari(d, akun);
+}
+
+export const namaPenerimaDari = (d: Draf, namaAkun: string) =>
+  (d.namaLain ? d.namaPenerima : namaAkun).trim();
 
 function bacaDraf(): Draf {
   try {
@@ -72,7 +91,10 @@ function bacaDraf(): Draf {
       return {
         ...drafKosong,
         ...isi,
-        alamatKirim: { ...drafKosong.alamatKirim, ...(isi.alamatKirim ?? {}) },
+        alamatKirim: { ...alamatKosong, ...isi.alamatKirim },
+        // Draf versi lama menyimpan alamat penagihan sebagai teks.
+        alamatPenagihan:
+          typeof isi.alamatPenagihan === "object" ? { ...alamatKosong, ...isi.alamatPenagihan } : alamatKosong,
         langkah,
         metodePembayaran,
       };

@@ -8,14 +8,15 @@ import { Tombol, TombolLuar } from "@/components/ui/tombol";
 import { labelJenisBayar, labelMetode } from "@/lib/admin-labels";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { kirim, muatPenuh, useAksi } from "@/lib/klien";
+import { toko } from "@/lib/site";
 import { pilihanBayar } from "@/lib/tagihan";
-import type { JenisBayar, Pembayaran, Tagihan } from "@/lib/tipe";
+import type { JenisBayar, Pembayaran, RencanaBayar, Tagihan } from "@/lib/tipe";
 import { BATAS_BAYAR_MENIT, tenggatBayar } from "@/lib/batas-bayar";
 import { FormTransfer, type Rekening } from "./form-transfer";
 import { TombolSimulasi } from "./tombol-simulasi";
 import { LencanaHitungMundur, useSisaDetik } from "./hitung-mundur";
 
-type Metode = "qris" | "gopay" | "transfer";
+type Metode = "qris" | "gopay" | "transfer" | "butik";
 
 const teksJenis: Record<JenisBayar, string> = {
   dp: "Produksi dimulai setelah DP diterima",
@@ -30,6 +31,7 @@ export function PanelBayar({
   rekening,
   online,
   simulasi,
+  rencana,
 }: {
   orderId: string;
   tagihan: Tagihan;
@@ -37,6 +39,8 @@ export function PanelBayar({
   rekening: Rekening | null;
   online: boolean;
   simulasi: boolean;
+  /** Pilihan saat memesan, dipakai sebagai nilai awal. */
+  rencana?: RencanaBayar | null;
 }) {
   const menunggu = payments.find((p) => p.statusVerifikasi === "pending");
   const terakhir = payments.at(-1);
@@ -55,7 +59,7 @@ export function PanelBayar({
           Kamu bisa mencoba lagi.
         </Pesan>
       )}
-      <PilihCara orderId={orderId} tagihan={tagihan} rekening={rekening} online={online} />
+      <PilihCara orderId={orderId} tagihan={tagihan} rekening={rekening} online={online} rencana={rencana} />
     </>
   );
 }
@@ -65,17 +69,23 @@ function PilihCara({
   tagihan,
   rekening,
   online,
+  rencana,
 }: {
   orderId: string;
   tagihan: Tagihan;
   rekening: Rekening | null;
   online: boolean;
+  rencana?: RencanaBayar | null;
 }) {
   const { memuat, galat, jalankan } = useAksi();
   const opsi = pilihanBayar(tagihan);
-  const [jenisPilih, setJenis] = useState<JenisBayar | null>(null);
+  const [jenisPilih, setJenis] = useState<JenisBayar | null>(rencana?.skema ?? null);
   const terpilih = opsi.find((o) => o.jenis === jenisPilih) ?? opsi[0];
-  const [metode, setMetode] = useState<Metode | null>(null);
+  const [metode, setMetode] = useState<Metode | null>(
+    rencana && (rencana.metode !== "qris" || online) && (rencana.metode !== "transfer" || rekening)
+      ? rencana.metode
+      : null
+  );
   if (!terpilih) return null;
 
   const daftarMetode: { nilai: Metode; judul: string; teks: string }[] = [
@@ -102,11 +112,12 @@ function PilihCara({
           },
         ]
       : []),
+    {
+      nilai: "butik",
+      judul: "Bayar di butik",
+      teks: "Tunai di tempat pada jam layanan, tanpa batas waktu.",
+    },
   ];
-
-  if (daftarMetode.length === 0) {
-    return <Pesan>Pembayaran online belum aktif. Bayar tunai di toko atau hubungi kami.</Pesan>;
-  }
 
   const bayar = () =>
     jalankan(async () => {
@@ -140,7 +151,12 @@ function PilihCara({
         <PilihanKartu label="Cara membayar" nilai={metode} onUbah={setMetode} pilihan={daftarMetode} />
       </div>
       {galat && <Pesan nada="galat">{galat}</Pesan>}
-      {metode === "transfer" && rekening ? (
+      {metode === "butik" ? (
+        <Pesan judul={`Siapkan ${formatRupiah(terpilih.jumlah)}`}>
+          Datang ke {toko.alamatLengkap}, {toko.jam}, dan tunjukkan nomor pesanan ini. Admin mencatat pembayaranmu di
+          tempat. Kain dipotong setelah DP diterima.
+        </Pesan>
+      ) : metode === "transfer" && rekening ? (
         <FormTransfer
           orderId={orderId}
           jenis={terpilih.jenis}

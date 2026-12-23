@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { AlamatAkun } from "@/components/akun/alamat-akun";
 import { DataDiri } from "@/components/akun/kartu-profil";
 import { TombolKeluar } from "@/components/akun/tombol-keluar";
 import { KepalaHalaman } from "@/components/ui/halaman";
@@ -31,16 +32,22 @@ export default async function HalamanAkun() {
         Kelola data diri, ukuran, dan pesananmu.
       </KepalaHalaman>
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        <Kartu className="md:p-8">
-          <JudulKartu aksi={admin && <Lencana nada="tua">Admin</Lencana>}>Profil</JudulKartu>
-          <DataDiri
-            nama={user.name}
-            email={user.email}
-            noWhatsapp={user.noWhatsapp ?? ""}
-            tampilWa={user.noWhatsapp ? formatNomorWa(user.noWhatsapp) : ""}
-            terverifikasi={user.emailVerified === true}
-          />
-        </Kartu>
+        <div className="grid min-w-0 gap-6">
+          <Kartu className="md:p-8">
+            <JudulKartu aksi={admin && <Lencana nada="tua">Admin</Lencana>}>Profil</JudulKartu>
+            <DataDiri
+              nama={user.name}
+              email={user.email}
+              noWhatsapp={user.noWhatsapp ?? ""}
+              tampilWa={user.noWhatsapp ? formatNomorWa(user.noWhatsapp) : ""}
+              terverifikasi={user.emailVerified === true}
+            />
+          </Kartu>
+          <Kartu className="md:p-8">
+            <JudulKartu>Alamat lengkap</JudulKartu>
+            <AlamatAkun alamat={user.alamat ?? null} />
+          </Kartu>
+        </div>
         <div className="grid gap-6">
           {admin && <Menu judul="Akses admin" isi={menuAdmin} />}
           <Menu judul="Akses cepat" isi={menuPelanggan} />

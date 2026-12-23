@@ -19,22 +19,22 @@ const faq = [
   {
     tanya: "Bagaimana cara mengirim ukuran?",
     jawab:
-      "Ukuran badan diisi di langkah kedua pemesanan, dalam cm atau inci. Simpan sebagai profil ukuran di akunmu supaya tidak perlu mengukur ulang. Cara mengukurnya ada di halaman Panduan ukuran.",
+      "Saat memesan kamu bisa memilih ukuran standar, mengisi ukuran badan dalam cm atau inci, atau diukur di tempat jahit. Simpan sebagai profil ukuran di akunmu supaya tidak perlu mengukur ulang. Cara mengukurnya ada di halaman Panduan ukuran.",
   },
   {
     tanya: "Berapa lama waktu pengerjaan?",
     jawab:
-      "Umumnya 3 sampai 7 hari, tergantung model dan antrean. Target selesai ditetapkan bersama harga final dan terlihat di halaman pesanan.",
+      "Umumnya 3 sampai 7 hari, tergantung model dan antrean. Target selesai ditetapkan admin setelah pesanan masuk dan terlihat di halaman pesanan.",
   },
   {
     tanya: "Bagaimana sistem pembayarannya?",
     jawab:
-      "Setelah pesanan masuk, kami menetapkan harga final. Kamu membayar DP 50% agar produksi dimulai, lalu melunasi sisanya sebelum pesanan diambil atau dikirim. QRIS dan GoPay terverifikasi otomatis. Transfer bank dicek admin setelah kamu mengunggah foto bukti. Pembayaran tunai diterima di toko.",
+      "Kamu membayar sesuai harga katalog saat memesan: DP 50% agar produksi dimulai, lalu melunasi sisanya sebelum pesanan diambil atau dikirim. QRIS dan GoPay terverifikasi otomatis. Transfer bank dicek admin setelah kamu mengunggah foto bukti. Pembayaran tunai diterima di toko. Untuk model berharga konsultasi, pembayaran dibuka setelah admin menetapkan harganya.",
   },
   {
     tanya: "Apakah bisa dikirim ke luar kota?",
     jawab:
-      "Bisa, melalui ekspedisi. Ongkos kirim ditanggung pemesan dan sudah termasuk dalam tagihan. Nomor resi tampil di halaman pesanan setelah dikirim.",
+      "Bisa, melalui ekspedisi. Ongkos kirim ditanggung pemesan dan belum termasuk dalam total pesanan. Nomor resi tampil di halaman pesanan setelah dikirim.",
   },
 ];
 

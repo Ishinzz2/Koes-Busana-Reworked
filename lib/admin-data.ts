@@ -46,6 +46,7 @@ export type BarisPembayaran = {
   catatanPelanggan?: string | null;
   nomorPesanan: string;
   namaPemesan: string;
+  namaAkun?: string | null;
 };
 
 export async function ambilDaftarPembayaran(): Promise<BarisPembayaran[]> {
@@ -53,7 +54,8 @@ export async function ambilDaftarPembayaran(): Promise<BarisPembayaran[]> {
     `*[_type == "payment"] | order(dibayarAt desc) [0...${BATAS_ADMIN}] {
       _id, jenis, metode, jumlah, statusVerifikasi, dibayarAt, catatanPelanggan,
       "adaBukti": defined(buktiKunci),
-      "nomorPesanan": order->nomorPesanan, "namaPemesan": order->namaPemesan
+      "nomorPesanan": order->nomorPesanan, "namaPemesan": order->namaPemesan,
+      "namaAkun": order->user->name
     }`
   );
 }

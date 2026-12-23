@@ -10,8 +10,6 @@ import { waLink, whatsappNumber } from "@/lib/site";
 import { jumlahDPDari } from "@/lib/tagihan";
 import type { BarisPesan } from "./pemesanan";
 
-export const ONGKIR_REGULER = 15_000;
-
 export function FotoKecil({ src, jumlah }: { src?: string | null; jumlah?: number }) {
   return (
     <div className="relative h-14 w-14 shrink-0">
@@ -61,15 +59,7 @@ export function RingkasanPesan({
   const pengerjaan = [...new Set(baris.map((b) => b.produk.pengerjaan).filter(Boolean))];
   const estimasiJahit = pengerjaan.length === 1 ? pengerjaan[0]! : "5 – 7 hari kerja";
 
-  const ongkir =
-    pengambilan === "kirim" && (mode === "invoice" || alamatTerisi) ? ONGKIR_REGULER : 0;
-  const totalDenganOngkir = subtotal > 0 ? subtotal + ongkir : 0;
-  const nominalBayar =
-    totalDenganOngkir > 0
-      ? skemaPembayaran === "dp"
-        ? jumlahDPDari(totalDenganOngkir)
-        : totalDenganOngkir
-      : 0;
+  const nominalBayar = skemaPembayaran === "dp" ? jumlahDPDari(subtotal) : subtotal;
 
   const waHref = whatsappNumber
     ? waLink(PESAN_WA_CUSTOM)
@@ -183,22 +173,25 @@ export function RingkasanPesan({
           <>
             <div className="flex items-baseline justify-between gap-4">
               <dt className="text-muted">
-                {pengambilan === "ambil" ? "Pengambilan (Butik)" : "Ongkos kirim (Reguler)"}
+                Pengiriman
               </dt>
               <dd className="font-medium text-ink">
-                {pengambilan === "ambil" ? "Gratis" : formatRupiah(ONGKIR_REGULER)}
+                {pengambilan === "ambil" ? "Ambil di butik" : "Ekspedisi reguler"}
               </dd>
             </div>
             <div className="flex items-baseline justify-between gap-4">
               <dt className="text-muted">Estimasi pengerjaan</dt>
               <dd className="font-medium text-ink">{estimasiJahit}</dd>
             </div>
-            <div className="flex items-baseline justify-between gap-4">
-              <dt className="text-muted">Skema pembayaran</dt>
-              <dd className="font-semibold text-ink">
-                {skemaPembayaran === "dp" ? "DP (50%)" : "Lunas (100%)"}
-              </dd>
-            </div>
+            {/* Model konsultasi belum bisa dibayar, jadi skema belum dipilih. */}
+            {!adaKonsultasi && (
+              <div className="flex items-baseline justify-between gap-4">
+                <dt className="text-muted">Skema pembayaran</dt>
+                <dd className="font-semibold text-ink">
+                  {skemaPembayaran === "dp" ? "DP (50%)" : "Lunas (100%)"}
+                </dd>
+              </div>
+            )}
           </>
         ) : (
           <>
@@ -210,9 +203,9 @@ export function RingkasanPesan({
               <dt className="text-muted">Pengiriman</dt>
               <dd className="text-right text-muted">
                 {pengambilan === "ambil"
-                  ? "Ambil di butik (Gratis)"
+                  ? "Ambil di butik"
                   : alamatTerisi
-                    ? formatRupiah(ONGKIR_REGULER)
+                    ? "Ekspedisi reguler"
                     : "Masukkan alamat pengiriman"}
               </dd>
             </div>
@@ -222,21 +215,22 @@ export function RingkasanPesan({
 
       <div className="mt-4 flex items-baseline justify-between gap-4 border-t border-line pt-4">
         <span className="text-base font-semibold text-ink">
-          {mode === "invoice" ? "Total bayar" : "Total"}
+          {adaKonsultasi ? "Total sementara" : mode === "invoice" ? "Total bayar" : "Total"}
         </span>
         <div className="flex items-baseline gap-2 text-right">
-          {totalDenganOngkir > 0 && <span className="text-xs font-medium text-muted">IDR</span>}
+          {subtotal > 0 && <span className="text-xs font-medium text-muted">IDR</span>}
           <span className="font-serif text-2xl font-semibold text-ink">
-            {totalDenganOngkir > 0
-              ? formatRupiah(mode === "invoice" ? nominalBayar : totalDenganOngkir)
+            {subtotal > 0
+              ? formatRupiah(mode === "invoice" && !adaKonsultasi ? nominalBayar : subtotal)
               : "Konsultasi"}
           </span>
         </div>
       </div>
 
+      {pengambilan === "kirim" && <p className="mt-2 text-xs text-muted">Belum termasuk ongkos kirim.</p>}
       {adaKonsultasi && (
         <p className="mt-2 text-xs text-muted">
-          Belum termasuk model berharga konsultasi; harga final ditetapkan admin setelah pesanan masuk.
+          Belum termasuk model berharga konsultasi. Harganya ditetapkan admin setelah pesanan masuk, baru kamu membayar.
         </p>
       )}
 

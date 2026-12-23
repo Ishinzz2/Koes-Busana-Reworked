@@ -24,6 +24,19 @@ export const userType = defineType({
       validation: (rule) => rule.required().min(10).max(20),
     }),
     defineField({
+      name: "alamat",
+      title: "Alamat Lengkap",
+      type: "object",
+      fields: [
+        defineField({ name: "jalan", title: "Jalan dan nomor", type: "string" }),
+        defineField({ name: "patokan", title: "Patokan", type: "string" }),
+        defineField({ name: "kecamatan", title: "Kecamatan", type: "string" }),
+        defineField({ name: "kota", title: "Kota/Kabupaten", type: "string" }),
+        defineField({ name: "provinsi", title: "Provinsi", type: "string" }),
+        defineField({ name: "kodePos", title: "Kode pos", type: "string" }),
+      ],
+    }),
+    defineField({
       name: "role",
       title: "Peran",
       type: "string",

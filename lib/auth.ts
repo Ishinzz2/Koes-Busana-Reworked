@@ -6,6 +6,7 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { cookies } from "next/headers";
+import type { Alamat } from "@/lib/tipe";
 import { modeLokal, sanityServerClient } from "@/sanity/lib/server";
 
 // Mode lokal boleh jalan tanpa .env.local; kunci tetap ini tidak pernah dipakai
@@ -24,6 +25,7 @@ export type UserSesi = {
   email: string;
   role?: string;
   noWhatsapp?: string;
+  alamat?: Alamat | null;
   tokenVersion?: number | null;
   emailVerified?: boolean | null;
   twoFactorEnabled?: boolean | null;
@@ -134,6 +136,7 @@ export async function getSessionUser(): Promise<UserSesi | null> {
       email: user.email,
       role: user.role,
       noWhatsapp: user.noWhatsapp,
+      alamat: user.alamat ?? null,
       tokenVersion: versiUser,
       emailVerified: user.emailVerified ?? false,
       twoFactorEnabled: user.twoFactorEnabled ?? false,

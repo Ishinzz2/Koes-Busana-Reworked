@@ -4,16 +4,26 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ProfilUkuran } from "@/lib/profil-ukuran";
-import { useAksi, kirim } from "@/lib/klien";
-import { hapusDraf, kunciBaru, useDraf, type Draf, type ItemDraf } from "./draf";
-import { FormPemesanan, galatPemesanan, type GalatPemesanan } from "./form-pemesanan";
-import { InstruksiBayar } from "./instruksi-bayar";
+import { kirim, muatPenuh, useAksi } from "@/lib/klien";
+import {
+  alamatKirimDari,
+  alamatTagihanDari,
+  hapusDraf,
+  kunciBaru,
+  namaPenerimaDari,
+  pakaiAlamatAkun,
+  useDraf,
+  type Draf,
+  type ItemDraf,
+} from "./draf";
+import type { Pemesan } from "./pengantaran";
+import { FormPemesanan, galatPemesanan } from "./form-pemesanan";
 import { LangkahPesanan } from "./langkah";
 import { MetodeBayar } from "./metode-bayar";
-import { ONGKIR_REGULER, totalPerkiraan } from "./ringkasan";
 import { barisLengkap, keUkuran } from "./ukuran-badan";
 import type { BarisTabelUkuran } from "@/lib/ukuran";
-import { jumlahDPDari } from "@/lib/tagihan";
+import { rekening } from "@/lib/site";
+import { adaKonsultasi } from "@/lib/tagihan";
 
 export type ProdukPesan = {
   id: string;
@@ -30,37 +40,28 @@ export type ProdukPesan = {
 export type BarisPesan = ItemDraf & { produk: ProdukPesan };
 
 const judul = {
-  1: [
-    "Form pemesanan",
-    "Lengkapi informasi kontak dan pengantaran Anda, atau konsultasikan ukuran custom via WhatsApp.",
-  ],
-  2: [
-    "Metode & pembayaran",
-    "Periksa kembali data pengiriman, pilih skema serta metode pembayaran, lalu selesaikan transaksi.",
-  ],
+  1: ["Form pemesanan", "Pilih model dan ukuran, lalu tentukan pengantarannya."],
+  2: ["Metode & pembayaran", "Periksa kembali data pengiriman, lalu pilih skema dan cara membayar."],
 } as const;
 
 export function Pemesanan({
   produk,
   pemesan,
   profil,
+  online,
 }: {
   produk: ProdukPesan[];
-  pemesan: { nama: string; noWhatsapp: string } | null;
+  pemesan: Pemesan;
   profil: ProfilUkuran[];
+  /** QRIS bisa dipakai: Midtrans aktif, atau simulasi di mode lokal. */
+  online: boolean;
 }) {
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
   const atas = useRef<HTMLDivElement>(null);
-  const [nomorTersimpan, setNomorTersimpan] = useState<string | null>(null);
-  const [pesananBayar, setPesananBayar] = useState<{
-    nomor: string;
-    nominal: number;
-    skema: Draf["skemaPembayaran"];
-    metode: Draf["metodePembayaran"];
-  } | null>(null);
-  const [galatIsian, setGalatIsian] = useState<GalatPemesanan>({});
+  // Setelah sekali diperiksa, galat mengikuti isian dan hilang begitu dibetulkan.
+  const [diperiksa, setDiperiksa] = useState(false);
   const { memuat, galat, jalankan } = useAksi();
 
   const [draf, ubah, tandaiTerkirim] = useDraf((d) => {
@@ -76,41 +77,16 @@ export function Pemesanan({
       // Buang parameter supaya muat ulang tidak menimpa perubahan jumlah.
       window.history.replaceState(null, "", pathname);
     }
-    const namaAwal = d.namaPemesan || pemesan?.nama || "";
-    const bagianNama = namaAwal.trim().split(/\s+/);
-    const namaDepan = d.namaDepan || bagianNama[0] || "";
-    const namaBelakang = d.namaBelakang || bagianNama.slice(1).join(" ") || "";
-    const noWa = d.noWhatsapp || pemesan?.noWhatsapp || "";
-
     return {
       ...d,
       items,
-      namaPemesan: namaAwal,
-      namaDepan,
-      namaBelakang,
-      noWhatsapp: noWa,
-      kontak: d.kontak || noWa,
-      ukuranBadan:
-        d.ukuranBadan.length > 0 ? d.ukuranBadan : barisLengkap(),
+      noWhatsapp: d.noWhatsapp || pemesan.noWhatsapp,
+      metodePembayaran:
+        d.metodePembayaran === "qris" && !online ? (rekening ? "transfer" : "butik") : d.metodePembayaran,
+      ukuranBadan: d.ukuranBadan.length > 0 ? d.ukuranBadan : barisLengkap(),
     };
   });
 
-  if (pesananBayar) {
-    return (
-      <div key={`bayar-${pesananBayar.nomor}`} className="animasi-masuk">
-        <InstruksiBayar
-          nomorPesanan={pesananBayar.nomor}
-          nominalBayar={pesananBayar.nominal}
-          skemaPembayaran={pesananBayar.skema}
-          metode={pesananBayar.metode}
-          onGantiMetode={() => {
-            setPesananBayar(null);
-            pindah(2);
-          }}
-        />
-      </div>
-    );
-  }
   if (!draf) {
     return (
       <p role="status" className="py-24 text-center text-muted">
@@ -134,56 +110,56 @@ export function Pemesanan({
   }
 
   function keMetode() {
-    const salah = galatPemesanan(draf!);
-    setGalatIsian(salah);
+    const salah = galatPemesanan(draf!, pemesan);
+    setDiperiksa(true);
     if (Object.keys(salah).length === 0) {
       pindah(2);
       return;
     }
     requestAnimationFrame(() =>
-      document.querySelector<HTMLElement>("[aria-invalid=true], [data-galat]")?.focus()
+      document.querySelector<HTMLElement>("[aria-invalid=true], [data-galat]")?.focus(),
     );
   }
 
+  const siapBayar = !adaKonsultasi(baris.map((b) => b.produk.harga));
+
   const simpan = () =>
     jalankan(async () => {
-      const namaLengkap = `${draf.namaDepan} ${draf.namaBelakang}`.trim() || draf.namaPemesan.trim();
-      const catatanGabung = [
-        draf.patokan.trim() ? `Patokan: ${draf.patokan.trim()}` : null,
-        draf.catatan.trim() || null,
-      ]
-        .filter(Boolean)
-        .join("\n");
-
-      let nomor = nomorTersimpan;
-      if (!nomor) {
-        const hasil = await kirim<{ nomorPesanan: string }>("/api/pesanan", {
+      const skema = draf.skemaPembayaran === "dp" ? "dp" : "penuh";
+      const alamatKirim = alamatKirimDari(draf, pemesan.alamat);
+      const hasil = await kirim<{ orderId: string; nomorPesanan: string; siapBayar: boolean }>(
+        "/api/pesanan",
+        {
           items: draf.items.map(({ productId, ukuran, jumlah }) => ({ productId, ukuran, jumlah })),
-          namaPemesan: namaLengkap,
+          namaPemesan: namaPenerimaDari(draf, pemesan.nama),
           noWhatsapp: draf.noWhatsapp,
-          catatan: catatanGabung || null,
+          catatan: draf.catatan.trim() || null,
           pengambilan: draf.pengambilan,
-          alamatKirim: draf.pengambilan === "kirim" ? draf.alamatKirim : null,
+          alamatKirim,
+          alamatPenagihan: alamatTagihanDari(draf, pemesan.alamat),
+          rencanaBayar: siapBayar ? { metode: draf.metodePembayaran, skema } : null,
           caraUkur: draf.caraUkur,
           ukuranBadan: draf.caraUkur === "badan" ? keUkuran(draf.ukuranBadan) : [],
           jadwalUkur: draf.caraUkur === "ditempat" ? draf.jadwalUkur : null,
-        });
-        nomor = hasil.nomorPesanan;
-        setNomorTersimpan(nomor);
-        tandaiTerkirim();
-      }
-      const subtotal = totalPerkiraan(baris);
-      const ongkir = draf.pengambilan === "kirim" ? ONGKIR_REGULER : 0;
-      const total = subtotal > 0 ? subtotal + ongkir : 0;
-      const nominal = draf.skemaPembayaran === "dp" && total > 0 ? jumlahDPDari(total) : total;
+        },
+      );
+      tandaiTerkirim();
 
-      setPesananBayar({
-        nomor,
-        nominal,
-        skema: draf.skemaPembayaran,
-        metode: draf.metodePembayaran,
-      });
-      window.scrollTo({ top: 0 });
+      // Pesanan sudah tersimpan; langkah di bawah boleh gagal dan bisa diulang
+      // dari akun atau halaman pesanan.
+      if (alamatKirim && draf.simpanAlamat && !pakaiAlamatAkun(draf, pemesan.alamat)) {
+        await kirim("/api/akun/alamat", alamatKirim, "PUT").catch(() => {});
+      }
+      if (hasil.siapBayar && draf.metodePembayaran === "qris") {
+        const bayar = await kirim<{ url: string }>("/api/pembayaran/online", {
+          orderId: hasil.orderId,
+          jenis: skema,
+          metode: "qris",
+        }).catch(() => null);
+        // Alamat luar berarti halaman Midtrans; simulasi lokal ada di halaman pesanan.
+        if (bayar && !bayar.url.startsWith("/")) await muatPenuh(bayar.url);
+      }
+      await muatPenuh(`/pesanan-saya/${hasil.nomorPesanan}?baru=1`);
     });
 
   function batal() {
@@ -206,11 +182,7 @@ export function Pemesanan({
           <span className="font-medium text-ink">Form Pemesanan</span>
         ) : (
           <>
-            <button
-              type="button"
-              onClick={() => pindah(1)}
-              className="hover:text-ink hover:underline"
-            >
+            <button type="button" onClick={() => pindah(1)} className="hover:text-ink hover:underline">
               Form Pemesanan
             </button>
             <span aria-hidden>/</span>
@@ -226,9 +198,7 @@ export function Pemesanan({
       >
         <div>
           <h1 className="judul-1">{judul[draf.langkah][0]}</h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted md:text-base">
-            {judul[draf.langkah][1]}
-          </p>
+          <p className="mt-2 max-w-2xl text-sm text-muted md:text-base">{judul[draf.langkah][1]}</p>
         </div>
         <LangkahPesanan aktif={draf.langkah} />
       </div>
@@ -241,8 +211,8 @@ export function Pemesanan({
             baris={baris}
             produk={produk}
             profil={profil}
-            masuk={pemesan !== null}
-            galat={galatIsian}
+            pemesan={pemesan}
+            galat={diperiksa ? galatPemesanan(draf, pemesan) : {}}
             onLanjut={keMetode}
           />
         ) : (
@@ -250,7 +220,9 @@ export function Pemesanan({
             draf={draf}
             ubah={ubah}
             baris={baris}
-            masuk={pemesan !== null}
+            pemesan={pemesan}
+            online={online}
+            siapBayar={siapBayar}
             memuat={memuat}
             galat={galat}
             onUbah={() => pindah(1)}

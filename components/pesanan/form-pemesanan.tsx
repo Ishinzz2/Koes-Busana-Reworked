@@ -3,9 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { Check, HelpCircle, Plus, X } from "lucide-react";
+import { Check, Plus, X } from "lucide-react";
 import { Pesan } from "@/components/ui/halaman";
-import { Isian, Pilihan, kelasIsian } from "@/components/ui/isian";
 import { PengaturJumlah } from "@/components/ui/pengatur-jumlah";
 import { PilihUkuran } from "@/components/ui/pilih-ukuran";
 import { Tombol } from "@/components/ui/tombol";
@@ -13,25 +12,38 @@ import { cn } from "@/lib/cn";
 import { formatRupiah, tanggalWib } from "@/lib/format";
 import type { ProfilUkuran } from "@/lib/profil-ukuran";
 import { toko } from "@/lib/site";
-import type { Alamat } from "@/lib/tipe";
+import { alamatLengkap, galatAlamat, type GalatAlamat } from "@/lib/alamat";
 import { galatJadwalUkur, labelCaraUkur } from "@/lib/ukuran";
-import { kunciBaru, type Draf, type ItemDraf } from "./draf";
+import {
+  alamatKirimDari,
+  kunciBaru,
+  namaPenerimaDari,
+  sumberTagihan,
+  type Draf,
+  type ItemDraf,
+} from "./draf";
+import { BagianPenagihan, BagianPengantaran, type Pemesan } from "./pengantaran";
 import type { BarisPesan, ProdukPesan } from "./pemesanan";
 import { RingkasanPesan } from "./ringkasan";
 import { BagianCaraUkur } from "./cara-ukur";
 import { TabelUkuran } from "./tabel-ukuran";
 import { galatUkuran, keUkuran } from "./ukuran-badan";
 
-export type GalatPemesanan = Partial<
-  Record<"produk" | "namaPemesan" | "noWhatsapp" | "ukuran" | "jadwal" | keyof Alamat, string>
->;
+export type GalatPemesanan = {
+  produk?: string;
+  nama?: string;
+  noWhatsapp?: string;
+  ukuran?: string;
+  jadwal?: string;
+  alamat?: GalatAlamat;
+  alamatPenagihan?: GalatAlamat;
+};
 
 /** Validasi cepat di browser; server tetap memeriksa ulang semuanya. */
-export function galatPemesanan(d: Draf): GalatPemesanan {
+export function galatPemesanan(d: Draf, pemesan: Pemesan): GalatPemesanan {
   const g: GalatPemesanan = {};
   if (d.items.length === 0) g.produk = "Pilih minimal satu produk sebelum lanjut.";
-  const namaGabung = `${d.namaDepan} ${d.namaBelakang}`.trim() || d.namaPemesan.trim();
-  if (namaGabung.length < 2) g.namaPemesan = "Nama depan wajib diisi.";
+  if (namaPenerimaDari(d, pemesan.nama).length < 2) g.nama = "Nama penerima wajib diisi.";
   const digit = d.noWhatsapp.replace(/\D/g, "").length;
   if (digit < 9 || digit > 15) g.noWhatsapp = "Isi nomor WhatsApp yang aktif, 9 sampai 15 angka.";
   if (d.caraUkur === "badan") {
@@ -46,39 +58,15 @@ export function galatPemesanan(d: Draf): GalatPemesanan {
     const jadwal = galatJadwalUkur(d.jadwalUkur, tanggalWib());
     if (jadwal) g.jadwal = jadwal;
   }
-  if (d.pengambilan === "kirim") {
-    const a = d.alamatKirim;
-    if (a.jalan.trim().length < 5) g.jalan = "Tulis alamat lengkap (jalan dan nomor rumah).";
-    if (a.kecamatan.trim().length < 2) g.kecamatan = "Kecamatan wajib diisi.";
-    if (a.kota.trim().length < 2) g.kota = "Kota / kabupaten wajib diisi.";
-    if (a.provinsi.trim().length < 2) g.provinsi = "Provinsi wajib diisi.";
-    if (!/^\d{5}$/.test(a.kodePos.trim())) g.kodePos = "Kode pos harus 5 angka.";
+  const kirim = alamatKirimDari(d, pemesan.alamat);
+  if (kirim && !alamatLengkap(kirim)) g.alamat = galatAlamat(kirim);
+  if (sumberTagihan(d, pemesan.alamat) === "lain" && !alamatLengkap(d.alamatPenagihan)) {
+    g.alamatPenagihan = galatAlamat(d.alamatPenagihan);
   }
   return g;
 }
 
 const MAKS_ITEM = 20;
-
-const PROVINSI_INDONESIA = [
-  "Daerah Khusus Ibukota Jakarta",
-  "Banten",
-  "Jawa Barat",
-  "Jawa Tengah",
-  "Daerah Istimewa Yogyakarta",
-  "Jawa Timur",
-  "Bali",
-  "Sumatera Utara",
-  "Sumatera Barat",
-  "Riau",
-  "Sumatera Selatan",
-  "Lampung",
-  "Kalimantan Barat",
-  "Kalimantan Timur",
-  "Kalimantan Selatan",
-  "Sulawesi Selatan",
-  "Sulawesi Utara",
-  "Lainnya",
-];
 
 export function FormPemesanan({
   draf,
@@ -86,7 +74,7 @@ export function FormPemesanan({
   baris,
   produk,
   profil,
-  masuk,
+  pemesan,
   galat,
   onLanjut,
 }: {
@@ -95,7 +83,7 @@ export function FormPemesanan({
   baris: BarisPesan[];
   produk: ProdukPesan[];
   profil: ProfilUkuran[];
-  masuk: boolean;
+  pemesan: Pemesan;
   galat: GalatPemesanan;
   onLanjut: () => void;
 }) {
@@ -119,25 +107,8 @@ export function FormPemesanan({
     simpanItems([...items, { kunci: kunciBaru(), productId: p.id, ukuran, jumlah: 1 }]);
   };
 
-  const ubahNama = (depan: string, belakang: string) => {
-    ubah({
-      namaDepan: depan,
-      namaBelakang: belakang,
-      namaPemesan: `${depan} ${belakang}`.trim(),
-    });
-  };
-
-  const alamat = (kunci: keyof Alamat) => ({
-    value: draf.alamatKirim[kunci],
-    galat: galat[kunci],
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
-      ubah({ alamatKirim: { ...draf.alamatKirim, [kunci]: e.target.value } }),
-  });
-
-  const alamatTerisi =
-    draf.alamatKirim.jalan.trim().length >= 5 &&
-    draf.alamatKirim.kota.trim().length >= 2 &&
-    /^\d{5}$/.test(draf.alamatKirim.kodePos.trim());
+  const alamatKirim = alamatKirimDari(draf, pemesan.alamat);
+  const alamatTerisi = alamatKirim !== null && alamatLengkap(alamatKirim);
 
   return (
     <form
@@ -149,58 +120,7 @@ export function FormPemesanan({
       }}
     >
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-8">
-        {/* 1. Kontak */}
-        <section aria-labelledby="judul-kontak">
-          <div className="mb-3 flex items-baseline justify-between gap-4">
-            <h2 id="judul-kontak" className="font-serif text-2xl font-semibold text-ink">
-              Kontak
-            </h2>
-            {!masuk && (
-              <Link
-                href="/masuk?lanjut=/pesanan"
-                className="text-sm font-medium text-ink underline underline-offset-4 hover:text-olive-deep"
-              >
-                Masuk
-              </Link>
-            )}
-          </div>
-          <div className="relative">
-            <input
-              type="text"
-              aria-label="Email atau nomor ponsel / WhatsApp"
-              placeholder="Email atau nomor ponsel / WhatsApp"
-              value={draf.kontak}
-              onChange={(e) => {
-                const v = e.target.value;
-                const digit = v.replace(/\D/g, "");
-                ubah({
-                  kontak: v,
-                  ...(digit.length >= 9 && !v.includes("@") && !draf.noWhatsapp
-                    ? { noWhatsapp: v }
-                    : {}),
-                });
-              }}
-              className={cn(kelasIsian, "pr-11")}
-            />
-            <span
-              title="Digunakan untuk mengirimkan konfirmasi pesanan dan progres jahitan"
-              className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-muted"
-            >
-              <HelpCircle aria-hidden className="size-4" />
-            </span>
-          </div>
-          <label className="mt-3 flex items-center gap-2.5 text-xs text-muted">
-            <input
-              type="checkbox"
-              checked={draf.kirimUpdate}
-              onChange={(e) => ubah({ kirimUpdate: e.target.checked })}
-              className="size-4 rounded-badge border-line-strong accent-olive-deep"
-            />
-            <span>Kirimi saya email berita, promo, dan update status pesanan</span>
-          </label>
-        </section>
-
-        {/* 2. Metode pengiriman: dipilih lebih dulu agar jelas perlu alamat atau tidak */}
+        {/* 1. Metode pengiriman: dipilih lebih dulu agar jelas perlu alamat atau tidak */}
         <section aria-labelledby="judul-metode-kirim">
           <h2 id="judul-metode-kirim" className="mb-3 font-serif text-2xl font-semibold text-ink">
             Metode pengiriman
@@ -226,7 +146,7 @@ export function FormPemesanan({
                     Kirim ke alamat (Ekspedisi Reguler)
                   </span>
                   <span className="mt-0.5 block text-xs text-muted">
-                    Estimasi 2–3 hari kerja. Ongkos kirim ditetapkan admin setelah pesanan masuk.
+                    Estimasi 2–3 hari kerja setelah pesanan selesai dijahit. Belum termasuk ongkos kirim.
                   </span>
                 </span>
               </span>
@@ -258,15 +178,9 @@ export function FormPemesanan({
             </label>
           </div>
 
-          {draf.pengambilan === "kirim" && !alamatTerisi && (
-            <div className="mt-3 rounded-kartu border border-line bg-linen/70 p-4 text-xs leading-relaxed text-muted">
-              Masukkan alamat pengiriman Anda untuk melihat opsi ekspedisi yang tersedia, atau pilih
-              ambil langsung di butik Koes Busana.
-            </div>
-          )}
         </section>
 
-        {/* 3. Produk dipesan (ringkas & dapat diubah) */}
+        {/* 2. Produk dipesan (ringkas & dapat diubah) */}
         <section aria-labelledby="judul-produk-dipesan" className="rounded-panel border border-line bg-panel p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -418,188 +332,19 @@ export function FormPemesanan({
           )}
         </section>
 
-        {/* 4. Cara menentukan ukuran */}
+        {/* 3. Cara menentukan ukuran */}
         <BagianCaraUkur draf={draf} ubah={ubah} baris={baris} profil={profil} galat={galat} />
 
-        {/* 5. Pengantaran */}
-        <section aria-labelledby="judul-pengantaran">
-          <h2 id="judul-pengantaran" className="mb-3 font-serif text-2xl font-semibold text-ink">
-            Pengantaran
-          </h2>
-          <div className="grid gap-3.5">
-            <div className="grid gap-3.5 sm:grid-cols-2">
-              <Isian
-                label="Nama depan"
-                placeholder="Nama depan"
-                autoComplete="given-name"
-                maxLength={40}
-                value={draf.namaDepan}
-                galat={galat.namaPemesan}
-                onChange={(e) => ubahNama(e.target.value, draf.namaBelakang)}
-              />
-              <Isian
-                label="Nama belakang"
-                placeholder="Nama belakang"
-                autoComplete="family-name"
-                maxLength={40}
-                value={draf.namaBelakang}
-                onChange={(e) => ubahNama(draf.namaDepan, e.target.value)}
-              />
-            </div>
+        {/* 4. Pengantaran */}
+        <BagianPengantaran
+          draf={draf}
+          ubah={ubah}
+          pemesan={pemesan}
+          galat={{ nama: galat.nama, noWhatsapp: galat.noWhatsapp, alamat: galat.alamat }}
+        />
 
-            {draf.pengambilan === "kirim" && (
-              <>
-                <Isian
-                  label="Alamat lengkap"
-                  placeholder="Nama jalan, nomor rumah, RT/RW"
-                  autoComplete="street-address"
-                  maxLength={200}
-                  {...alamat("jalan")}
-                />
-                <Isian
-                  label="Apartemen, suite, patokan, dsb. (opsional)"
-                  placeholder="Patokan atau detail tambahan (opsional)"
-                  maxLength={120}
-                  value={draf.patokan}
-                  onChange={(e) => ubah({ patokan: e.target.value })}
-                />
-                <div className="grid gap-3.5 sm:grid-cols-2">
-                  <Isian
-                    label="Kota / Kabupaten"
-                    placeholder="Kota / Kabupaten"
-                    autoComplete="address-level2"
-                    maxLength={80}
-                    {...alamat("kota")}
-                  />
-                  <Isian
-                    label="Kecamatan"
-                    placeholder="Kecamatan"
-                    maxLength={80}
-                    {...alamat("kecamatan")}
-                  />
-                </div>
-                <div className="grid gap-3.5 sm:grid-cols-2">
-                  <Pilihan
-                    label="Provinsi"
-                    autoComplete="address-level1"
-                    value={
-                      PROVINSI_INDONESIA.includes(draf.alamatKirim.provinsi)
-                        ? draf.alamatKirim.provinsi
-                        : "Lainnya"
-                    }
-                    galat={galat.provinsi}
-                    onChange={(e) =>
-                      ubah({ alamatKirim: { ...draf.alamatKirim, provinsi: e.target.value } })
-                    }
-                  >
-                    {PROVINSI_INDONESIA.map((prov) => (
-                      <option key={prov} value={prov}>
-                        {prov}
-                      </option>
-                    ))}
-                  </Pilihan>
-                  <Isian
-                    label="Kode pos"
-                    placeholder="Kode pos (5 angka)"
-                    autoComplete="postal-code"
-                    inputMode="numeric"
-                    maxLength={5}
-                    {...alamat("kodePos")}
-                  />
-                </div>
-              </>
-            )}
-
-            <div>
-              <label htmlFor="isian-wa" className="mb-1.5 block text-sm leading-5 font-semibold">
-                Nomor telepon / WhatsApp
-              </label>
-              <div className="relative">
-                <input
-                  id="isian-wa"
-                  type="tel"
-                  autoComplete="tel"
-                  maxLength={20}
-                  placeholder="0812 3456 7890"
-                  aria-invalid={galat.noWhatsapp ? true : undefined}
-                  value={draf.noWhatsapp}
-                  onChange={(e) => ubah({ noWhatsapp: e.target.value })}
-                  className={cn(kelasIsian, "pr-11")}
-                />
-                <span
-                  title="Nomor WhatsApp aktif untuk konfirmasi ukuran dan progres jahitan"
-                  className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-muted"
-                >
-                  <HelpCircle aria-hidden className="size-4" />
-                </span>
-              </div>
-              {galat.noWhatsapp && (
-                <p className="mt-1.5 text-sm text-clay-deep">{galat.noWhatsapp}</p>
-              )}
-            </div>
-
-            <label className="mt-1 flex items-center gap-2.5 text-xs text-muted">
-              <input
-                type="checkbox"
-                checked={draf.simpanInfo}
-                onChange={(e) => ubah({ simpanInfo: e.target.checked })}
-                className="size-4 rounded-badge border-line-strong accent-olive-deep"
-              />
-              <span>Simpan informasi ini untuk pemesanan berikutnya</span>
-            </label>
-          </div>
-        </section>
-
-        {/* 6. Alamat penagihan */}
-        <section aria-labelledby="judul-penagihan">
-          <h2 id="judul-penagihan" className="mb-3 font-serif text-2xl font-semibold text-ink">
-            Alamat penagihan
-          </h2>
-          <div className="overflow-hidden rounded-kartu border border-line bg-panel divide-y divide-line">
-            <label
-              className={cn(
-                "flex cursor-pointer items-center gap-3 p-4 transition-colors",
-                draf.alamatPenagihanSama ? "bg-linen/60" : "bg-white hover:bg-paper"
-              )}
-            >
-              <input
-                type="radio"
-                name="penagihan"
-                checked={draf.alamatPenagihanSama}
-                onChange={() => ubah({ alamatPenagihanSama: true })}
-                className="size-4 accent-olive-deep"
-              />
-              <span className="text-sm font-medium text-ink">Sama dengan alamat pengiriman</span>
-            </label>
-
-            <label
-              className={cn(
-                "flex cursor-pointer items-center gap-3 p-4 transition-colors",
-                !draf.alamatPenagihanSama ? "bg-linen/60" : "bg-white hover:bg-paper"
-              )}
-            >
-              <input
-                type="radio"
-                name="penagihan"
-                checked={!draf.alamatPenagihanSama}
-                onChange={() => ubah({ alamatPenagihanSama: false })}
-                className="size-4 accent-olive-deep"
-              />
-              <span className="text-sm font-medium text-ink">Pakai alamat penagihan lain</span>
-            </label>
-          </div>
-
-          {!draf.alamatPenagihanSama && (
-            <div className="mt-3">
-              <Isian
-                label="Alamat penagihan"
-                placeholder="Masukkan alamat lengkap untuk penagihan"
-                value={draf.alamatPenagihan}
-                onChange={(e) => ubah({ alamatPenagihan: e.target.value })}
-              />
-            </div>
-          )}
-        </section>
+        {/* 5. Alamat penagihan */}
+        <BagianPenagihan draf={draf} ubah={ubah} pemesan={pemesan} galat={galat.alamatPenagihan} />
 
         {/* Tombol Lanjut */}
         <div>

@@ -18,6 +18,8 @@ export function KonfirmasiPesanan({
   onTutup,
   draf,
   baris,
+  penerima,
+  alamat,
   metode,
   nominal,
   memuat,
@@ -28,7 +30,11 @@ export function KonfirmasiPesanan({
   onTutup: () => void;
   draf: Draf;
   baris: BarisPesan[];
-  metode: string;
+  penerima: string;
+  /** Null bila diambil di butik. */
+  alamat: string | null;
+  /** Null bila harganya masih harus ditetapkan admin. */
+  metode: string | null;
   nominal: number;
   memuat: boolean;
   galat: string | null;
@@ -36,7 +42,7 @@ export function KonfirmasiPesanan({
 }) {
   return (
     <Dialog buka={buka} onTutup={onTutup} judul="Konfirmasi pesanan">
-      <Isi {...{ onTutup, draf, baris, metode, nominal, memuat, galat, onSetuju }} />
+      <Isi {...{ onTutup, draf, baris, penerima, alamat, metode, nominal, memuat, galat, onSetuju }} />
     </Dialog>
   );
 }
@@ -45,6 +51,8 @@ function Isi({
   onTutup,
   draf,
   baris,
+  penerima,
+  alamat,
   metode,
   nominal,
   memuat,
@@ -55,7 +63,6 @@ function Isi({
   const [setuju, setSetuju] = useState(false);
   const ukuran = keUkuran(draf.ukuranBadan);
   const kosong = TITIK_UTAMA.filter((t) => !ukuran.some((u) => u.namaUkuran === t));
-  const a = draf.alamatKirim;
 
   return (
     <div className="grid gap-4 text-sm">
@@ -78,24 +85,26 @@ function Isi({
         ))}
       </ul>
       <dl>
-        <Baris label="Penerima">{`${draf.namaDepan} ${draf.namaBelakang}`.trim() || draf.namaPemesan}</Baris>
-        <Baris label="WhatsApp">{draf.noWhatsapp}</Baris>
+        <Baris label="Penerima">{penerima}</Baris>
         <Baris label="Ukuran">
           {labelCaraUkur[draf.caraUkur]}
           {draf.caraUkur === "badan" && `, ${ukuran.length} titik terisi`}
           {draf.caraUkur === "ditempat" &&
             `, ${formatTanggal(draf.jadwalUkur.tanggal)} pukul ${draf.jadwalUkur.jam}`}
         </Baris>
-        <Baris label={draf.pengambilan === "kirim" ? "Dikirim ke" : "Diambil di"}>
-          {draf.pengambilan === "kirim"
-            ? [a.jalan, a.kecamatan, a.kota, a.provinsi, a.kodePos].filter(Boolean).join(", ")
-            : toko.alamatLengkap}
-        </Baris>
-        <Baris label="Cara bayar">{metode}</Baris>
-        <Baris label={draf.skemaPembayaran === "dp" ? "Perkiraan DP 50%" : "Perkiraan total"} besar>
-          {nominal > 0 ? formatRupiah(nominal) : "Konsultasi"}
-        </Baris>
+        <Baris label={alamat ? "Dikirim ke" : "Diambil di"}>{alamat ?? toko.alamatLengkap}</Baris>
+        {metode ? (
+          <>
+            <Baris label="Cara bayar">{metode}</Baris>
+            <Baris label={draf.skemaPembayaran === "dp" ? "DP 50%" : "Total bayar"} besar>
+              {formatRupiah(nominal)}
+            </Baris>
+          </>
+        ) : (
+          <Baris label="Pembayaran">Setelah harga ditetapkan admin</Baris>
+        )}
       </dl>
+      {alamat && <p className="text-muted">Belum termasuk ongkos kirim.</p>}
       {draf.caraUkur === "badan" && kosong.length > 0 && (
         <Pesan judul="Ada ukuran utama yang belum diisi">
           {kosong.join(", ")}. Boleh dilanjutkan bila memang tidak diperlukan; penjahit akan menanyakannya lewat
