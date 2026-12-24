@@ -4,11 +4,9 @@ import { visionTool } from "@sanity/vision";
 import { defineConfig } from "sanity";
 import { structureTool } from "sanity/structure";
 import { apiVersion, dataset, projectId } from "./sanity/lib/konfigurasi";
+import { tipePublik } from "./sanity/lib/privat";
+import { menuStudio } from "./sanity/menu";
 import { schemaTypes } from "./sanity/schemaTypes";
-
-// Studio hanya untuk konten katalog. Data transaksi dikelola lewat panel admin
-// supaya aturan status, stok, dan invoice tidak terlewati.
-const TIPE_KONTEN = ["product", "category"];
 
 export default defineConfig({
   name: "koes-busana",
@@ -16,21 +14,14 @@ export default defineConfig({
   basePath: "/studio",
   projectId: projectId || "belum-diatur",
   dataset,
-  plugins: [
-    structureTool({
-      structure: (S) =>
-        S.list()
-          .title("Konten")
-          .items(
-            S.documentTypeListItems().filter((item) =>
-              TIPE_KONTEN.includes(item.getId() ?? "")
-            )
-          ),
-    }),
-    visionTool({ defaultApiVersion: apiVersion }),
-  ],
+  plugins: [structureTool({ structure: menuStudio }), visionTool({ defaultApiVersion: apiVersion })],
+  // Di luar katalog, Studio hanya menampilkan data: isian terkunci, tanpa tombol
+  // buat, terbitkan, gandakan, atau hapus.
+  document: {
+    actions: (bawaan, { schemaType }) => (tipePublik(schemaType) ? bawaan : []),
+  },
   schema: {
-    types: schemaTypes,
-    templates: (bawaan) => bawaan.filter((t) => TIPE_KONTEN.includes(t.schemaType)),
+    types: schemaTypes.map((t) => (tipePublik(t.name) ? t : { ...t, readOnly: true })),
+    templates: (bawaan) => bawaan.filter((t) => tipePublik(t.schemaType)),
   },
 });

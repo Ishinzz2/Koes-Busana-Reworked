@@ -283,8 +283,13 @@ export const orderItemType = defineType({
   preview: {
     select: {
       title: "namaProdukSnapshot",
-      subtitle: "jumlah",
+      jumlah: "jumlah",
+      nomor: "order.nomorPesanan",
     },
+    prepare: ({ title, jumlah, nomor }) => ({
+      title,
+      subtitle: [nomor, jumlah && `${jumlah} potong`].filter(Boolean).join(" · "),
+    }),
   },
 });
 
@@ -328,8 +333,14 @@ export const orderMeasurementType = defineType({
   ],
   preview: {
     select: {
-      title: "namaUkuran",
-      subtitle: "nilaiSnapshot",
+      nama: "namaUkuran",
+      nilai: "nilaiSnapshot",
+      satuan: "satuan",
+      nomor: "orderItem.order.nomorPesanan",
     },
+    prepare: ({ nama, nilai, satuan, nomor }) => ({
+      title: `${nama}: ${nilai ?? "-"} ${satuan ?? ""}`.trim(),
+      subtitle: nomor,
+    }),
   },
 });
