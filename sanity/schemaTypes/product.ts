@@ -1,4 +1,5 @@
 import { defineField, defineType } from "sanity";
+import { JENIS_BUSANA } from "../../lib/jenis";
 import { KELOMPOK_UKURAN, labelKelompok } from "../../lib/ukuran";
 
 export const productType = defineType({
@@ -86,7 +87,8 @@ export const productType = defineType({
       name: "jenis",
       title: "Jenis busana",
       type: "string",
-      description: "Contoh: Kemeja, Celana, Dress.",
+      description: "Dipakai filter jenis baju di katalog.",
+      options: { list: JENIS_BUSANA.map((j) => j.nama) },
     }),
     defineField({
       name: "kelompokUkuran",

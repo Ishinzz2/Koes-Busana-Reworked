@@ -1,6 +1,8 @@
 import "server-only";
 import { after } from "next/server";
 import { sanityServerClient } from "@/sanity/lib/server";
+import { batasTanganiDari } from "@/lib/batas-tangani";
+import { formatWaktu } from "@/lib/format";
 import { logger } from "@/lib/logger";
 import { antreNotifikasi, emailProviderSiap, type PeristiwaNotifikasi } from "@/lib/outbox";
 import { prosesOutbox } from "@/lib/outbox-kirim";
@@ -63,4 +65,21 @@ export async function notifikasiAdmin(input: {
       pesan: galat instanceof Error ? galat.message : String(galat),
     });
   }
+}
+
+/** Kabar pesanan baru untuk admin. Dilewati bila admin sendiri yang membuatnya. */
+export async function kabariPesananBaru(
+  user: { role?: string },
+  p: { orderId: string; nomorPesanan: string; isi: string }
+): Promise<void> {
+  if (user.role === "admin") return;
+  const { batasTanganiJam } = await ambilPengaturan();
+  const batas = formatWaktu(batasTanganiDari(new Date().toISOString(), batasTanganiJam));
+  await notifikasiAdmin({
+    orderId: p.orderId,
+    nomorPesanan: p.nomorPesanan,
+    peristiwa: "admin_pesanan_baru",
+    subjek: `Pesanan baru ${p.nomorPesanan}`,
+    isi: `${p.isi} Tangani sebelum ${batas}.`,
+  });
 }

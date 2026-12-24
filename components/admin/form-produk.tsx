@@ -10,6 +10,7 @@ import { Tombol } from "@/components/ui/tombol";
 import type { Bahan } from "@/lib/admin-data";
 import { cn } from "@/lib/cn";
 import { formatRupiah } from "@/lib/format";
+import { JENIS_BUSANA } from "@/lib/jenis";
 import { kirim, useAksi } from "@/lib/klien";
 import type { IsianProduk } from "@/lib/produk-admin";
 import {
@@ -137,9 +138,16 @@ export function FormProdukAdmin({
             label="Jenis busana"
             maxLength={60}
             placeholder="Misalnya Kemeja"
+            list="jenis-busana"
+            bantuan="Pilih dari daftar supaya muncul di filter katalog."
             value={umum.jenis}
             onChange={(e) => ubah({ jenis: e.target.value })}
           />
+          <datalist id="jenis-busana">
+            {JENIS_BUSANA.map((j) => (
+              <option key={j.slug} value={j.nama} />
+            ))}
+          </datalist>
           <Pilihan
             className="sm:col-span-2"
             label="Ukuran badan yang dibutuhkan"

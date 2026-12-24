@@ -15,7 +15,7 @@ const faqDari = (dpPersen: number) => [
   {
     tanya: "Apakah bisa memesan model di luar katalog?",
     jawab:
-      "Bisa. Kirim foto atau deskripsi model yang kamu inginkan lewat WhatsApp. Detail bahan, ukuran, dan harganya kami sepakati sebelum kain dipotong.",
+      "Bisa. Buka halaman Desain custom, lalu kirim foto referensi dan ceritakan modelnya. Bahan, target selesai, dan harganya disepakati dulu. Kamu baru membayar setelah setuju.",
   },
   {
     tanya: "Bagaimana cara mengirim ukuran?",

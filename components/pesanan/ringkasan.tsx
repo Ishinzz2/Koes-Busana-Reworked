@@ -1,13 +1,14 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Scissors } from "lucide-react";
 import { Lencana } from "@/components/ui/lencana";
 import { Tombol } from "@/components/ui/tombol";
 import { formatRupiah, tanggalWib } from "@/lib/format";
 import { usePengaturan } from "@/components/situs/pengaturan";
-import { waLink } from "@/lib/site";
+
 import { jumlahDPDari } from "@/lib/tagihan";
 import type { BarisPesan } from "./pemesanan";
 
@@ -29,8 +30,6 @@ export function FotoKecil({ src, jumlah }: { src?: string | null; jumlah?: numbe
 export const totalPerkiraan = (baris: BarisPesan[]) =>
   baris.reduce((n, b) => n + (b.produk.harga ?? 0) * b.jumlah, 0);
 
-const PESAN_WA_CUSTOM =
-  "Halo Koes Busana, saya ingin konsultasi ukuran khusus, bahan, atau model custom.";
 
 export function RingkasanPesan({
   baris,
@@ -54,7 +53,7 @@ export function RingkasanPesan({
   kodeDiskon?: string;
   onUbahDiskon?: (kode: string) => void;
 }) {
-  const { whatsapp, dpPersen } = usePengaturan();
+  const { dpPersen } = usePengaturan();
   const [infoDiskon, setInfoDiskon] = useState<string | null>(null);
   const subtotal = totalPerkiraan(baris);
   const adaKonsultasi = baris.some((b) => b.produk.harga === null);
@@ -63,9 +62,6 @@ export function RingkasanPesan({
 
   const nominalBayar = skemaPembayaran === "dp" ? jumlahDPDari(subtotal, dpPersen) : subtotal;
 
-  const waHref = whatsapp
-    ? waLink(whatsapp, PESAN_WA_CUSTOM)
-    : `https://wa.me/?text=${encodeURIComponent(PESAN_WA_CUSTOM)}`;
 
   const kodeInvoice = `INV-KB-${tanggalWib().replaceAll("-", "")}`;
 
@@ -115,23 +111,18 @@ export function RingkasanPesan({
 
       {mode === "form" && (
         <>
-          {/* Kotak Konsultasi Custom via WhatsApp */}
+          {/* Desain di luar katalog dibuat lewat halaman tersendiri. */}
           <div className="mb-4 rounded-kartu border border-line bg-panel p-4">
             <p className="mb-2.5 text-xs text-muted">
-              Butuh ukuran khusus, ganti bahan, atau model custom?
+              Modelnya tidak ada di katalog, atau punya desain sendiri?
             </p>
-            <a
-              href={waHref}
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              href="/desain-custom"
               className="flex min-h-11 w-full items-center justify-center gap-2 rounded-tombol border border-line-strong bg-white px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-paper"
             >
               <Scissors aria-hidden className="size-4 text-olive-deep" />
-              Konsultasi Custom via WhatsApp
-            </a>
-            <p className="mt-2 text-xs text-muted">
-              Anda akan diarahkan langsung ke chat WhatsApp penjahit Koes Busana.
-            </p>
+              Buat desain custom
+            </Link>
           </div>
 
           {/* Kode Diskon */}

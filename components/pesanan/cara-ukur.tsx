@@ -48,6 +48,7 @@ export function BagianCaraUkur({
   profil,
   wajib,
   galat,
+  custom = false,
 }: {
   draf: Draf;
   ubah: (ubahan: Partial<Draf>) => void;
@@ -55,6 +56,8 @@ export function BagianCaraUkur({
   profil: ProfilUkuran[];
   wajib: string[];
   galat: { ukuran?: string; jadwal?: string };
+  /** Desain custom: tanpa ukuran standar, dan catatannya sudah diisi di bagian desain. */
+  custom?: boolean;
 }) {
   const { toko } = usePengaturan();
   const hariIni = tanggalWib();
@@ -72,12 +75,14 @@ export function BagianCaraUkur({
       <h2 id="judul-ukuran" className="mb-1 font-serif text-2xl font-semibold text-ink">
         Cara menentukan ukuran
       </h2>
-      <p className="mb-3 text-sm text-muted">Pilih satu. Berlaku untuk semua model di pesanan ini.</p>
+      <p className="mb-3 text-sm text-muted">
+        {custom ? "Pilih salah satu." : "Pilih satu. Berlaku untuk semua model di pesanan ini."}
+      </p>
       <PilihanKartu
         label="Cara menentukan ukuran"
         nilai={draf.caraUkur}
         onUbah={(caraUkur) => ubah({ caraUkur })}
-        pilihan={PILIHAN}
+        pilihan={custom ? PILIHAN.filter((p) => p.nilai !== "standar") : PILIHAN}
       />
 
       {draf.caraUkur === "badan" && (
@@ -137,7 +142,7 @@ export function BagianCaraUkur({
             </div>
             {baris.length === 0 ? (
               <p className="text-sm text-muted">
-                Pilih model dulu. Ukuran yang perlu diisi mengikuti jenis pakaiannya.
+                Pilih {custom ? "jenis baju" : "model"} dulu. Ukuran yang perlu diisi mengikuti jenis pakaiannya.
               </p>
             ) : (
               <>
@@ -198,18 +203,20 @@ export function BagianCaraUkur({
         </div>
       )}
 
-      <Area
-        className="mt-5"
-        label="Catatan jahit (opsional)"
-        maxLength={1000}
-        placeholder={
-          draf.caraUkur === "standar"
-            ? "Misalnya ukuran M, tetapi lengan dipanjangkan 2 cm"
-            : "Misalnya kancing kayu, potongan agak longgar"
-        }
-        value={draf.catatan}
-        onChange={(e) => ubah({ catatan: e.target.value })}
-      />
+      {!custom && (
+        <Area
+          className="mt-5"
+          label="Catatan jahit (opsional)"
+          maxLength={1000}
+          placeholder={
+            draf.caraUkur === "standar"
+              ? "Misalnya ukuran M, tetapi lengan dipanjangkan 2 cm"
+              : "Misalnya kancing kayu, potongan agak longgar"
+          }
+          value={draf.catatan}
+          onChange={(e) => ubah({ catatan: e.target.value })}
+        />
+      )}
     </section>
   );
 }

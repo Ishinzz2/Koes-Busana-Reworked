@@ -3,14 +3,23 @@ import { SaringanKatalog } from "@/components/situs/saringan-katalog";
 import { KisiProduk } from "@/components/situs/kartu-produk";
 import { KepalaHalaman, Kosong, Remah } from "@/components/ui/halaman";
 import { TombolTautan } from "@/components/ui/tombol";
-import { PER_HALAMAN, URUTAN, ambilHalamanKatalog, ambilKategori, type KunciUrutan } from "@/lib/katalog";
+import { jenisDariSlug, pilihanJenis } from "@/lib/jenis";
+import {
+  PER_HALAMAN,
+  URUTAN,
+  ambilHalamanKatalog,
+  ambilJenisKategori,
+  ambilKategori,
+  type KunciUrutan,
+} from "@/lib/katalog";
 
-type Cari = { kategori?: string; cari?: string; urut?: string; halaman?: string };
+type Cari = { kategori?: string; jenis?: string; cari?: string; urut?: string; halaman?: string };
 
 /** Susun alamat katalog; nilai bawaan tidak ditulis agar URL tetap bersih. */
 function alamat(p: Cari) {
   const q = new URLSearchParams();
   if (p.kategori) q.set("kategori", p.kategori);
+  if (p.jenis) q.set("jenis", p.jenis);
   if (p.cari) q.set("cari", p.cari);
   if (p.urut && p.urut !== "terbaru") q.set("urut", p.urut);
   if (p.halaman && p.halaman !== "1") q.set("halaman", p.halaman);
@@ -23,19 +32,23 @@ async function bacaCari(searchParams: PageProps<"/katalog">["searchParams"]): Pr
   const p = await searchParams;
   return {
     kategori: satu(p.kategori),
+    jenis: jenisDariSlug(satu(p.jenis))?.slug,
     cari: satu(p.cari)?.slice(0, 60),
     urut: satu(p.urut),
     halaman: satu(p.halaman),
   };
 }
 
+const judulKatalog = (jenis?: string, kategori?: string) => [jenis ?? "Busana", kategori].filter(Boolean).join(" ");
+
 export async function generateMetadata({ searchParams }: PageProps<"/katalog">): Promise<Metadata> {
-  const { kategori: slug } = await bacaCari(searchParams);
+  const { kategori: slug, jenis: slugJenis } = await bacaCari(searchParams);
   const kategori = (await ambilKategori()).find((k) => k.slug === slug);
+  const jenis = jenisDariSlug(slugJenis);
   return {
-    title: kategori ? `Busana ${kategori.title}` : "Katalog busana",
+    title: jenis || kategori ? judulKatalog(jenis?.nama, kategori?.title) : "Katalog busana",
     description: "Semua model Koes Busana yang bisa dipesan, lengkap dengan harga dan ukuran.",
-    alternates: { canonical: alamat({ kategori: kategori?.slug }) },
+    alternates: { canonical: alamat({ kategori: kategori?.slug, jenis: jenis?.slug }) },
   };
 }
 
@@ -44,17 +57,21 @@ export default async function HalamanKatalog({ searchParams }: PageProps<"/katal
   const urut: KunciUrutan = cari.urut && cari.urut in URUTAN ? (cari.urut as KunciUrutan) : "terbaru";
   const halaman = Math.min(Math.max(1, Math.trunc(Number(cari.halaman)) || 1), 500);
 
-  const [kategori, { produk, total }] = await Promise.all([
+  const [kategori, jenisProduk, { produk, total }] = await Promise.all([
     ambilKategori(),
+    ambilJenisKategori(cari.kategori ?? null),
     ambilHalamanKatalog({
       halaman,
       kategori: cari.kategori ?? null,
+      jenis: cari.jenis,
       cari: cari.cari ?? null,
       urut,
     }),
   ]);
   const jumlahHalaman = Math.max(1, Math.ceil(total / PER_HALAMAN));
   const terpilih = kategori.find((k) => k.slug === cari.kategori);
+  const jenis = jenisDariSlug(cari.jenis);
+  const tautanCustom = `/desain-custom${jenis ? `?${new URLSearchParams({ jenis: jenis.slug, ...(terpilih && { untuk: terpilih.slug }) })}` : ""}`;
 
   return (
     <div className="wadah py-6 md:py-12">
@@ -66,7 +83,7 @@ export default async function HalamanKatalog({ searchParams }: PageProps<"/katal
             : [{ label: "Katalog" }]),
         ]}
       />
-      <KepalaHalaman judul={terpilih ? `Busana ${terpilih.title}` : "Katalog busana"}>
+      <KepalaHalaman judul={jenis || terpilih ? judulKatalog(jenis?.nama, terpilih?.title) : "Katalog busana"}>
         {terpilih?.description ??
           "Semua model yang tersedia untuk dipesan. Gunakan pencarian dan kategori untuk menemukan yang kamu cari."}
       </KepalaHalaman>
@@ -75,6 +92,8 @@ export default async function HalamanKatalog({ searchParams }: PageProps<"/katal
         <SaringanKatalog
           cari={cari.cari ?? ""}
           urut={urut}
+          jenis={cari.jenis ?? ""}
+          pilihanJenis={pilihanJenis(jenisProduk, cari.kategori ?? null)}
           pilihan={Object.entries(URUTAN).map(([nilai, { label }]) => ({ nilai, label }))}
         />
       </div>
@@ -85,6 +104,20 @@ export default async function HalamanKatalog({ searchParams }: PageProps<"/katal
 
       {produk.length > 0 ? (
         <KisiProduk produk={produk} utama={4} />
+      ) : jenis && !cari.cari ? (
+        <Kosong
+          judul={`${judulKatalog(jenis.nama, terpilih?.title)} belum ada di katalog`}
+          aksi={
+            <div className="flex flex-wrap justify-center gap-3">
+              <TombolTautan href={tautanCustom}>Buat custom</TombolTautan>
+              <TombolTautan varian="garis" href={alamat({ kategori: cari.kategori })}>
+                Lihat jenis lain
+              </TombolTautan>
+            </div>
+          }
+        >
+          Kami tetap bisa menjahitnya. Kirim foto referensi atau ceritakan modelnya, lalu kami beri harganya.
+        </Kosong>
       ) : (
         <Kosong
           judul="Tidak ada produk yang cocok"

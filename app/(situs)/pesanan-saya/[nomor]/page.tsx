@@ -4,6 +4,7 @@ import { BannerDp } from "@/components/pesanan/banner-dp";
 import { AlurProduksi } from "@/components/pesanan/alur-produksi";
 import { DaftarItem } from "@/components/pesanan/baris-item";
 import { DaftarUkuran } from "@/components/pesanan/daftar-ukuran";
+import { DetailDesain } from "@/components/pesanan/detail-desain";
 import { FormRevisi } from "@/components/pesanan/form-revisi";
 import { LampiranRevisi } from "@/components/pesanan/lampiran-revisi";
 import { DaftarPengembalian } from "@/components/pesanan/daftar-pengembalian";
@@ -128,7 +129,12 @@ export default async function HalamanDetailPesanan({
                     </Pesan>
                   ) : (
                     <>
-
+                      {p.desain && invoice.jumlahDibayar === 0 && (
+                        <Pesan className="mb-5" judul={`Harga dari kami: ${formatRupiah(invoice.totalTagihan)}`}>
+                          Membayar berarti kamu setuju dengan harga dan catatannya. Belum cocok? Ajukan perubahan
+                          lewat tombol revisi di halaman ini, dan jangan membayar dulu.
+                        </Pesan>
+                      )}
                       <PanelBayar
                         orderId={p._id}
                         tagihan={invoice}
@@ -158,12 +164,19 @@ export default async function HalamanDetailPesanan({
             </Kartu>
           )}
 
+          {p.desain && (
+            <Kartu>
+              <JudulKartu>Desain custom</JudulKartu>
+              <DetailDesain orderId={p._id} desain={p.desain} />
+            </Kartu>
+          )}
+
           <Kartu>
             <JudulKartu>Item pesanan</JudulKartu>
             <DaftarItem items={p.items} foto={foto} harga={!invoice} />
             <dl className="mt-4 border-t border-line pt-3">
               <Baris label={invoice ? "Harga busana" : "Perkiraan harga"}>
-                {formatRupiah(p.totalHarga)}
+                {p.totalHarga > 0 ? formatRupiah(p.totalHarga) : "Menunggu kesepakatan"}
               </Baris>
               {p.ongkir > 0 && <Baris label="Ongkos kirim">{formatRupiah(p.ongkir)}</Baris>}
               {invoice && (

@@ -4,6 +4,7 @@ export const menuUtama: { label: string; href: string; kategori?: string }[] = [
   { label: "Anak", href: "/katalog?kategori=anak", kategori: "anak" },
   { label: "Seragam", href: "/katalog?kategori=seragam", kategori: "seragam" },
   { label: "Koleksi", href: "/katalog" },
+  { label: "Custom", href: "/desain-custom" },
   { label: "Layanan", href: "/layanan" },
 ];
 
@@ -19,6 +20,7 @@ export const menuInformasi = [
 const halamanTurunan: [awalan: string, judul: string, kembali: string][] = [
   ["/katalog/", "Detail", "/katalog"],
   ["/katalog", "Katalog", "/"],
+  ["/desain-custom", "Desain custom", "/"],
   ["/wishlist", "Wishlist", "/"],
   ["/pesanan-saya/", "Detail pesanan", "/pesanan-saya"],
   ["/pesanan-saya", "Pesanan saya", "/akun"],

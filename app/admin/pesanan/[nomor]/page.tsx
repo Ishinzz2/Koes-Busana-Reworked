@@ -15,6 +15,7 @@ import { FormStatus } from "@/components/admin/form-status";
 import { VerifikasiBukti } from "@/components/admin/verifikasi-bukti";
 import { LampiranRevisi } from "@/components/pesanan/lampiran-revisi";
 import { DaftarUkuran } from "@/components/pesanan/daftar-ukuran";
+import { DetailDesain } from "@/components/pesanan/detail-desain";
 import { DaftarItem } from "@/components/pesanan/baris-item";
 import { Pesan } from "@/components/ui/halaman";
 import { Baris, JudulKartu, Kartu } from "@/components/ui/kartu";
@@ -136,6 +137,12 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
 
       <div className="grid items-start gap-5 lg:grid-cols-[1fr_24rem]">
         <div className="grid min-w-0 gap-5">
+          {p.desain && (
+            <Kartu>
+              <JudulKartu>Desain custom</JudulKartu>
+              <DetailDesain orderId={p._id} desain={p.desain} />
+            </Kartu>
+          )}
           {!final && (
             <Kartu>
               <JudulKartu>{hargaTerkunci ? "Target pengerjaan" : invoice ? "Harga dan target" : "Tetapkan harga konsultasi"}</JudulKartu>

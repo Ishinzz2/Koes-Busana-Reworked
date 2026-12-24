@@ -10,6 +10,10 @@ const kolomDetail = `
   _id, nomorPesanan, tanggalPesan, batasTanganiAt, ditanganiAt, dibatalkanOtomatisAt, deadline, status, statusPembayaran,
   namaPemesan, noWhatsapp, pengambilan, alamatKirim, alamatPenagihan, rencanaBayar{metode, skema}, totalHarga, kesepakatanCustom,
   hargaDikonfirmasiAt, stokTerpotong, caraUkur, jadwalUkur{tanggal, jam},
+  "desain": select(defined(desain) => desain{
+    jenis, untuk, deskripsi, bahan, anggaran, dibutuhkan,
+    "referensi": coalesce(referensi[]{ _key, catatan }, [])
+  }),
   "ongkir": coalesce(ongkir, 0),
   "userId": user._ref,
   "email": user->email,

@@ -136,7 +136,7 @@ export function kelompokDari({
   if (ada(/dress|gaun|gamis|terusan|abaya|jubah/)) return "terusan";
   if (ada(/celana|kulot/)) return "celana";
   if (rok) return "rok";
-  if (ada(/kemeja|jaket|blus|atasan|kaos|baju|tunik|blazer|rompi|koko|batik|outer/)) return "atasan";
+  if (ada(/kemeja|jaket|blus|atasan|kaos|baju|tunik|blazer|rompi|koko|batik|outer|polo|beskap|cardigan/)) return "atasan";
   return "setelan-celana";
 }
 

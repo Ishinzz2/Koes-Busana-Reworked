@@ -2,7 +2,7 @@
 
 Situs katalog, pemesanan, dan pembayaran untuk penjahit Koes Busana di Ciledug, Kota Tangerang.
 
-- **Pelanggan**: katalog, wishlist, profil ukuran, pemesanan beberapa produk sekaligus, pembayaran QRIS, GoPay, atau transfer bank, pantauan produksi, revisi, dan invoice.
+- **Pelanggan**: katalog, wishlist, profil ukuran, pemesanan beberapa produk sekaligus, desain custom dari foto referensi, pembayaran QRIS, GoPay, atau transfer bank, pantauan produksi, revisi, dan invoice.
 - **Admin**: target selesai, harga model konsultasi, detail produk, verifikasi bukti transfer, status produksi, serah terima, stok bahan, dan deadline.
 
 Dibangun dengan Next.js 16, React 19, TypeScript 6, Tailwind CSS 4, dan Sanity 7, untuk dijalankan di Vercel.
@@ -48,7 +48,7 @@ Folder `.next` sesudahnya berisi build mode lokal. Jalankan `npm run build` lagi
 ## Alur pesanan
 
 1. Pelanggan memesan. Tagihan langsung terbit sesuai harga katalog (belum termasuk ongkos kirim), lalu harga terkunci.
-2. Admin mendapat email pesanan baru dan mengatur target selesai dalam 48 jam. Pesanan yang belum ditangani lewat batas itu dibatalkan otomatis (lihat di bawah). Khusus model berharga konsultasi, admin menetapkan harga dulu sebelum pelanggan membayar.
+2. Admin mendapat email pesanan baru dan mengatur target selesai dalam 48 jam. Pesanan yang belum ditangani lewat batas itu dibatalkan otomatis (lihat di bawah). Khusus model berharga konsultasi, admin menetapkan harga dulu sebelum pelanggan membayar. Desain custom dari `/desain-custom` mengikuti alur yang sama.
 3. Pelanggan membayar DP 50% atau langsung penuh.
    - QRIS dan GoPay terverifikasi otomatis lewat Midtrans.
    - Transfer bank: pelanggan mengunggah bukti, admin menerima atau menolak dengan alasan.
@@ -79,6 +79,8 @@ Uang dari pesanan batal dan kelebihan bayar tampil di Ringkasan sampai dicatat k
 ### Ukuran badan wajib
 
 Titik ukur yang wajib diisi mengikuti `kelompokUkuran` produk, diatur di `/admin/produk` atau Studio. Daftarnya ada di `lib/ukuran.ts`. Produk lama tanpa isian ini ditebak dari jenis busananya.
+
+Pilihan filter jenis baju di katalog dan di form desain custom berasal dari `lib/jenis.ts`. Isian `jenis` produk harus sama dengan salah satu nama di sana supaya produknya muncul di filter.
 
 ## Menyiapkan produksi
 

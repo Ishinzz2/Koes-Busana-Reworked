@@ -5,17 +5,23 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { PilihanPolos, kelasIsian } from "@/components/ui/isian";
 import { cn } from "@/lib/cn";
+import type { PilihanJenis } from "@/lib/jenis";
 
 const JEDA_KETIK = 350;
 
-/** Pencarian dan urutan. Nilainya hidup di URL supaya bisa dibagikan. */
+/** Pencarian, jenis baju, dan urutan. Nilainya hidup di URL supaya bisa dibagikan. */
 export function SaringanKatalog({
   cari,
   urut,
   pilihan,
+  jenis,
+  pilihanJenis,
 }: {
   cari: string;
   urut: string;
+  /** Slug jenis baju yang dipilih, atau kosong. */
+  jenis: string;
+  pilihanJenis: { ada: PilihanJenis[]; kosong: PilihanJenis[] };
   pilihan: { nilai: string; label: string }[];
 }) {
   const router = useRouter();
@@ -72,21 +78,45 @@ export function SaringanKatalog({
           />
         </div>
       </div>
-      <div className="sm:w-48">
-        <label htmlFor="urut-produk" className="mb-1.5 block text-sm leading-5 font-semibold">
-          Urutkan
-        </label>
-        <PilihanPolos
-          id="urut-produk"
-          value={urut}
-          onChange={(e) => terapkan({ urut: e.target.value === "terbaru" ? "" : e.target.value })}
-        >
-          {pilihan.map((p) => (
-            <option key={p.nilai} value={p.nilai}>
-              {p.label}
-            </option>
-          ))}
-        </PilihanPolos>
+      <div className="grid grid-cols-2 gap-3 sm:contents">
+        <div className="min-w-0 sm:w-52">
+          <label htmlFor="jenis-produk" className="mb-1.5 block text-sm leading-5 font-semibold">
+            Jenis baju
+          </label>
+          <PilihanPolos id="jenis-produk" value={jenis} onChange={(e) => terapkan({ jenis: e.target.value })}>
+            <option value="">Semua jenis</option>
+            {pilihanJenis.ada.map((j) => (
+              <option key={j.slug} value={j.slug}>
+                {j.nama} ({j.jumlah})
+              </option>
+            ))}
+            {pilihanJenis.kosong.length > 0 && (
+              <optgroup label="Bisa dibuat custom">
+                {pilihanJenis.kosong.map((j) => (
+                  <option key={j.slug} value={j.slug}>
+                    {j.nama}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </PilihanPolos>
+        </div>
+        <div className="min-w-0 sm:w-48">
+          <label htmlFor="urut-produk" className="mb-1.5 block text-sm leading-5 font-semibold">
+            Urutkan
+          </label>
+          <PilihanPolos
+            id="urut-produk"
+            value={urut}
+            onChange={(e) => terapkan({ urut: e.target.value === "terbaru" ? "" : e.target.value })}
+          >
+            {pilihan.map((p) => (
+              <option key={p.nilai} value={p.nilai}>
+                {p.label}
+              </option>
+            ))}
+          </PilihanPolos>
+        </div>
       </div>
     </form>
   );

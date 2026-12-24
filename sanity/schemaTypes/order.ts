@@ -184,6 +184,37 @@ export const orderType = defineType({
       validation: (rule) => rule.min(0),
     }),
     defineField({
+      name: "desain",
+      title: "Desain Custom",
+      description: "Terisi bila pelanggan memesan dengan desainnya sendiri.",
+      type: "object",
+      hidden: ({ document }) => !document?.desain,
+      fields: [
+        defineField({ name: "jenis", title: "Jenis", type: "string" }),
+        defineField({ name: "untuk", title: "Untuk", type: "string" }),
+        defineField({ name: "deskripsi", title: "Cerita Modelnya", type: "text" }),
+        defineField({ name: "bahan", title: "Bahan", type: "string" }),
+        defineField({ name: "anggaran", title: "Kisaran Anggaran", type: "string" }),
+        defineField({ name: "dibutuhkan", title: "Dibutuhkan Tanggal", type: "date" }),
+        defineField({
+          name: "referensi",
+          title: "Foto Referensi",
+          description: "Fotonya dibuka lewat panel admin. Di sini hanya kunci berkasnya.",
+          type: "array",
+          of: [
+            {
+              type: "object",
+              name: "lampiranRevisi",
+              fields: [
+                defineField({ name: "kunci", title: "Kunci Berkas", type: "string" }),
+                defineField({ name: "catatan", title: "Catatan", type: "text", rows: 2 }),
+              ],
+            },
+          ],
+        }),
+      ],
+    }),
+    defineField({
       name: "kesepakatanCustom",
       title: "Kesepakatan Custom",
       type: "text",

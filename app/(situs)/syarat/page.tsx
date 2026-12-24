@@ -61,6 +61,17 @@ export default async function HalamanSyarat() {
           ),
         },
         {
+          id: "desain-custom",
+          judul: "Desain custom",
+          isi: (
+            <p>
+              Harga desain custom mengikuti bahan, tingkat kerumitan, dan jumlah, lalu tampil di halaman
+              pesanan. Pembayaran pertama berarti kamu menyetujui harga dan catatannya. Selama belum membayar,
+              kamu bisa meminta perubahan atau tidak melanjutkan.
+            </p>
+          ),
+        },
+        {
           id: "pengerjaan",
           judul: "Perkiraan pengerjaan",
           isi: (

@@ -287,7 +287,7 @@ function DaftarMenu({ aktif }: { aktif: string | null }) {
           <Link
             href={m.href}
             aria-current={aktif === m.label ? "page" : undefined}
-            className="relative flex min-h-11 items-center px-3 text-sm transition-colors duration-200 hover:text-olive after:absolute after:inset-x-3 after:bottom-1.5 after:h-0.5 after:origin-left after:scale-x-0 after:bg-ink after:transition-transform after:duration-250 after:ease-out hover:after:scale-x-100 aria-[current]:font-semibold aria-[current]:after:scale-x-100"
+            className="relative flex min-h-11 items-center px-2 text-sm xl:px-3 transition-colors duration-200 hover:text-olive after:absolute after:inset-x-2 xl:after:inset-x-3 after:bottom-1.5 after:h-0.5 after:origin-left after:scale-x-0 after:bg-ink after:transition-transform after:duration-250 after:ease-out hover:after:scale-x-100 aria-[current]:font-semibold aria-[current]:after:scale-x-100"
           >
             {m.label}
           </Link>

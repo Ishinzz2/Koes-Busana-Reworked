@@ -104,8 +104,8 @@ export default async function Beranda() {
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <TombolTautan href="/pesanan" varian="terang">
-                Mulai pemesanan
+              <TombolTautan href="/desain-custom" varian="terang">
+                Kirim desainmu
               </TombolTautan>
               <TombolWa
                 varian="garisTerang"
@@ -118,8 +118,8 @@ export default async function Beranda() {
           <Langkah
             isi={[
               {
-                judul: "Pilih kebutuhan",
-                teks: "Pilih produk dari katalog beserta ukuran dan jumlahnya. Satu pesanan bisa berisi beberapa model.",
+                judul: "Pilih atau kirim desain",
+                teks: "Pilih model dari katalog, atau kirim foto referensi untuk dibuatkan dari desainmu sendiri.",
               },
               {
                 judul: "Kirim ukuran",

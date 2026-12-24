@@ -2,6 +2,7 @@ import "server-only";
 import { defineQuery } from "next-sanity";
 import { sanityPublicClient } from "@/sanity/lib/server";
 import { urlFor } from "@/sanity/lib/image";
+import { jenisDariSlug, penulisanJenis } from "@/lib/jenis";
 import { ambilPengaturan } from "@/lib/pengaturan-server";
 import { kelompokDari, tabelUkuranProduk, type BarisTabelUkuran, type AngkaDasar, type KelompokUkuran } from "@/lib/ukuran";
 
@@ -114,6 +115,8 @@ export type KunciUrutan = keyof typeof URUTAN;
 export async function ambilHalamanKatalog(input: {
   halaman: number;
   kategori: string | null;
+  /** Slug jenis busana; yang tidak dikenal diabaikan. */
+  jenis?: string | null;
   cari: string | null;
   urut: KunciUrutan;
 }): Promise<{ produk: Produk[]; total: number }> {
@@ -121,9 +124,15 @@ export async function ambilHalamanKatalog(input: {
   const kata = input.cari?.replace(/[*\\]/g, " ").trim();
   const saring = `_type == "product" && defined(slug.current) && isAvailable != false
     && ($kategori == null || category->slug.current == $kategori)
+    && ($jenis == null || lower(jenis) in $jenis)
     && ($pola == null || name match $pola)`;
   const mulai = (input.halaman - 1) * PER_HALAMAN;
-  const params = { kategori: input.kategori, pola: kata ? `${kata}*` : null };
+  const jenis = jenisDariSlug(input.jenis);
+  const params = {
+    kategori: input.kategori,
+    jenis: jenis ? penulisanJenis(jenis) : null,
+    pola: kata ? `${kata}*` : null,
+  };
 
   // Urutan berasal dari daftar tetap di atas, bukan dari masukan pengguna.
   const [produk, total] = await Promise.all([
@@ -135,6 +144,16 @@ export async function ambilHalamanKatalog(input: {
     sanityPublicClient.fetch<number>(`count(*[${saring}])`, params, opsi),
   ]);
   return { produk: await bentukSemua(produk), total };
+}
+
+/** Jenis setiap produk yang tampil di sebuah kategori, untuk pilihan filter. */
+export async function ambilJenisKategori(kategori: string | null): Promise<(string | null)[]> {
+  return sanityPublicClient.fetch<(string | null)[]>(
+    `*[_type == "product" && defined(slug.current) && isAvailable != false
+      && ($kategori == null || category->slug.current == $kategori)].jenis`,
+    { kategori },
+    opsi
+  );
 }
 
 /** Semua produk yang bisa dipesan, untuk langkah pertama pemesanan. */

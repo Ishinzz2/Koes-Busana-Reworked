@@ -18,8 +18,8 @@ export default function HalamanPrivasi() {
             <>
               <p>Akun: nama, email, nomor WhatsApp, dan kata sandi dalam bentuk teracak.</p>
               <p>
-                Pesanan: produk, ukuran badan, catatan, alamat kirim dan penagihan bila diisi, dan bukti transfer yang
-                kamu unggah.
+                Pesanan: produk, ukuran badan, catatan, alamat kirim dan penagihan bila diisi, serta bukti transfer,
+                foto revisi, dan foto referensi desain yang kamu unggah.
               </p>
             </>
           ),
@@ -49,7 +49,7 @@ export default function HalamanPrivasi() {
           judul: "Keamanan",
           isi: (
             <p>
-              Kata sandi tidak pernah disimpan dalam bentuk asli. Bukti pembayaran hanya bisa dibuka oleh
+              Kata sandi tidak pernah disimpan dalam bentuk asli. Bukti pembayaran dan foto yang kamu unggah hanya bisa dibuka oleh
               kamu dan admin toko. Situs ini hanya memakai cookie untuk menjaga kamu tetap masuk, bukan
               untuk iklan.
             </p>

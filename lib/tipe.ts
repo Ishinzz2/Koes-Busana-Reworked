@@ -1,5 +1,6 @@
 // Bentuk data pesanan yang dipakai bersama oleh server dan komponen klien.
 
+import type { DesainCustom } from "@/lib/desain";
 import type { Pengembalian } from "@/lib/pengembalian";
 import type { CaraUkur, JadwalUkur } from "@/lib/ukuran";
 
@@ -66,8 +67,11 @@ export type Revisi = {
   diajukanOleh: string;
   createdAt: string;
   /** Urutan lampiran menentukan alamat gambarnya: /api/revisi/{_id}/lampiran/{urutan}. */
-  lampiran: { _key: string; catatan: string | null }[];
+  lampiran: Lampiran[];
 };
+
+/** Berkas foto tidak disertakan; dibuka lewat route privat menurut urutannya. */
+export type Lampiran = { _key: string; catatan: string | null };
 
 export type Tagihan = {
   nomorInvoice: string;
@@ -110,6 +114,8 @@ export type DetailPesanan = {
   totalHarga: number;
   hargaDikonfirmasiAt?: string | null;
   kesepakatanCustom?: string | null;
+  /** Hanya pada pesanan desain custom. */
+  desain?: (DesainCustom & { referensi: Lampiran[] }) | null;
   stokTerpotong?: boolean | null;
   userId: string;
   email?: string | null;
