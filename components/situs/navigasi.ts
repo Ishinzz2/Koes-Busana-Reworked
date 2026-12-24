@@ -46,3 +46,23 @@ export function infoTurunan(pathname: string) {
   const cocok = halamanTurunan.find(([awalan]) => pathname.startsWith(awalan));
   return cocok ? { judul: cocok[1], kembali: cocok[2] } : null;
 }
+
+// Halaman yang tugasnya sudah selesai begitu ditinggalkan, jadi tidak dituju lagi.
+const sekaliLewat = [
+  "/masuk", "/daftar", "/lupa-sandi", "/reset-sandi", "/verifikasi-email",
+  "/simulasi-bayar", "/admin", "/studio", "/api",
+];
+
+/**
+ * Posisi halaman sebelumnya yang pantas dituju tombol kembali, atau -1 bila tidak ada.
+ * Filter dan nomor halaman pada alamat yang sama dilewati supaya sekali tekan benar-benar keluar.
+ */
+export function indeksKembali(riwayat: string[], kini: string): number {
+  const i = riwayat.findLastIndex((p) => p !== kini);
+  if (i < 0) return -1;
+  const asal = riwayat[i];
+  const dariForm = asal === "/pesanan" || asal === "/desain-custom";
+  // Panduan ukuran dibuka di tengah mengisi form, jadi boleh kembali ke form itu.
+  if (dariForm) return kini === "/panduan-ukuran" || kini.startsWith("/katalog") ? i : -1;
+  return sekaliLewat.some((s) => asal === s || asal.startsWith(`${s}/`)) ? -1 : i;
+}

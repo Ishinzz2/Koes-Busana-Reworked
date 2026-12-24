@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { ChevronLeft } from "lucide-react";
 import { PanduanUkur } from "@/components/situs/panduan-ukur";
+import { TombolKembali } from "@/components/situs/tombol-kembali";
 import { KepalaHalaman } from "@/components/ui/halaman";
 import { TombolTautan } from "@/components/ui/tombol";
 
@@ -18,6 +20,14 @@ const PERSIAPAN = [
 export default function HalamanPanduan() {
   return (
     <div className="wadah py-8 md:py-12">
+      {/* Di layar kecil tombol ini sudah ada di header. */}
+      <TombolKembali
+        href="/katalog"
+        className="mb-4 hidden min-h-11 items-center gap-1 text-sm font-semibold hover:underline lg:inline-flex"
+      >
+        <ChevronLeft aria-hidden className="size-4" />
+        Kembali
+      </TombolKembali>
       <KepalaHalaman eyebrow="Panduan ukuran" judul="Cara mengukur badan">
         Pilih pakaian yang akan dijahit, lalu ikuti titik ukurnya satu per satu. Ukur di atas pakaian yang pas.
       </KepalaHalaman>

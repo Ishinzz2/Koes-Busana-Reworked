@@ -12,6 +12,7 @@ import { useBahasa } from "./bahasa";
 import { Logo } from "./logo";
 import { infoTurunan, menuInformasi, menuUtama } from "./navigasi";
 import { useSesi } from "./sesi";
+import { TombolKembali } from "./tombol-kembali";
 
 const ikon = "grid size-11 place-items-center rounded-tombol hover:bg-linen";
 
@@ -56,14 +57,14 @@ export function Header() {
     <header className="tanpa-cetak sticky top-0 z-30 border-b border-line bg-paper">
       <div className="wadah flex h-14 items-center justify-between gap-4 lg:h-19">
         {turunan && (
-          <Link
+          <TombolKembali
             href={turunan.kembali}
             className="-ml-3 flex min-h-11 items-center pr-2 font-semibold lg:hidden"
           >
             <ChevronLeft aria-hidden className="m-3 size-5" />
             <span className="sr-only">Kembali dari </span>
             {turunan.judul}
-          </Link>
+          </TombolKembali>
         )}
         <div className={cn(turunan && "hidden lg:block")}>
           <Logo />
