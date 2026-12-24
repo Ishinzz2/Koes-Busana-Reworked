@@ -2,10 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Scissors } from "lucide-react";
 import { Lencana } from "@/components/ui/lencana";
-import { Tombol } from "@/components/ui/tombol";
 import { formatRupiah, tanggalWib } from "@/lib/format";
 import { usePengaturan } from "@/components/situs/pengaturan";
 
@@ -39,8 +38,6 @@ export function RingkasanPesan({
   alamatTerisi = false,
   skemaPembayaran = "lunas",
   pakaiUkuranStandar = true,
-  kodeDiskon = "",
-  onUbahDiskon,
 }: {
   baris: BarisPesan[];
   children?: ReactNode;
@@ -50,11 +47,8 @@ export function RingkasanPesan({
   skemaPembayaran?: "lunas" | "dp";
   /** False bila memakai ukuran badan: label S/M/L tidak ditampilkan. */
   pakaiUkuranStandar?: boolean;
-  kodeDiskon?: string;
-  onUbahDiskon?: (kode: string) => void;
 }) {
   const { dpPersen } = usePengaturan();
-  const [infoDiskon, setInfoDiskon] = useState<string | null>(null);
   const subtotal = totalPerkiraan(baris);
   const adaKonsultasi = baris.some((b) => b.produk.harga === null);
   const pengerjaan = [...new Set(baris.map((b) => b.produk.pengerjaan).filter(Boolean))];
@@ -64,14 +58,6 @@ export function RingkasanPesan({
 
 
   const kodeInvoice = `INV-KB-${tanggalWib().replaceAll("-", "")}`;
-
-  function terapkanDiskon() {
-    if (!kodeDiskon.trim()) {
-      setInfoDiskon("Masukkan kode diskon terlebih dahulu.");
-      return;
-    }
-    setInfoDiskon("Kode diskon tidak ditemukan atau belum berlaku untuk pesanan ini.");
-  }
 
   return (
     <aside className="rounded-panel border border-line bg-linen/70 p-5 md:p-6 lg:sticky lg:top-24">
@@ -125,31 +111,6 @@ export function RingkasanPesan({
             </Link>
           </div>
 
-          {/* Kode Diskon */}
-          <div className="mb-5">
-            <div className="flex gap-2">
-              <input
-                type="text"
-                aria-label="Kode diskon"
-                placeholder="Kode diskon"
-                value={kodeDiskon}
-                onChange={(e) => {
-                  onUbahDiskon?.(e.target.value);
-                  if (infoDiskon) setInfoDiskon(null);
-                }}
-                className="min-h-11 min-w-0 flex-1 rounded-tombol border border-line-strong bg-white px-3.5 text-sm text-ink placeholder:text-muted"
-              />
-              <Tombol
-                type="button"
-                varian="garis"
-                onClick={terapkanDiskon}
-                className="min-h-11 bg-beige-2 px-5 hover:bg-beige-1"
-              >
-                Pakai
-              </Tombol>
-            </div>
-            {infoDiskon && <p className="mt-1.5 text-xs text-muted">{infoDiskon}</p>}
-          </div>
         </>
       )}
 

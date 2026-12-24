@@ -371,8 +371,7 @@ export function FormPemesanan({
         mode="form"
         pengambilan={draf.pengambilan}
         alamatTerisi={alamatTerisi}
-        kodeDiskon={draf.kodeDiskon}
-        onUbahDiskon={(kodeDiskon) => ubah({ kodeDiskon })}
+
       />
     </form>
   );

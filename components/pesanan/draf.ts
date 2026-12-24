@@ -39,7 +39,6 @@ export type Draf = {
   alamatPenagihan: Alamat;
   skemaPembayaran: "lunas" | "dp";
   metodePembayaran: "qris" | "transfer" | "butik";
-  kodeDiskon: string;
 };
 
 const KUNCI = "koes-draf-pesanan";
@@ -64,7 +63,6 @@ export const drafKosong: Draf = {
   alamatPenagihan: alamatKosong,
   skemaPembayaran: "lunas",
   metodePembayaran: "qris",
-  kodeDiskon: "",
 };
 
 export const pakaiAlamatAkun = (d: Draf, akun: Alamat | null) => akun !== null && !d.alamatBaru;
