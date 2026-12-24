@@ -33,6 +33,7 @@ export default async function HalamanProduk({ params }: PageProps<"/katalog/[slu
   const produk = await ambilProduk((await params).slug);
   if (!produk) notFound();
   const { slug, name, kategori, jenis, price, sizes, tersedia } = produk;
+  const ukuranWajib = titikWajib([produk.kelompokUkuran]);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -147,14 +148,16 @@ export default async function HalamanProduk({ params }: PageProps<"/katalog/[slu
             Lihat cara mengukur
           </Link>
         </div>
-        <ul className="divide-y divide-line border-y border-line">
-          {titikWajib([produk.kelompokUkuran]).map((u) => (
-            <li key={u} className="flex justify-between py-3 text-sm">
-              {u}
-              <span className="text-muted">cm atau inci</span>
-            </li>
-          ))}
-        </ul>
+        <div>
+          <p className="text-sm text-muted">{ukuranWajib.length} ukuran, dalam cm atau inci</p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {ukuranWajib.map((u) => (
+              <li key={u} className="rounded-full border border-line bg-panel px-3 py-1.5 text-sm">
+                {u}
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
     </div>
   );
