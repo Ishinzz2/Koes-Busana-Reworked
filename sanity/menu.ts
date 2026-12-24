@@ -1,4 +1,5 @@
 import type { StructureResolver } from "sanity/structure";
+import { apiVersion } from "./lib/konfigurasi";
 import { tipePublik } from "./lib/privat";
 
 /**
@@ -7,7 +8,9 @@ import { tipePublik } from "./lib/privat";
  *
  * `authToken` sengaja tidak ada: isinya hanya hash token masuk.
  */
-export const KELOMPOK_MENU: { id: string; judul: string; tipe: [tipe: string, judul: string][] }[] = [
+type DaftarMenu = [tipe: string, judul: string, saring?: { id: string; groq: string }];
+
+export const KELOMPOK_MENU: { id: string; judul: string; tipe: DaftarMenu[] }[] = [
   {
     id: "katalog",
     judul: "Katalog",
@@ -52,7 +55,8 @@ export const KELOMPOK_MENU: { id: string; judul: string; tipe: [tipe: string, ju
     id: "lainnya",
     judul: "Akun dan lainnya",
     tipe: [
-      ["user", "Pengguna"],
+      ["user", "Admin", { id: "admin", groq: 'role == "admin"' }],
+      ["user", "Pelanggan", { id: "pelanggan", groq: 'role != "admin"' }],
       ["sizeProfile", "Profil ukuran"],
       ["wishes", "Wishlist"],
       ["notification", "Notifikasi"],
@@ -75,10 +79,18 @@ export const menuStudio: StructureResolver = (S) =>
               .id(id)
               .title(judul)
               .items(
-                tipe.map(([nama, judulTipe]) => {
-                  const daftar = S.documentTypeList(nama).title(judulTipe);
+                tipe.map(([nama, judulTipe, saring]) => {
+                  const daftar = saring
+                    ? S.documentList()
+                        .id(saring.id)
+                        .title(judulTipe)
+                        .schemaType(nama)
+                        .filter(`_type == $tipe && ${saring.groq}`)
+                        .params({ tipe: nama })
+                        .apiVersion(apiVersion)
+                    : S.documentTypeList(nama).title(judulTipe);
                   return S.listItem()
-                    .id(nama)
+                    .id(saring?.id ?? nama)
                     .title(judulTipe)
                     .schemaType(nama)
                     .child(
