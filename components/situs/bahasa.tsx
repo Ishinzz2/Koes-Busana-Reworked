@@ -32,7 +32,12 @@ const KAMUS_EN: Record<string, string> = {
   "Desain custom": "Custom design",
   "Kirim desainmu": "Send your design",
   "Jenis baju": "Garment type",
-  "Semua jenis": "All types",
+  "Semua jenis baju": "All types",
+  "Ukuran": "Size",
+  "Harga": "Price",
+  "Warna": "Color",
+  "Model serupa": "Similar items",
+  "Hapus semua": "Clear all",
   "Layanan": "Services",
   "Beranda": "Home",
   "Katalog": "Catalog",
@@ -159,8 +164,7 @@ const KAMUS_EN: Record<string, string> = {
   "Konsultasi Custom via WhatsApp": "Custom Consultation via WhatsApp",
   "Anda akan diarahkan langsung ke chat WhatsApp penjahit Koes Busana.":
     "You will be redirected directly to our Koes Busana tailor on WhatsApp.",
-  "Kode diskon": "Discount code",
-  "Pakai": "Apply",
+
   "Subtotal": "Subtotal",
   "Subtotal produk": "Product subtotal",
   "Estimasi jahit / persiapan": "Estimated tailoring / prep",
@@ -187,6 +191,8 @@ const KAMUS_REGEX: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^Konfirmasi & Bayar — (.+)$/, (m) => `Confirm & Pay — ${m[1]}`],
   [/^(\d+)\s+model\s*·\s*(\d+)\s+potong$/, (m) => `${m[1]} model(s) · ${m[2]} item(s)`],
   [/^Bayar DP \((\d+)%\)$/, (m) => `Pay Deposit (${m[1]}%)`],
+  [/^(\d+) produk ditampilkan(?: untuk “(.*)”)?$/, (m) => `${m[1]} product(s) shown${m[2] ? ` for “${m[2]}”` : ""}`],
+  [/^Lihat (\d+) produk$/, (m) => `Show ${m[1]} product(s)`],
   [/^Ukuran\s+(.+)$/, (m) => `Size ${m[1]}`],
   [/^(\d+)\s*–\s*(\d+)\s*hari kerja$/, (m) => `${m[1]} – ${m[2]} business days`],
 ];
@@ -205,7 +211,8 @@ function terjemahkanTeks(asli: string): string {
   return asli;
 }
 
-const teksAsli = new WeakMap<Text, string>();
+/** Teks Indonesia setiap node dan terjemahan yang terakhir ditulis ke sana. */
+const tercatat = new WeakMap<Text, { asli: string; hasil: string }>();
 
 function terapkanBahasaDom(bahasa: Bahasa) {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
@@ -228,20 +235,18 @@ function terapkanBahasaDom(bahasa: Bahasa) {
   }
 
   for (const node of nodes) {
+    const nilai = node.nodeValue ?? "";
+    const lama = tercatat.get(node);
+    // Isi yang berbeda dari terjemahan kita berarti React baru saja memperbaruinya.
+    const utuh = lama?.hasil === nilai;
     if (bahasa === "en") {
-      if (!teksAsli.has(node)) {
-        teksAsli.set(node, node.nodeValue ?? "");
-      }
-      const orig = teksAsli.get(node) ?? "";
-      const baru = terjemahkanTeks(orig);
-      if (baru !== node.nodeValue) {
-        node.nodeValue = baru;
-      }
-    } else if (teksAsli.has(node)) {
-      const orig = teksAsli.get(node) ?? "";
-      if (node.nodeValue !== orig) {
-        node.nodeValue = orig;
-      }
+      if (utuh) continue;
+      const hasil = terjemahkanTeks(nilai);
+      tercatat.set(node, { asli: nilai, hasil });
+      if (hasil !== nilai) node.nodeValue = hasil;
+    } else if (lama) {
+      if (utuh && lama.asli !== nilai) node.nodeValue = lama.asli;
+      tercatat.delete(node);
     }
   }
 }
@@ -272,7 +277,7 @@ export function BahasaProvider({ children }: { children: ReactNode }) {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => terapkanBahasaDom("en"));
     });
-    obs.observe(document.body, { childList: true, subtree: true });
+    obs.observe(document.body, { childList: true, characterData: true, subtree: true });
     return () => {
       cancelAnimationFrame(frame);
       obs.disconnect();

@@ -80,7 +80,7 @@ Uang dari pesanan batal dan kelebihan bayar tampil di Ringkasan sampai dicatat k
 
 Titik ukur yang wajib diisi mengikuti `kelompokUkuran` produk, diatur di `/admin/produk` atau Studio. Daftarnya ada di `lib/ukuran.ts`. Produk lama tanpa isian ini ditebak dari jenis busananya.
 
-Pilihan filter jenis baju di katalog dan di form desain custom berasal dari `lib/jenis.ts`. Isian `jenis` produk harus sama dengan salah satu nama di sana supaya produknya muncul di filter.
+Pilihan filter jenis baju di katalog dan di form desain custom berasal dari `lib/jenis.ts`. Isian `jenis` produk harus sama dengan salah satu nama di sana supaya produknya muncul di filter. Pilihan warna ada di `lib/warna.ts` dan rentang harga di `lib/saringan.ts`.
 
 ## Menyiapkan produksi
 

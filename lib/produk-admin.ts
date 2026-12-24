@@ -2,6 +2,7 @@ import "server-only";
 import { idPrivat } from "@/sanity/lib/privat";
 import { sanityServerClient } from "@/sanity/lib/server";
 import { GalatApi } from "@/lib/api";
+import { warnaProduk } from "@/lib/katalog";
 import { rujuk } from "@/lib/kunci";
 import { ambilPengaturan } from "@/lib/pengaturan-server";
 import { kelompokDari, tabelUkuranProduk, type BarisTabelUkuran, type KelompokUkuran } from "@/lib/ukuran";
@@ -17,6 +18,7 @@ export type IsianProduk = {
   jenis: string;
   kelompokUkuran: KelompokUkuran;
   bahan: string;
+  warna: string[];
   pengerjaan: string;
   tersedia: boolean;
   tabelUkuran: BarisTabelUkuran[];
@@ -46,7 +48,9 @@ export async function ambilProdukAdmin(): Promise<RingkasProduk[]> {
   );
 }
 
-type DetailDb = Omit<IsianProduk, "tabelUkuran" | "kelompokUkuran"> & {
+type DetailDb = Omit<IsianProduk, "tabelUkuran" | "kelompokUkuran" | "warna"> & {
+  warna: string[] | null;
+  adaFoto: boolean;
   kelompokUkuran: string | null;
   _id: string;
   slug: string;
@@ -62,7 +66,7 @@ export async function ambilDetailProduk(id: string) {
       "harga": price, "kategoriId": category._ref, "kategoriSlug": category->slug.current,
       "jenis": coalesce(jenis, ""), kelompokUkuran, "bahan": coalesce(bahan, ""),
       "pengerjaan": coalesce(pengerjaan, ""), "tersedia": isAvailable != false,
-      "sizes": coalesce(sizes, []), tabelUkuran,
+      "sizes": coalesce(sizes, []), tabelUkuran, warna, "adaFoto": count(images[defined(asset)]) > 0,
       "kebutuhan": *[_type == "materialRequirement" && product._ref == ^._id]{
         "materialId": material._ref, "jumlah": kebutuhanPerUnit
       }
@@ -70,7 +74,7 @@ export async function ambilDetailProduk(id: string) {
     { id }
   );
   if (!p) return null;
-  const { sizes, kategoriSlug, _id, slug, tabelUkuran, ...isian } = p;
+  const { sizes, kategoriSlug, _id, slug, tabelUkuran, warna, adaFoto, ...isian } = p;
   const kelompokUkuran = kelompokDari(p);
   const { angkaDasar } = await ambilPengaturan();
   return {
@@ -78,6 +82,7 @@ export async function ambilDetailProduk(id: string) {
     slug,
     isian: {
       ...isian,
+      warna: warnaProduk({ slug, warna, adaFoto: Boolean(adaFoto) }),
       kelompokUkuran,
       tabelUkuran: tabelUkuranProduk({ sizes, kategoriSlug, kelompokUkuran, tabelUkuran }, angkaDasar),
     },
@@ -123,6 +128,7 @@ export async function simpanProduk(id: string, isi: IsianProduk): Promise<{ slug
         jenis: isi.jenis,
         kelompokUkuran: isi.kelompokUkuran,
         bahan: isi.bahan,
+        warna: isi.warna,
         pengerjaan: isi.pengerjaan,
         isAvailable: isi.tersedia,
         sizes: isi.tabelUkuran.map((b) => b.ukuran),

@@ -7,6 +7,7 @@ import { Pesan } from "@/components/ui/halaman";
 import { Area, Isian, Pilihan, PilihanPolos, kelasIsian } from "@/components/ui/isian";
 import { JudulKartu, Kartu } from "@/components/ui/kartu";
 import { Tombol } from "@/components/ui/tombol";
+import { TombolSaring } from "@/components/ui/tombol-saring";
 import type { Bahan } from "@/lib/admin-data";
 import { cn } from "@/lib/cn";
 import { formatRupiah } from "@/lib/format";
@@ -20,6 +21,7 @@ import {
   titikWajib,
   type KelompokUkuran,
 } from "@/lib/ukuran";
+import { WARNA } from "@/lib/warna";
 
 const keTeks = (n: number) => String(n).replace(".", ",");
 const keAngka = (teks: string) => Number(teks.trim().replace(",", "."));
@@ -58,6 +60,7 @@ export function FormProdukAdmin({
     jenis: awal.jenis,
     kelompokUkuran: awal.kelompokUkuran,
     bahan: awal.bahan,
+    warna: awal.warna,
     pengerjaan: awal.pengerjaan,
     tersedia: awal.tersedia,
   });
@@ -182,6 +185,27 @@ export function FormProdukAdmin({
             value={umum.deskripsi}
             onChange={(e) => ubah({ deskripsi: e.target.value })}
           />
+          <fieldset className="sm:col-span-2">
+            <legend className="mb-1.5 text-sm font-semibold">Warna</legend>
+            <div className="flex flex-wrap gap-2">
+              {WARNA.map(({ nama, hex }) => {
+                const aktif = umum.warna.includes(nama);
+                return (
+                  <TombolSaring
+                    key={nama}
+                    aktif={aktif}
+                    contoh={hex}
+                    onClick={() =>
+                      ubah({ warna: aktif ? umum.warna.filter((w) => w !== nama) : [...umum.warna, nama] })
+                    }
+                  >
+                    {nama}
+                  </TombolSaring>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-sm text-muted">Dipakai filter warna di katalog.</p>
+          </fieldset>
         </div>
         <label className="mt-5 flex items-center gap-3 text-sm font-semibold">
           <input

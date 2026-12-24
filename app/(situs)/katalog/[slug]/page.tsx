@@ -3,12 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormProduk } from "@/components/situs/form-produk";
 import { Galeri } from "@/components/situs/galeri";
+import { KisiProduk } from "@/components/situs/kartu-produk";
 import { TombolWa } from "@/components/situs/tautan-wa";
 import { TombolWishlist } from "@/components/situs/tombol-wishlist";
 import { Remah } from "@/components/ui/halaman";
 import { Lencana } from "@/components/ui/lencana";
 import { formatRupiah } from "@/lib/format";
-import { ambilProduk, ambilSemuaProduk } from "@/lib/katalog";
+import { ambilProduk, ambilProdukSerupa, ambilSemuaProduk } from "@/lib/katalog";
 import { siteUrl } from "@/lib/site";
 import { titikWajib } from "@/lib/ukuran";
 
@@ -34,6 +35,7 @@ export default async function HalamanProduk({ params }: PageProps<"/katalog/[slu
   if (!produk) notFound();
   const { slug, name, kategori, jenis, price, sizes, tersedia } = produk;
   const ukuranWajib = titikWajib([produk.kelompokUkuran]);
+  const serupa = await ambilProdukSerupa(produk);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -84,9 +86,10 @@ export default async function HalamanProduk({ params }: PageProps<"/katalog/[slu
           <h1 className="judul-1 mt-2">{name}</h1>
           {produk.description && <p className="mt-3 text-muted">{produk.description}</p>}
 
-          <dl className="mt-6 grid grid-cols-3 gap-4">
+          <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
             {[
               ["Bahan", produk.bahan],
+              ["Warna", produk.warna.join(", ")],
               ["Ukuran", sizes.join(" · ")],
               ["Pengerjaan", produk.pengerjaan],
             ]
@@ -159,6 +162,15 @@ export default async function HalamanProduk({ params }: PageProps<"/katalog/[slu
           </ul>
         </div>
       </section>
+
+      {serupa.length > 0 && (
+        <section aria-labelledby="judul-serupa" className="mt-12 md:mt-20">
+          <h2 id="judul-serupa" className="judul-3 mb-5 md:mb-8">
+            Model serupa
+          </h2>
+          <KisiProduk produk={serupa} />
+        </section>
+      )}
     </div>
   );
 }

@@ -4,10 +4,11 @@ import path from "node:path";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { AKUN_CONTOH, idUserDari } from "@/data/contoh";
 import { JENIS_BUSANA, jenisDariSlug, pilihanJenis } from "@/lib/jenis";
-import { ambilHalamanKatalog, ambilJenisKategori } from "@/lib/katalog";
+import { ambilHalamanKatalog, ambilProduk, ambilProdukSerupa } from "@/lib/katalog";
 import { bacaLampiran, simpanLampiran } from "@/lib/lampiran";
 import { ambilPesananByNomor } from "@/lib/pesanan-baca";
 import { buatPesananDesain, tetapkanHarga, type MasukanDesain } from "@/lib/pesanan-tulis";
+import type { Saringan } from "@/lib/saringan";
 import { kelompokDari, titikWajib } from "@/lib/ukuran";
 import { sanityServerClient } from "@/sanity/lib/server";
 
@@ -79,8 +80,8 @@ describe("pesanan desain custom", () => {
 });
 
 describe("filter jenis baju", () => {
-  const cari = (kategori: string | null, jenis: string | null) =>
-    ambilHalamanKatalog({ halaman: 1, kategori, jenis, cari: null, urut: "nama" });
+  const cari = (kategori: string | null, jenis: string | null, lain: Partial<Saringan> & { cari?: string } = {}) =>
+    ambilHalamanKatalog({ halaman: 1, kategori, jenis, ukuran: [], warna: [], cari: null, urut: "nama", ...lain });
 
   it("menyaring produk menurut kategori dan jenis", async () => {
     expect((await cari("pria", "kemeja")).produk.map((p) => p.name)).toEqual([
@@ -93,7 +94,7 @@ describe("filter jenis baju", () => {
   });
 
   it("menghitung jenis yang ada dan menawarkan sisanya sebagai custom", async () => {
-    const { ada, kosong } = pilihanJenis(await ambilJenisKategori("wanita"), "wanita");
+    const { ada, kosong } = pilihanJenis((await cari("wanita", null)).jenisProduk, "wanita");
     expect(ada).toEqual([
       { slug: "dress", nama: "Dress", jumlah: 1 },
       { slug: "celana", nama: "Celana", jumlah: 1 },
@@ -109,5 +110,38 @@ describe("filter jenis baju", () => {
     expect(new Set(tulisan).size).toBe(tulisan.length);
     expect(jenisDariSlug("tidak-ada")).toBeNull();
     expect(kelompokDari({ jenis: "Polo" })).toBe("atasan");
+  });
+
+  it("menggabungkan ukuran, harga, warna, dan pencarian", async () => {
+    const nama = async (lain: Parameters<typeof cari>[2]) =>
+      (await cari("pria", null, lain)).produk.map((p) => p.name);
+    expect(await nama({ ukuran: ["XXL"] })).toEqual(["Kemeja Polos Katun", "Setelan Formal"]);
+    // Batas bawah ikut terhitung: kemeja Rp 150.000 masuk rentang kedua.
+    expect(await nama({ harga: "150rb-200rb" })).toEqual([
+      "Celana Chino Slim",
+      "Kemeja Linen Natural",
+      "Kemeja Polos Katun",
+    ]);
+    expect(await nama({ warna: ["Biru", "Cokelat"] })).toEqual(["Celana Chino Slim", "Kemeja Polos Katun"]);
+    expect(await nama({ ukuran: ["XXL"], warna: ["Biru"], cari: "kemeja" })).toEqual(["Kemeja Polos Katun"]);
+    expect(await nama({ ukuran: ["XXL"], warna: ["Cokelat"] })).toEqual([]);
+  });
+
+  it("angka di pilihan sama dengan hasil bila pilihan itu ditekan", async () => {
+    const { pilihan } = await cari("pria", null, { warna: ["Krem"] });
+    expect(pilihan.ukuran.map((u) => u.nilai)).toEqual(["S", "M", "L", "XL", "XXL"]);
+    for (const u of pilihan.ukuran) {
+      expect((await cari("pria", null, { warna: ["Krem"], ukuran: [u.nilai] })).total).toBe(u.jumlah);
+    }
+    for (const h of pilihan.harga) {
+      expect((await cari("pria", null, { warna: ["Krem"], harga: h.nilai })).total).toBe(h.jumlah);
+    }
+  });
+
+  it("menampilkan model serupa tanpa produk itu sendiri", async () => {
+    const serupa = await ambilProdukSerupa((await ambilProduk("kemeja-polos-katun"))!);
+    expect(serupa).toHaveLength(4);
+    expect(serupa[0].name).toBe("Kemeja Linen Natural");
+    expect(serupa.map((p) => p.slug)).not.toContain("kemeja-polos-katun");
   });
 });

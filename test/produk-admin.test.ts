@@ -20,6 +20,7 @@ it("menyimpan ukuran, angka, dan bahan, lalu tampil di katalog", async () => {
   await simpanProduk(ID, {
     ...isian,
     harga: 199_000,
+    warna: ["Biru tua"],
     tabelUkuran: [{ ukuran: "XXXL", angka: [{ namaUkuran: "Lingkar dada", nilai: 122.5 }] }],
     kebutuhan: [{ materialId: "privat.material.katun", jumlah: 2 }],
   });
@@ -27,6 +28,7 @@ it("menyimpan ukuran, angka, dan bahan, lalu tampil di katalog", async () => {
   const katalog = await ambilProduk("kemeja-linen-natural");
   expect(katalog).toMatchObject({
     price: 199_000,
+    warna: ["Biru tua"],
     sizes: ["XXXL"],
     tabelUkuran: [{ ukuran: "XXXL", angka: [{ namaUkuran: "Lingkar dada", nilai: 122.5 }] }],
   });
@@ -37,8 +39,10 @@ it("menyimpan ukuran, angka, dan bahan, lalu tampil di katalog", async () => {
 
 it("menghapus harga dan menolak bahan yang tidak ada", async () => {
   const { isian } = (await ambilDetailProduk(ID))!;
-  await simpanProduk(ID, { ...isian, harga: null });
+  await simpanProduk(ID, { ...isian, harga: null, warna: [] });
   expect((await ambilProduk("kemeja-linen-natural"))!.price ?? null).toBeNull();
+  // Warna yang dikosongkan admin tidak kembali ke warna foto bawaan.
+  expect((await ambilProduk("kemeja-linen-natural"))!.warna).toEqual([]);
   await expect(
     simpanProduk(ID, { ...isian, kebutuhan: [{ materialId: "tidak-ada", jumlah: 1 }] })
   ).rejects.toThrow("bahan");
