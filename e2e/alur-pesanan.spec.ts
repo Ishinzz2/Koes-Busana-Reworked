@@ -135,7 +135,10 @@ test("panduan ukuran dan form pemesanan muat di layar ponsel", async ({ page }) 
   const lebar = () => page.evaluate(() => document.documentElement.scrollWidth);
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/panduan-ukuran");
-  await expect(page.locator("main ol svg")).toHaveCount(24);
+  await page.getByLabel("Pakaian yang dijahit").selectOption("rok");
+  await expect(page.getByRole("list", { name: "Titik ukur" }).getByRole("button")).toHaveCount(4);
+  await page.getByRole("button", { name: "Berikutnya" }).click();
+  await expect(page.getByText("2 dari 4")).toBeVisible();
   expect(await lebar()).toBeLessThanOrEqual(375);
 
   await masuk(page, "pelanggan", "/katalog");
