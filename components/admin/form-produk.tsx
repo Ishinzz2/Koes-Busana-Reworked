@@ -425,7 +425,7 @@ function EditorResep({
             Tambah bahan
           </Tombol>
         ) : (
-          <p className="text-sm text-muted">Semua bahan sudah dipakai. Bahan baru ditambah di Inventaris.</p>
+          <p className="text-sm text-muted">Semua bahan sudah dipakai. Bahan baru ditambah di Stok bahan.</p>
         )}
         {resep.length > 0 && (
           <p className="text-sm">

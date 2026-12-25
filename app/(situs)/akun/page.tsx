@@ -18,7 +18,7 @@ const menuPelanggan = [
   ["Wishlist", "Model yang kamu simpan", "/wishlist"],
 ];
 const menuAdmin = [
-  ["Panel admin", "Pesanan, pembayaran, inventaris, dan deadline", "/admin"],
+  ["Panel admin", "Pesanan, produk, stok, dan laporan", "/admin"],
   ["Keamanan", "Verifikasi dua langkah", "/admin/keamanan"],
 ];
 

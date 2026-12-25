@@ -139,7 +139,7 @@ export default async function LaporanAdmin({ searchParams }: PageProps<"/admin/l
           {h.hppBelumLengkap} pesanan selesai tidak punya catatan pemakaian bahan atau memakai bahan tanpa
           harga beli. Lengkapi harga di halaman{" "}
           <Link href="/admin/inventaris" className="font-semibold underline">
-            Inventaris
+            Stok bahan
           </Link>{" "}
           agar laba lebih akurat.
         </Pesan>
