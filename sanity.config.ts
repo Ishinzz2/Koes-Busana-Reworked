@@ -18,10 +18,16 @@ export default defineConfig({
   // Di luar katalog, Studio hanya menampilkan data: isian terkunci, tanpa tombol
   // buat, terbitkan, gandakan, atau hapus.
   document: {
-    actions: (bawaan, { schemaType }) => (tipePublik(schemaType) ? bawaan : []),
+    actions: (bawaan, { schemaType }) => {
+      if (!tipePublik(schemaType)) return [];
+      // Tampilan beranda hanya satu, jadi tidak bisa digandakan atau dihapus.
+      return schemaType === "beranda"
+        ? bawaan.filter(({ action }) => action && ["publish", "discardChanges", "restore"].includes(action))
+        : bawaan;
+    },
   },
   schema: {
     types: schemaTypes.map((t) => (tipePublik(t.name) ? t : { ...t, readOnly: true })),
-    templates: (bawaan) => bawaan.filter((t) => tipePublik(t.schemaType)),
+    templates: (bawaan) => bawaan.filter((t) => tipePublik(t.schemaType) && t.schemaType !== "beranda"),
   },
 });

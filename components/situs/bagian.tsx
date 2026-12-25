@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
@@ -29,9 +30,11 @@ export function KepalaBagian({
       {href && (
         <Link
           href={href}
-          className="flex min-h-11 shrink-0 items-center gap-2 text-sm font-semibold hover:underline"
+          className="group -mr-3 flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 text-sm font-semibold hover:underline sm:mr-0"
         >
-          Lihat semua <ArrowRight aria-hidden className="size-4" />
+          {/* Di ponsel cukup panahnya, supaya judul tidak terhimpit. */}
+          <span className="sr-only sm:not-sr-only">Lihat semua</span>
+          <ArrowRight aria-hidden className="size-5 transition-transform duration-200 group-hover:translate-x-1 sm:size-4" />
         </Link>
       )}
     </div>
@@ -40,7 +43,14 @@ export function KepalaBagian({
 
 const warna = ["bg-beige-1", "bg-beige-2", "bg-beige-3", "bg-beige-4"];
 
-export function KartuKategori({ kategori }: { kategori: Kategori[] }) {
+export function KartuKategori({
+  kategori,
+  foto = {},
+}: {
+  kategori: Kategori[];
+  /** Foto busana per slug kategori. */
+  foto?: Record<string, string | undefined>;
+}) {
   return (
     <ul className="grid grid-cols-2 gap-2.5 md:gap-6 lg:grid-cols-4">
       {kategori.slice(0, 4).map((k, i) => (
@@ -48,17 +58,31 @@ export function KartuKategori({ kategori }: { kategori: Kategori[] }) {
           <Link
             href={`/katalog?kategori=${k.slug}`}
             className={cn(
-              "group flex h-full min-h-36 flex-col rounded-kartu p-4 md:min-h-50 md:p-6",
+              "group flex h-full min-h-36 flex-col overflow-hidden rounded-kartu md:min-h-50",
               warna[i]
             )}
           >
-            <span aria-hidden className="text-sm font-semibold">
-              0{i + 1}
-            </span>
-            <span className="judul-3 mt-auto pt-6">{k.title}</span>
-            <span className="mt-1 text-sm">{k.description}</span>
-            <span className="mt-3 hidden items-center gap-2 text-sm font-semibold group-hover:underline md:flex">
-              Lihat koleksi <ArrowRight aria-hidden className="size-4" />
+            {foto[k.slug] && (
+              <span aria-hidden className="relative block aspect-5/4 shrink-0 overflow-hidden">
+                <Image
+                  src={foto[k.slug]!}
+                  alt=""
+                  fill
+                  sizes="(min-width: 1024px) 300px, 50vw"
+                  className="object-cover object-[center_45%] transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                />
+              </span>
+            )}
+            <span className="flex grow flex-col p-4 md:p-6">
+              <span className={cn("judul-3", !foto[k.slug] && "mt-auto")}>{k.title}</span>
+              <span className="mt-1 text-sm leading-5">{k.description}</span>
+              <span className="mt-auto hidden items-center gap-2 pt-4 text-sm font-semibold group-hover:underline md:flex">
+                Lihat koleksi
+                <ArrowRight
+                  aria-hidden
+                  className="size-4 transition-transform duration-200 group-hover:translate-x-1"
+                />
+              </span>
             </span>
           </Link>
         </li>
@@ -72,11 +96,11 @@ export function Langkah({ isi }: { isi: { judul: string; teks: string }[] }) {
     <ol className="grid gap-8 md:grid-cols-3 md:gap-6">
       {isi.map(({ judul, teks }, i) => (
         <li key={judul} className="border-t border-current/25 pt-4">
-          <span aria-hidden className="text-sm font-semibold">
-            0{i + 1}
+          <span aria-hidden className="font-serif text-3xl leading-none font-light opacity-70">
+            {i + 1}
           </span>
-          <h3 className="judul-4 mt-2">{judul}</h3>
-          <p className="mt-1 text-sm opacity-85">{teks}</p>
+          <h3 className="judul-3 mt-4">{judul}</h3>
+          <p className="mt-2 max-w-sm opacity-85">{teks}</p>
         </li>
       ))}
     </ol>

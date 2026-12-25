@@ -1,3 +1,4 @@
+import { berandaType } from "./beranda";
 import { categoryType } from "./category";
 import { productType } from "./product";
 import { userType } from "./user";
@@ -13,6 +14,7 @@ import { pengembalianType } from "./pengembalian";
 import { wishesType } from "./wishes";
 
 export const schemaTypes = [
+  berandaType,
   categoryType,
   productType,
   userType,
