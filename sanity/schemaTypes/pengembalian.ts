@@ -1,4 +1,5 @@
 import { defineField, defineType } from "sanity";
+import { formatRupiah, formatTanggal } from "../../lib/format";
 
 /**
  * Uang yang sudah dikembalikan ke pelanggan. Dibuat bersama perubahan
@@ -36,5 +37,11 @@ export const pengembalianType = defineType({
     defineField({ name: "dicatatOleh", title: "Dicatat Oleh", type: "reference", to: [{ type: "user" }] }),
     defineField({ name: "createdAt", title: "Dibuat", type: "datetime" }),
   ],
-  preview: { select: { title: "tanggal", subtitle: "jumlah" } },
+  preview: {
+    select: { jumlah: "jumlah", tanggal: "tanggal", nomor: "order.nomorPesanan" },
+    prepare: ({ jumlah, tanggal, nomor }) => ({
+      title: formatRupiah(jumlah ?? 0),
+      subtitle: [nomor, formatTanggal(tanggal)].filter(Boolean).join(" · "),
+    }),
+  },
 });

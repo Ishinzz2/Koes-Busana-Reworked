@@ -1,4 +1,6 @@
 import { defineField, defineType } from "sanity";
+import { labelStatusBayar } from "../../lib/admin-labels";
+import { formatRupiah, formatTanggal } from "../../lib/format";
 
 // TIGA TABEL TRANSAKSI (kebutuhan tugas: transaksi lewat 3 tabel):
 //   1. invoice           — tagihan per pesanan (total, DP, dibayar, sisa, status)
@@ -84,7 +86,13 @@ export const invoiceType = defineType({
     defineField({ name: "updatedAt", title: "Diperbarui", type: "datetime" }),
   ],
   preview: {
-    select: { title: "nomorInvoice", subtitle: "statusBayar" },
+    select: { title: "nomorInvoice", status: "statusBayar", total: "totalTagihan", sisa: "sisaTagihan" },
+    prepare: ({ title, status, total, sisa }) => ({
+      title,
+      subtitle: [labelStatusBayar[status], formatRupiah(total ?? 0), sisa > 0 && `sisa ${formatRupiah(sisa)}`]
+        .filter(Boolean)
+        .join(" · "),
+    }),
   },
 });
 
@@ -169,5 +177,11 @@ export const expenseType = defineType({
     defineField({ name: "catatan", title: "Catatan", type: "text", rows: 2 }),
     defineField({ name: "createdAt", title: "Dibuat", type: "datetime" }),
   ],
-  preview: { select: { title: "kategori", subtitle: "tanggal" } },
+  preview: {
+    select: { title: "kategori", tanggal: "tanggal", jumlah: "jumlah" },
+    prepare: ({ title, tanggal, jumlah }) => ({
+      title,
+      subtitle: `${formatRupiah(jumlah ?? 0)} · ${formatTanggal(tanggal)}`,
+    }),
+  },
 });

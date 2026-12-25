@@ -1,4 +1,6 @@
 import { defineField, defineType } from "sanity";
+import { labelJenisBayar, labelMetode, labelRevisi, labelStatus, labelVerifikasi } from "../../lib/admin-labels";
+import { formatRupiah, formatWaktu } from "../../lib/format";
 
 export const paymentType = defineType({
   name: "payment",
@@ -119,9 +121,16 @@ export const paymentType = defineType({
   ],
   preview: {
     select: {
-      title: "jenis",
-      subtitle: "order.nomorPesanan",
+      jenis: "jenis",
+      metode: "metode",
+      jumlah: "jumlah",
+      status: "statusVerifikasi",
+      nomor: "order.nomorPesanan",
     },
+    prepare: ({ jenis, metode, jumlah, status, nomor }) => ({
+      title: `${labelJenisBayar[jenis] ?? "Pembayaran"} ${formatRupiah(jumlah ?? 0)}`,
+      subtitle: [labelVerifikasi[status], labelMetode[metode], nomor].filter(Boolean).join(" · "),
+    }),
   },
 });
 
@@ -171,9 +180,14 @@ export const statusHistoryType = defineType({
   ],
   preview: {
     select: {
-      title: "status",
-      subtitle: "order.nomorPesanan",
+      status: "status",
+      pada: "changedAt",
+      nomor: "order.nomorPesanan",
     },
+    prepare: ({ status, pada, nomor }) => ({
+      title: labelStatus[status] ?? status,
+      subtitle: [pada && formatWaktu(pada), nomor].filter(Boolean).join(" · "),
+    }),
   },
 });
 
@@ -249,7 +263,12 @@ export const revisionType = defineType({
   preview: {
     select: {
       title: "deskripsi",
-      subtitle: "order.nomorPesanan",
+      status: "status",
+      nomor: "order.nomorPesanan",
     },
+    prepare: ({ title, status, nomor }) => ({
+      title,
+      subtitle: [labelRevisi[status], nomor].filter(Boolean).join(" · "),
+    }),
   },
 });

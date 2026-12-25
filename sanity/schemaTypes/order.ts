@@ -1,4 +1,6 @@
 import { defineField, defineType } from "sanity";
+import { labelStatus, labelStatusBayar } from "../../lib/admin-labels";
+import { formatRupiah } from "../../lib/format";
 
 export const orderType = defineType({
   name: "order",
@@ -259,9 +261,18 @@ export const orderType = defineType({
   ],
   preview: {
     select: {
-      title: "nomorPesanan",
-      subtitle: "user.name",
+      nomor: "nomorPesanan",
+      nama: "namaPemesan",
+      status: "status",
+      bayar: "statusPembayaran",
+      total: "totalHarga",
     },
+    prepare: ({ nomor, nama, status, bayar, total }) => ({
+      title: [nomor, nama].filter(Boolean).join(" · "),
+      subtitle: [labelStatus[status], labelStatusBayar[bayar], total > 0 && formatRupiah(total)]
+        .filter(Boolean)
+        .join(" · "),
+    }),
   },
 });
 

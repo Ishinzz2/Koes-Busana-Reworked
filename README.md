@@ -92,7 +92,7 @@ Semua variabel dijelaskan di `.env.example`. Di Vercel, isi lewat **Settings →
 2. Di **API → Tokens**, buat token dengan izin Editor untuk `SANITY_API_WRITE_TOKEN`.
 3. Di **API → CORS origins**, tambahkan `http://localhost:3000` dan alamat situs, dengan kredensial diizinkan.
 4. Jalankan `npm run seed`, lalu `npm run buat-admin`.
-5. Kelola katalog di `/studio`. Data lain (stok, pesanan, keuangan, akun) bisa dilihat di sana, tetapi hanya bisa diubah lewat `/admin`.
+5. Kelola katalog di `/studio`. Data lain (pesanan per tahap, stok, keuangan, akun) bisa dilihat di sana, tetapi hanya bisa diubah lewat `/admin`.
 
 Dokumen pelanggan memakai ID berawalan `privat.`, yang tidak bisa dibaca tanpa token walaupun dataset publik.
 
