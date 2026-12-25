@@ -10,7 +10,7 @@ import { labelMutasi } from "@/lib/admin-labels";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { wajibAdmin } from "@/lib/guard";
 
-export const metadata: Metadata = { title: "Inventaris" };
+export const metadata: Metadata = { title: "Stok bahan" };
 
 const angka = (n: number) => n.toLocaleString("id-ID");
 
@@ -25,7 +25,7 @@ export default async function InventarisAdmin() {
   const { bahan, mutasi } = await ambilInventaris();
   return (
     <>
-      <KepalaHalaman judul="Inventaris">
+      <KepalaHalaman judul="Stok bahan">
         Pantau stok bahan dan catat setiap perubahan. Bahan untuk pesanan dikurangi otomatis saat kain
         dipotong.
       </KepalaHalaman>
@@ -42,7 +42,7 @@ export default async function InventarisAdmin() {
         </Kartu>
         <div className="grid min-w-0 gap-5">
           <Kartu>
-            <JudulKartu aksi={<TambahBahan />}>Stok bahan</JudulKartu>
+            <JudulKartu aksi={<TambahBahan />}>Daftar bahan</JudulKartu>
             <Tabel kepala={["Bahan", "Stok", "Batas minimum", "Harga beli", "Nilai stok", "Keadaan", ""]}>
               {bahan.map((b) => (
                 <tr key={b._id}>

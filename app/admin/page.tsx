@@ -22,6 +22,9 @@ export default async function RingkasanAdmin() {
     .sort((a, b) => a.batasTanganiAt!.localeCompare(b.batasTanganiAt!));
   const jumlahDeadline = deadline.terlewat.length + deadline.mendekat.length;
 
+  // Bagian samping hanya memuat hal yang perlu ditindak, bukan kabar bahwa semuanya beres.
+  const adaSamping = [perluDikembalikan, batalOtomatis, menunggu, menipis].some((x) => x.length > 0);
+
   const kartu = [
     {
       label: "Perlu harga atau target",
@@ -86,7 +89,7 @@ export default async function RingkasanAdmin() {
           </li>
         ))}
       </ul>
-      <div className="grid items-start gap-5 lg:grid-cols-[1fr_22rem]">
+      <div className={cn("grid items-start gap-5", adaSamping && "lg:grid-cols-[1fr_22rem]")}>
         <Kartu className="min-w-0">
           <JudulKartu>Pesanan dalam proses</JudulKartu>
           {aktif.length > 0 ? (
@@ -98,7 +101,7 @@ export default async function RingkasanAdmin() {
             Semua pesanan
           </TombolTautan>
         </Kartu>
-        <div className="grid gap-5">
+        <div className={cn("grid gap-5", !adaSamping && "hidden")}>
           {perluDikembalikan.length > 0 && (
             <Kartu>
               <JudulKartu>Dana perlu dikembalikan</JudulKartu>
@@ -138,47 +141,39 @@ export default async function RingkasanAdmin() {
               </ul>
             </Kartu>
           )}
-          <Kartu>
-            <JudulKartu>Bukti transfer menunggu</JudulKartu>
-            {menunggu.length > 0 ? (
-              <>
-                <dl>
-                  {menunggu.slice(0, 5).map((p) => (
-                    <Baris key={p._id} label={p.nomorPesanan}>
-                      {labelJenisBayar[p.jenis]} · {formatRupiah(p.jumlah)}
-                    </Baris>
-                  ))}
-                </dl>
-                <TombolTautan href="/admin/pembayaran" className="mt-4 w-full">
-                  Periksa sekarang
-                </TombolTautan>
-              </>
-            ) : (
-              <p className="text-sm text-muted">Semua bukti sudah diperiksa.</p>
-            )}
-          </Kartu>
-          <Kartu>
-            <JudulKartu>Bahan menipis</JudulKartu>
-            {menipis.length > 0 ? (
-              <>
-                <dl>
-                  {menipis.map((b) => (
-                    <Baris key={b._id} label={`${b.nama} ${b.warna}`}>
-                      <span className="text-clay-deep">
-                        {b.stokSaatIni.toLocaleString("id-ID")} {b.satuan}
-                      </span>{" "}
-                      <span className="font-normal text-muted">dari batas {b.batasMinimum}</span>
-                    </Baris>
-                  ))}
-                </dl>
-                <TombolTautan href="/admin/inventaris" varian="garis" className="mt-4 w-full">
-                  Catat mutasi stok
-                </TombolTautan>
-              </>
-            ) : (
-              <p className="text-sm text-muted">Stok semua bahan di atas batas minimum.</p>
-            )}
-          </Kartu>
+          {menunggu.length > 0 && (
+            <Kartu>
+              <JudulKartu>Bukti transfer menunggu</JudulKartu>
+              <dl>
+                {menunggu.slice(0, 5).map((p) => (
+                  <Baris key={p._id} label={p.nomorPesanan}>
+                    {labelJenisBayar[p.jenis]} · {formatRupiah(p.jumlah)}
+                  </Baris>
+                ))}
+              </dl>
+              <TombolTautan href="/admin/pembayaran" className="mt-4 w-full">
+                Periksa sekarang
+              </TombolTautan>
+            </Kartu>
+          )}
+          {menipis.length > 0 && (
+            <Kartu>
+              <JudulKartu>Bahan menipis</JudulKartu>
+              <dl>
+                {menipis.map((b) => (
+                  <Baris key={b._id} label={`${b.nama} ${b.warna}`}>
+                    <span className="text-clay-deep">
+                      {b.stokSaatIni.toLocaleString("id-ID")} {b.satuan}
+                    </span>{" "}
+                    <span className="font-normal text-muted">dari batas {b.batasMinimum}</span>
+                  </Baris>
+                ))}
+              </dl>
+              <TombolTautan href="/admin/inventaris" varian="garis" className="mt-4 w-full">
+                Catat mutasi stok
+              </TombolTautan>
+            </Kartu>
+          )}
         </div>
       </div>
     </>

@@ -1,4 +1,5 @@
 import { defineField, defineType } from "sanity";
+import { labelMutasi } from "../../lib/admin-labels";
 
 export const materialType = defineType({
   name: "material",
@@ -50,15 +51,16 @@ export const materialType = defineType({
   ],
   preview: {
     select: {
-      title: "nama",
-      subtitle: "stokSaatIni",
+      nama: "nama",
+      warna: "warna",
+      stok: "stokSaatIni",
+      batas: "batasMinimum",
+      satuan: "satuan",
     },
-    prepare({ title, subtitle }) {
-      return {
-        title,
-        subtitle: typeof subtitle === "number" ? `${subtitle} ${title}` : "-",
-      };
-    },
+    prepare: ({ nama, warna, stok, batas, satuan }) => ({
+      title: [nama, warna].filter(Boolean).join(" "),
+      subtitle: `Stok ${stok ?? 0} ${satuan ?? ""}${(stok ?? 0) <= (batas ?? 0) ? " · menipis" : ""}`,
+    }),
   },
 });
 
@@ -154,9 +156,15 @@ export const stockMutationType = defineType({
   ],
   preview: {
     select: {
-      title: "jenis",
-      subtitle: "material.nama",
+      jenis: "jenis",
+      jumlah: "jumlah",
+      nama: "material.nama",
+      satuan: "material.satuan",
     },
+    prepare: ({ jenis, jumlah, nama, satuan }) => ({
+      title: nama ?? "Bahan",
+      subtitle: `${labelMutasi[jenis] ?? jenis} · ${jumlah ?? 0} ${satuan ?? ""}`,
+    }),
   },
 });
 

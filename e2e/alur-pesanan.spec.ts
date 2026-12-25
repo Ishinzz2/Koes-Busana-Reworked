@@ -144,6 +144,6 @@ test("panduan ukuran dan form pemesanan muat di layar ponsel", async ({ page }) 
   await masuk(page, "pelanggan", "/katalog");
   await page.goto("/pesanan?produk=kemeja-linen-natural&ukuran=M&jumlah=1");
   await page.getByRole("radio", { name: /Ukuran badan sendiri/ }).check();
-  await expect(page.getByLabel("Lingkar leher")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: /^Lingkar leher/ })).toBeVisible();
   expect(await lebar()).toBeLessThanOrEqual(375);
 });
