@@ -25,6 +25,32 @@ export const orderType = defineType({
       initialValue: () => new Date().toISOString(),
       validation: (rule) => rule.required(),
     }),
+    // Tenggat admin menangani pesanan menurut pengaturan toko saat dibuat (bawaan
+    // 48 jam). Kosong berarti tidak pernah dibatalkan otomatis (pesanan lama dan buatan admin).
+    defineField({
+      name: "batasTanganiAt",
+      title: "Batas Ditangani",
+      type: "datetime",
+      readOnly: true,
+    }),
+    defineField({
+      name: "ditanganiAt",
+      title: "Pertama Ditangani Pada",
+      type: "datetime",
+      readOnly: true,
+    }),
+    defineField({
+      name: "pengingatAt",
+      title: "Admin Diingatkan Pada",
+      type: "datetime",
+      readOnly: true,
+    }),
+    defineField({
+      name: "dibatalkanOtomatisAt",
+      title: "Dibatalkan Otomatis Pada",
+      type: "datetime",
+      readOnly: true,
+    }),
     defineField({
       name: "deadline",
       title: "Deadline",
@@ -158,6 +184,37 @@ export const orderType = defineType({
       validation: (rule) => rule.min(0),
     }),
     defineField({
+      name: "desain",
+      title: "Desain Custom",
+      description: "Terisi bila pelanggan memesan dengan desainnya sendiri.",
+      type: "object",
+      hidden: ({ document }) => !document?.desain,
+      fields: [
+        defineField({ name: "jenis", title: "Jenis", type: "string" }),
+        defineField({ name: "untuk", title: "Untuk", type: "string" }),
+        defineField({ name: "deskripsi", title: "Cerita Modelnya", type: "text" }),
+        defineField({ name: "bahan", title: "Bahan", type: "string" }),
+        defineField({ name: "anggaran", title: "Kisaran Anggaran", type: "string" }),
+        defineField({ name: "dibutuhkan", title: "Dibutuhkan Tanggal", type: "date" }),
+        defineField({
+          name: "referensi",
+          title: "Foto Referensi",
+          description: "Fotonya dibuka lewat panel admin. Di sini hanya kunci berkasnya.",
+          type: "array",
+          of: [
+            {
+              type: "object",
+              name: "lampiranRevisi",
+              fields: [
+                defineField({ name: "kunci", title: "Kunci Berkas", type: "string" }),
+                defineField({ name: "catatan", title: "Catatan", type: "text", rows: 2 }),
+              ],
+            },
+          ],
+        }),
+      ],
+    }),
+    defineField({
       name: "kesepakatanCustom",
       title: "Kesepakatan Custom",
       type: "text",
@@ -247,12 +304,23 @@ export const orderItemType = defineType({
     defineField({ name: "ukuran", title: "Ukuran", type: "string" }),
     defineField({ name: "kategoriSnapshot", title: "Kategori (Snapshot)", type: "string" }),
     defineField({ name: "slugSnapshot", title: "Slug (Snapshot)", type: "string" }),
+    defineField({
+      name: "kelompokUkuranSnapshot",
+      title: "Kelompok Ukuran (Snapshot)",
+      type: "string",
+      readOnly: true,
+    }),
   ],
   preview: {
     select: {
       title: "namaProdukSnapshot",
-      subtitle: "jumlah",
+      jumlah: "jumlah",
+      nomor: "order.nomorPesanan",
     },
+    prepare: ({ title, jumlah, nomor }) => ({
+      title,
+      subtitle: [nomor, jumlah && `${jumlah} potong`].filter(Boolean).join(" · "),
+    }),
   },
 });
 
@@ -296,8 +364,14 @@ export const orderMeasurementType = defineType({
   ],
   preview: {
     select: {
-      title: "namaUkuran",
-      subtitle: "nilaiSnapshot",
+      nama: "namaUkuran",
+      nilai: "nilaiSnapshot",
+      satuan: "satuan",
+      nomor: "orderItem.order.nomorPesanan",
     },
+    prepare: ({ nama, nilai, satuan, nomor }) => ({
+      title: `${nama}: ${nilai ?? "-"} ${satuan ?? ""}`.trim(),
+      subtitle: nomor,
+    }),
   },
 });

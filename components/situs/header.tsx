@@ -12,6 +12,7 @@ import { useBahasa } from "./bahasa";
 import { Logo } from "./logo";
 import { infoTurunan, menuInformasi, menuUtama } from "./navigasi";
 import { useSesi } from "./sesi";
+import { TombolKembali } from "./tombol-kembali";
 
 const ikon = "grid size-11 place-items-center rounded-tombol hover:bg-linen";
 
@@ -56,14 +57,14 @@ export function Header() {
     <header className="tanpa-cetak sticky top-0 z-30 border-b border-line bg-paper">
       <div className="wadah flex h-14 items-center justify-between gap-4 lg:h-19">
         {turunan && (
-          <Link
+          <TombolKembali
             href={turunan.kembali}
             className="-ml-3 flex min-h-11 items-center pr-2 font-semibold lg:hidden"
           >
             <ChevronLeft aria-hidden className="m-3 size-5" />
             <span className="sr-only">Kembali dari </span>
             {turunan.judul}
-          </Link>
+          </TombolKembali>
         )}
         <div className={cn(turunan && "hidden lg:block")}>
           <Logo />
@@ -287,7 +288,7 @@ function DaftarMenu({ aktif }: { aktif: string | null }) {
           <Link
             href={m.href}
             aria-current={aktif === m.label ? "page" : undefined}
-            className="relative flex min-h-11 items-center px-3 text-sm transition-colors duration-200 hover:text-olive after:absolute after:inset-x-3 after:bottom-1.5 after:h-0.5 after:origin-left after:scale-x-0 after:bg-ink after:transition-transform after:duration-250 after:ease-out hover:after:scale-x-100 aria-[current]:font-semibold aria-[current]:after:scale-x-100"
+            className="relative flex min-h-11 items-center px-2 text-sm xl:px-3 transition-colors duration-200 hover:text-olive after:absolute after:inset-x-2 xl:after:inset-x-3 after:bottom-1.5 after:h-0.5 after:origin-left after:scale-x-0 after:bg-ink after:transition-transform after:duration-250 after:ease-out hover:after:scale-x-100 aria-[current]:font-semibold aria-[current]:after:scale-x-100"
           >
             {m.label}
           </Link>

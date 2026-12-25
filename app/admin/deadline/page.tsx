@@ -3,12 +3,14 @@ import { TabelPesanan } from "@/components/admin/tabel-pesanan";
 import { KepalaHalaman } from "@/components/ui/halaman";
 import { JudulKartu, Kartu } from "@/components/ui/kartu";
 import { HARI_DEADLINE, ambilDeadline, type BarisPesanan } from "@/lib/admin-data";
+import { sapuBatasWaktu } from "@/lib/batal-otomatis";
 import { wajibAdmin } from "@/lib/guard";
 
 export const metadata: Metadata = { title: "Deadline" };
 
 export default async function DeadlineAdmin() {
   await wajibAdmin();
+  await sapuBatasWaktu();
   const { terlewat, mendekat } = await ambilDeadline();
   return (
     <>

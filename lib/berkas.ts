@@ -29,10 +29,10 @@ const MIME: Record<string, string> = {
   webp: "image/webp",
 };
 
-const polaKunci = /^(?:bukti|revisi)\/[0-9a-f-]{36}\.(png|jpg|webp)$/;
+const polaKunci = /^(?:bukti|revisi|referensi)\/[0-9a-f-]{36}\.(png|jpg|webp)$/;
 
-/** Folder penyimpanan privat: bukti bayar dan lampiran revisi. */
-export type FolderBerkas = "bukti" | "revisi";
+/** Folder penyimpanan privat: bukti bayar, lampiran revisi, dan referensi desain. */
+export type FolderBerkas = "bukti" | "revisi" | "referensi";
 
 export async function simpanBukti(
   bytes: Uint8Array,

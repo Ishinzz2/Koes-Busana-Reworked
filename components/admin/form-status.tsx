@@ -53,7 +53,7 @@ export function FormStatus({ orderId, pilihan }: { orderId: string; pilihan: str
             label="Status baru"
             bantuan={
               batal
-                ? "Pembatalan tidak bisa diurungkan. DP yang sudah masuk dikembalikan di luar sistem."
+                ? "Pembatalan tidak bisa diurungkan. Kembalikan uang yang sudah masuk, lalu catat di halaman ini."
                 : "Pelanggan mendapat kabar lewat email."
             }
             value={status}

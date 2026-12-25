@@ -1,21 +1,25 @@
 import Link from "next/link";
 import { TabelPesanan } from "@/components/admin/tabel-pesanan";
-import { KepalaHalaman } from "@/components/ui/halaman";
+import { KepalaHalaman, Pesan } from "@/components/ui/halaman";
 import { Baris, JudulKartu, Kartu } from "@/components/ui/kartu";
 import { TombolTautan } from "@/components/ui/tombol";
 import { HARI_DEADLINE, ambilRingkasan } from "@/lib/admin-data";
 import { labelJenisBayar } from "@/lib/admin-labels";
 import { cn } from "@/lib/cn";
-import { formatRupiah } from "@/lib/format";
+import { menungguDitangani } from "@/lib/batas-tangani";
+import { formatRupiah, formatTanggal, formatWaktu } from "@/lib/format";
 import { wajibAdmin } from "@/lib/guard";
-import { sapuPembayaranKedaluwarsa } from "@/lib/payments";
+import { sapuBatasWaktu } from "@/lib/batal-otomatis";
 
 export default async function RingkasanAdmin() {
   await wajibAdmin();
-  await sapuPembayaranKedaluwarsa();
-  const { aktif, menunggu, menipis, deadline } = await ambilRingkasan();
+  await sapuBatasWaktu();
+  const { aktif, menunggu, menipis, deadline, batalOtomatis, perluDikembalikan } = await ambilRingkasan();
   // Harga hanya ditetapkan untuk model konsultasi; target untuk semua pesanan.
   const butuhHarga = aktif.filter((p) => p.statusPembayaran === "menunggu_harga" || !p.deadline);
+  const belumDitangani = aktif
+    .filter(menungguDitangani)
+    .sort((a, b) => a.batasTanganiAt!.localeCompare(b.batasTanganiAt!));
   const jumlahDeadline = deadline.terlewat.length + deadline.mendekat.length;
 
   const kartu = [
@@ -52,6 +56,15 @@ export default async function RingkasanAdmin() {
   return (
     <>
       <KepalaHalaman judul="Ringkasan">Hal yang perlu perhatian hari ini.</KepalaHalaman>
+      {belumDitangani.length > 0 && (
+        <Pesan nada="galat" className="mb-5" judul={`${belumDitangani.length} pesanan belum ditangani`}>
+          Paling dekat{" "}
+          <Link href={`/admin/pesanan/${belumDitangani[0].nomorPesanan}`} className="font-semibold underline">
+            {belumDitangani[0].nomorPesanan}
+          </Link>
+          , batasnya {formatWaktu(belumDitangani[0].batasTanganiAt)}. Lewat batas, pesanan dibatalkan otomatis.
+        </Pesan>
+      )}
       <ul className="mb-5 grid grid-cols-2 gap-3 md:gap-5 lg:grid-cols-4">
         {kartu.map((k) => (
           <li key={k.label}>
@@ -86,6 +99,45 @@ export default async function RingkasanAdmin() {
           </TombolTautan>
         </Kartu>
         <div className="grid gap-5">
+          {perluDikembalikan.length > 0 && (
+            <Kartu>
+              <JudulKartu>Dana perlu dikembalikan</JudulKartu>
+              <ul className="grid gap-3 text-sm">
+                {perluDikembalikan.map((p) => (
+                  <li key={p.orderId}>
+                    <Link href={`/admin/pesanan/${p.nomorPesanan}`} className="font-semibold underline">
+                      {p.nomorPesanan}
+                    </Link>{" "}
+                    {p.namaPemesan}
+                    <span className="block font-semibold text-clay-deep">{formatRupiah(p.sisa)}</span>
+                    <span className="block text-muted">
+                      {p.status === "dibatalkan" ? "Pesanan dibatalkan" : "Kelebihan bayar"}, sejak{" "}
+                      {formatTanggal(p.sejak)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Kartu>
+          )}
+          {batalOtomatis.length > 0 && (
+            <Kartu>
+              <JudulKartu>Batal otomatis, 7 hari terakhir</JudulKartu>
+              <ul className="grid gap-3 text-sm">
+                {batalOtomatis.map((p) => (
+                  <li key={p._id}>
+                    <Link href={`/admin/pesanan/${p.nomorPesanan}`} className="font-semibold underline">
+                      {p.nomorPesanan}
+                    </Link>{" "}
+                    {p.namaPemesan}
+                    <span className="block text-muted">{formatWaktu(p.dibatalkanOtomatisAt)}</span>
+                    {p.bukti > 0 && (
+                      <span className="block font-semibold text-clay-deep">Periksa bukti transfernya</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Kartu>
+          )}
           <Kartu>
             <JudulKartu>Bukti transfer menunggu</JudulKartu>
             {menunggu.length > 0 ? (

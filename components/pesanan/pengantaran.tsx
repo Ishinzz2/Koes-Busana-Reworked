@@ -4,7 +4,7 @@ import { IsianAlamat } from "@/components/akun/isian-alamat";
 import { Isian } from "@/components/ui/isian";
 import { PilihanKartu } from "@/components/ui/pilihan-kartu";
 import { formatAlamat, type GalatAlamat } from "@/lib/alamat";
-import { toko } from "@/lib/site";
+import { usePengaturan } from "@/components/situs/pengaturan";
 import type { Alamat } from "@/lib/tipe";
 import { pakaiAlamatAkun, sumberTagihan, type Draf, type SumberTagihan } from "./draf";
 
@@ -24,7 +24,12 @@ export function BagianPengantaran({
   ubah,
   pemesan,
   galat,
-}: Props & { galat: { nama?: string; noWhatsapp?: string; alamat?: GalatAlamat } }) {
+  bolehSimpanAlamat = true,
+}: Props & {
+  galat: { nama?: string; noWhatsapp?: string; alamat?: GalatAlamat };
+  bolehSimpanAlamat?: boolean;
+}) {
+  const { toko } = usePengaturan();
   const dariAkun = pakaiAlamatAkun(draf, pemesan.alamat);
   return (
     <section aria-labelledby="judul-pengantaran">
@@ -90,17 +95,19 @@ export function BagianPengantaran({
                   onUbah={(alamatKirim) => ubah({ alamatKirim })}
                   galat={galat.alamat}
                 />
-                <label className="flex items-start gap-3 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={draf.simpanAlamat}
-                    onChange={(e) => ubah({ simpanAlamat: e.target.checked })}
-                    className="mt-0.5 size-5 shrink-0 accent-olive-deep"
-                  />
-                  {pemesan.alamat
-                    ? "Ganti alamat di akun saya dengan alamat ini"
-                    : "Simpan alamat ini ke akun saya untuk pesanan berikutnya"}
-                </label>
+                {bolehSimpanAlamat && (
+                  <label className="flex items-start gap-3 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={draf.simpanAlamat}
+                      onChange={(e) => ubah({ simpanAlamat: e.target.checked })}
+                      className="mt-0.5 size-5 shrink-0 accent-olive-deep"
+                    />
+                    {pemesan.alamat
+                      ? "Ganti alamat di akun saya dengan alamat ini"
+                      : "Simpan alamat ini ke akun saya untuk pesanan berikutnya"}
+                  </label>
+                )}
               </>
             )}
           </div>

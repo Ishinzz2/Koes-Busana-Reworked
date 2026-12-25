@@ -20,6 +20,8 @@ export type DataLaporan = {
   selesai: PesananLaporan[];
   /** Pembayaran yang diterima dalam periode (kas masuk). */
   kasMasuk: PembayaranLaporan[];
+  /** Dana yang dikembalikan ke pelanggan dalam periode. */
+  dikembalikan: number;
   pengeluaran: PengeluaranLaporan[];
   pesananBaru: number;
   dibatalkan: number;
@@ -41,6 +43,8 @@ export function hitungLaporan(d: DataLaporan) {
   const labaKotor = penjualan - hpp;
   const bebanOperasional = d.pengeluaran.reduce((n, e) => n + e.jumlah, 0);
   const labaBersih = labaKotor - bebanOperasional;
+
+  const kasMasuk = d.kasMasuk.reduce((n, b) => n + b.jumlah, 0);
 
   const perMetode = new Map<string, number>();
   for (const b of d.kasMasuk) perMetode.set(b.metode, (perMetode.get(b.metode) ?? 0) + b.jumlah);
@@ -64,7 +68,10 @@ export function hitungLaporan(d: DataLaporan) {
     jumlahSelesai: d.selesai.length,
     rataRataPesanan: d.selesai.length > 0 ? bulat(penjualan / d.selesai.length) : 0,
     potongTerjual: d.selesai.reduce((n, p) => n + p.items.reduce((m, i) => m + i.jumlah, 0), 0),
-    kasMasuk: d.kasMasuk.reduce((n, b) => n + b.jumlah, 0),
+    kasMasuk,
+    dikembalikan: d.dikembalikan,
+    /** Kas dari pelanggan setelah dikurangi pengembalian. */
+    kasBersih: kasMasuk - d.dikembalikan,
     kasPerMetode: [...perMetode].map(([metode, jumlah]) => ({ metode, jumlah })).sort((a, b) => b.jumlah - a.jumlah),
     pengeluaranPerKategori: [...perKategori]
       .map(([kategori, jumlah]) => ({ kategori, jumlah }))

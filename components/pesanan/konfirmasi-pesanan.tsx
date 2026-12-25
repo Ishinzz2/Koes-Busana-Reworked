@@ -6,11 +6,11 @@ import { Pesan } from "@/components/ui/halaman";
 import { Baris } from "@/components/ui/kartu";
 import { Tombol } from "@/components/ui/tombol";
 import { formatRupiah, formatTanggal } from "@/lib/format";
-import { toko } from "@/lib/site";
-import { TITIK_UTAMA, labelCaraUkur } from "@/lib/ukuran";
+import { usePengaturan } from "@/components/situs/pengaturan";
+import { labelCaraUkur, titikWajib } from "@/lib/ukuran";
 import type { Draf } from "./draf";
 import type { BarisPesan } from "./pemesanan";
-import { keUkuran } from "./ukuran-badan";
+import { barisTampil, keUkuran } from "./baris-ukuran";
 
 /** Pemeriksaan terakhir sebelum pesanan benar-benar dikirim. */
 export function KonfirmasiPesanan({
@@ -59,10 +59,12 @@ function Isi({
   galat,
   onSetuju,
 }: Omit<Parameters<typeof KonfirmasiPesanan>[0], "buka">) {
+  const { toko, dpPersen } = usePengaturan();
   // Dipasang ulang tiap dialog dibuka, jadi persetujuan selalu diminta lagi.
   const [setuju, setSetuju] = useState(false);
-  const ukuran = keUkuran(draf.ukuranBadan);
-  const kosong = TITIK_UTAMA.filter((t) => !ukuran.some((u) => u.namaUkuran === t));
+  const ukuran = keUkuran(
+    barisTampil(draf.ukuranBadan, titikWajib(baris.map((b) => b.produk.kelompok)))
+  );
 
   return (
     <div className="grid gap-4 text-sm">
@@ -96,7 +98,7 @@ function Isi({
         {metode ? (
           <>
             <Baris label="Cara bayar">{metode}</Baris>
-            <Baris label={draf.skemaPembayaran === "dp" ? "DP 50%" : "Total bayar"} besar>
+            <Baris label={draf.skemaPembayaran === "dp" ? `DP ${dpPersen}%` : "Total bayar"} besar>
               {formatRupiah(nominal)}
             </Baris>
           </>
@@ -105,12 +107,7 @@ function Isi({
         )}
       </dl>
       {alamat && <p className="text-muted">Belum termasuk ongkos kirim.</p>}
-      {draf.caraUkur === "badan" && kosong.length > 0 && (
-        <Pesan judul="Ada ukuran utama yang belum diisi">
-          {kosong.join(", ")}. Boleh dilanjutkan bila memang tidak diperlukan; penjahit akan menanyakannya lewat
-          WhatsApp bila perlu.
-        </Pesan>
-      )}
+
       <label className="flex items-start gap-3">
         <input
           type="checkbox"

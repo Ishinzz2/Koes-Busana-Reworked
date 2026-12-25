@@ -8,10 +8,9 @@ import { Tombol } from "@/components/ui/tombol";
 import { cn } from "@/lib/cn";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { labelCaraUkur } from "@/lib/ukuran";
-import { rekening, toko } from "@/lib/site";
+import { usePengaturan } from "@/components/situs/pengaturan";
 import { jumlahDPDari } from "@/lib/tagihan";
 import { formatAlamat } from "@/lib/alamat";
-import { BATAS_BAYAR_MENIT } from "@/lib/batas-bayar";
 import { alamatKirimDari, alamatTagihanDari, namaPenerimaDari, type Draf } from "./draf";
 import type { Pemesan } from "./pengantaran";
 import { KonfirmasiPesanan } from "./konfirmasi-pesanan";
@@ -49,9 +48,10 @@ export function MetodeBayar({
   onSimpan: () => void;
   onBatal: () => void;
 }) {
+  const { toko, rekening, dpPersen, batasBayarMenit } = usePengaturan();
   const [konfirmasi, setKonfirmasi] = useState(false);
   const total = totalPerkiraan(baris);
-  const dp = total > 0 ? jumlahDPDari(total) : 0;
+  const dp = total > 0 ? jumlahDPDari(total, dpPersen) : 0;
   const sisa = total > 0 ? total - dp : 0;
   const nominalBayar = draf.skemaPembayaran === "dp" ? dp : total;
 
@@ -152,13 +152,13 @@ export function MetodeBayar({
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-sm font-semibold text-ink">Bayar DP (50%)</span>
+                      <span className="text-sm font-semibold text-ink">{`Bayar DP (${dpPersen}%)`}</span>
                       {total > 0 && (
                         <span className="text-sm font-semibold text-ink">{formatRupiah(dp)}</span>
                       )}
                     </div>
                     <p className="mt-1 text-xs leading-relaxed text-muted">
-                      Uang muka 50% untuk mulai pengerjaan.
+                      Uang muka {dpPersen}% untuk mulai pengerjaan.
                       {total > 0 ? ` Sisa ${formatRupiah(sisa)} dibayar saat busana selesai.` : ""}
                     </p>
                   </div>
@@ -200,7 +200,7 @@ export function MetodeBayar({
                     {draf.metodePembayaran === "qris" && (
                       <div className="animasi-masuk border-t border-line bg-white/80 p-4 sm:p-5">
                         <p className="text-sm text-muted">
-                          Kode QR tampil setelah pesanan dikirim. Selesaikan dalam {BATAS_BAYAR_MENIT} menit;
+                          Kode QR tampil setelah pesanan dikirim. Selesaikan dalam {batasBayarMenit} menit;
                           pembayaran terverifikasi otomatis.
                         </p>
                       </div>

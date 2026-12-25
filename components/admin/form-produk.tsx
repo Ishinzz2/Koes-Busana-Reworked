@@ -7,12 +7,21 @@ import { Pesan } from "@/components/ui/halaman";
 import { Area, Isian, Pilihan, PilihanPolos, kelasIsian } from "@/components/ui/isian";
 import { JudulKartu, Kartu } from "@/components/ui/kartu";
 import { Tombol } from "@/components/ui/tombol";
+import { TombolSaring } from "@/components/ui/tombol-saring";
 import type { Bahan } from "@/lib/admin-data";
 import { cn } from "@/lib/cn";
 import { formatRupiah } from "@/lib/format";
+import { JENIS_BUSANA } from "@/lib/jenis";
 import { kirim, useAksi } from "@/lib/klien";
 import type { IsianProduk } from "@/lib/produk-admin";
-import { NAMA_UKURAN } from "@/lib/ukuran";
+import {
+  KELOMPOK_UKURAN,
+  NAMA_UKURAN,
+  labelKelompok,
+  titikWajib,
+  type KelompokUkuran,
+} from "@/lib/ukuran";
+import { WARNA } from "@/lib/warna";
 
 const keTeks = (n: number) => String(n).replace(".", ",");
 const keAngka = (teks: string) => Number(teks.trim().replace(",", "."));
@@ -49,7 +58,9 @@ export function FormProdukAdmin({
     harga: awal.harga ? awal.harga.toLocaleString("id-ID") : "",
     kategoriId: awal.kategoriId ?? "",
     jenis: awal.jenis,
+    kelompokUkuran: awal.kelompokUkuran,
     bahan: awal.bahan,
+    warna: awal.warna,
     pengerjaan: awal.pengerjaan,
     tersedia: awal.tersedia,
   });
@@ -130,9 +141,29 @@ export function FormProdukAdmin({
             label="Jenis busana"
             maxLength={60}
             placeholder="Misalnya Kemeja"
+            list="jenis-busana"
+            bantuan="Pilih dari daftar supaya muncul di filter katalog."
             value={umum.jenis}
             onChange={(e) => ubah({ jenis: e.target.value })}
           />
+          <datalist id="jenis-busana">
+            {JENIS_BUSANA.map((j) => (
+              <option key={j.slug} value={j.nama} />
+            ))}
+          </datalist>
+          <Pilihan
+            className="sm:col-span-2"
+            label="Ukuran badan yang dibutuhkan"
+            bantuan={`Wajib diisi pelanggan yang memakai ukuran badan sendiri: ${titikWajib([umum.kelompokUkuran]).join(", ")}.`}
+            value={umum.kelompokUkuran}
+            onChange={(e) => ubah({ kelompokUkuran: e.target.value as KelompokUkuran })}
+          >
+            {KELOMPOK_UKURAN.map((k) => (
+              <option key={k} value={k}>
+                {labelKelompok[k]}
+              </option>
+            ))}
+          </Pilihan>
           <Isian
             label="Keterangan bahan"
             maxLength={120}
@@ -154,6 +185,27 @@ export function FormProdukAdmin({
             value={umum.deskripsi}
             onChange={(e) => ubah({ deskripsi: e.target.value })}
           />
+          <fieldset className="sm:col-span-2">
+            <legend className="mb-1.5 text-sm font-semibold">Warna</legend>
+            <div className="flex flex-wrap gap-2">
+              {WARNA.map(({ nama, hex }) => {
+                const aktif = umum.warna.includes(nama);
+                return (
+                  <TombolSaring
+                    key={nama}
+                    aktif={aktif}
+                    contoh={hex}
+                    onClick={() =>
+                      ubah({ warna: aktif ? umum.warna.filter((w) => w !== nama) : [...umum.warna, nama] })
+                    }
+                  >
+                    {nama}
+                  </TombolSaring>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-sm text-muted">Dipakai filter warna di katalog.</p>
+          </fieldset>
         </div>
         <label className="mt-5 flex items-center gap-3 text-sm font-semibold">
           <input

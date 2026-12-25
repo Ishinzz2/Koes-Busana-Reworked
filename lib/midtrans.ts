@@ -1,7 +1,6 @@
 import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { modeLokal } from "@/sanity/lib/konfigurasi";
-import { BATAS_BAYAR_MENIT } from "@/lib/batas-bayar";
 import { siteUrl } from "@/lib/site";
 
 /**
@@ -19,7 +18,6 @@ export const midtransSiap = serverKey !== "";
 export const simulasiBayar = !midtransSiap && modeLokal && !process.env.VERCEL;
 export const bayarOnlineAktif = midtransSiap || simulasiBayar;
 
-export { BATAS_BAYAR_MENIT };
 
 const urlSnap = produksi
   ? "https://app.midtrans.com/snap/v1/transactions"
@@ -42,6 +40,7 @@ export async function buatTransaksiSnap(input: {
   email?: string | null;
   telepon: string;
   nomorPesanan: string;
+  batasMenit: number;
 }): Promise<string> {
   const res = await fetch(urlSnap, {
     method: "POST",
@@ -57,7 +56,7 @@ export async function buatTransaksiSnap(input: {
         ...(input.email ? { email: input.email } : {}),
       },
       callbacks: { finish: `${siteUrl}/pesanan-saya/${input.nomorPesanan}` },
-      expiry: { duration: BATAS_BAYAR_MENIT, unit: "minute" },
+      expiry: { duration: input.batasMenit, unit: "minute" },
     }),
   });
   const data = (await res.json().catch(() => null)) as {

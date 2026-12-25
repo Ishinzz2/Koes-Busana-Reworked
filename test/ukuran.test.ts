@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { galatJadwalUkur, tabelUkuranProduk } from "@/lib/ukuran";
+import { adaGambar } from "@/components/pesanan/gambar-ukur";
+import { NAMA_UKURAN, galatJadwalUkur, tabelUkuranProduk } from "@/lib/ukuran";
 
 describe("tabelUkuranProduk", () => {
   it("memakai titik ukur sesuai jenis busana", () => {
@@ -9,6 +10,11 @@ describe("tabelUkuranProduk", () => {
       { namaUkuran: "Lingkar pinggul", nilai: 96 },
       { namaUkuran: "Panjang celana", nilai: 98 },
     ]);
+  });
+
+  it("tidak menampilkan panjang celana untuk rok", () => {
+    const [m] = tabelUkuranProduk({ sizes: ["M"], jenis: "Rok", kategoriSlug: "wanita" });
+    expect(m.angka.map((a) => a.namaUkuran)).toEqual(["Lingkar pinggang", "Lingkar pinggul"]);
   });
 
   it("mendahulukan angka admin dan mengosongkan label yang tidak dikenal", () => {
@@ -36,5 +42,11 @@ describe("galatJadwalUkur", () => {
     ["kosong", "", ""],
   ])("menolak %s", (_, tanggal, jam) => {
     expect(galatJadwalUkur({ tanggal, jam }, hariIni)).toBeTypeOf("string");
+  });
+});
+
+describe("gambar cara mengukur", () => {
+  it("tersedia untuk semua titik ukur", () => {
+    expect(NAMA_UKURAN.filter((n) => !adaGambar(n))).toEqual([]);
   });
 });

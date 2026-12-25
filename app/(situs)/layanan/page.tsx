@@ -3,23 +3,24 @@ import { ChevronDown } from "lucide-react";
 import { AjakanAkhir } from "@/components/situs/bagian";
 import { TombolWa } from "@/components/situs/tautan-wa";
 import { KepalaHalaman } from "@/components/ui/halaman";
-import { formatNomorWa, toko, whatsappNumber } from "@/lib/site";
+import { ambilPengaturan } from "@/lib/pengaturan-server";
+import { formatNomorWa } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Layanan dan kontak",
   description: "Pertanyaan yang sering diajukan tentang pesanan, ukuran, pembayaran, dan pengiriman.",
 };
 
-const faq = [
+const faqDari = (dpPersen: number) => [
   {
     tanya: "Apakah bisa memesan model di luar katalog?",
     jawab:
-      "Bisa. Kirim foto atau deskripsi model yang kamu inginkan lewat WhatsApp. Detail bahan, ukuran, dan harganya kami sepakati sebelum kain dipotong.",
+      "Bisa. Buka halaman Desain custom, lalu kirim foto referensi dan ceritakan modelnya. Bahan, target selesai, dan harganya disepakati dulu. Kamu baru membayar setelah setuju.",
   },
   {
     tanya: "Bagaimana cara mengirim ukuran?",
     jawab:
-      "Saat memesan kamu bisa memilih ukuran standar, mengisi ukuran badan dalam cm atau inci, atau diukur di tempat jahit. Simpan sebagai profil ukuran di akunmu supaya tidak perlu mengukur ulang. Cara mengukurnya ada di halaman Panduan ukuran.",
+      "Saat memesan kamu bisa memilih ukuran standar, mengisi ukuran badan dalam cm atau inci (yang wajib diisi mengikuti jenis pakaiannya), atau diukur di tempat jahit. Simpan sebagai profil ukuran di akunmu supaya tidak perlu mengukur ulang. Cara mengukurnya ada di halaman Panduan ukuran.",
   },
   {
     tanya: "Berapa lama waktu pengerjaan?",
@@ -29,7 +30,7 @@ const faq = [
   {
     tanya: "Bagaimana sistem pembayarannya?",
     jawab:
-      "Kamu membayar sesuai harga katalog saat memesan: DP 50% agar produksi dimulai, lalu melunasi sisanya sebelum pesanan diambil atau dikirim. QRIS dan GoPay terverifikasi otomatis. Transfer bank dicek admin setelah kamu mengunggah foto bukti. Pembayaran tunai diterima di toko. Untuk model berharga konsultasi, pembayaran dibuka setelah admin menetapkan harganya.",
+      `Kamu membayar sesuai harga katalog saat memesan: DP ${dpPersen}% agar produksi dimulai, lalu melunasi sisanya sebelum pesanan diambil atau dikirim. QRIS dan GoPay terverifikasi otomatis. Transfer bank dicek admin setelah kamu mengunggah foto bukti. Pembayaran tunai diterima di toko. Untuk model berharga konsultasi, pembayaran dibuka setelah admin menetapkan harganya.`,
   },
   {
     tanya: "Apakah bisa dikirim ke luar kota?",
@@ -38,7 +39,9 @@ const faq = [
   },
 ];
 
-export default function HalamanLayanan() {
+export default async function HalamanLayanan() {
+  const { toko, whatsapp, dpPersen } = await ambilPengaturan();
+  const faq = faqDari(dpPersen);
   return (
     <div className="wadah py-8 md:py-16">
       <KepalaHalaman eyebrow="Bantuan" judul="Layanan dan kontak">
@@ -48,10 +51,10 @@ export default function HalamanLayanan() {
         <section className="rounded-panel bg-linen p-6">
           <h2 className="judul-3">Hubungi Koes Busana</h2>
           <dl className="mt-4 grid gap-4 text-sm">
-            {whatsappNumber && (
+            {whatsapp && (
               <div>
                 <dt className="eyebrow">WhatsApp</dt>
-                <dd className="mt-1 font-semibold">{formatNomorWa(whatsappNumber)}</dd>
+                <dd className="mt-1 font-semibold">{formatNomorWa(whatsapp)}</dd>
               </div>
             )}
             <div>

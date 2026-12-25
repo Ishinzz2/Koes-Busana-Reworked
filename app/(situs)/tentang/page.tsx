@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { AjakanAkhir, KartuKategori, KepalaBagian, Langkah } from "@/components/situs/bagian";
 import { Penggaris } from "@/components/ui/halaman";
 import { ambilKategori } from "@/lib/katalog";
-import { toko } from "@/lib/site";
+import type { Pengaturan } from "@/lib/pengaturan";
+import { ambilPengaturan } from "@/lib/pengaturan-server";
 
 export const metadata: Metadata = {
   title: "Tentang kami",
@@ -11,11 +12,11 @@ export const metadata: Metadata = {
 export const revalidate = 60;
 
 /** Fakta toko, tanpa gambar: cukup teks seperti halaman brand busana. */
-const fakta = [
+const faktaDari = ({ toko, dpPersen }: Pengaturan) => [
   { label: "Lokasi", nilai: `${toko.alamat}, Indonesia` },
   { label: "Jam buka", nilai: toko.jam },
   { label: "Pengerjaan", nilai: "3–7 hari setelah harga dan detail disepakati" },
-  { label: "Pembayaran", nilai: "DP 50% untuk mulai produksi, sisanya sebelum serah terima" },
+  { label: "Pembayaran", nilai: `DP ${dpPersen}% untuk mulai produksi, sisanya sebelum serah terima` },
 ];
 
 const kerjakan = [
@@ -26,7 +27,9 @@ const kerjakan = [
 ];
 
 export default async function HalamanTentang() {
-  const kategori = await ambilKategori();
+  const [kategori, pengaturan] = await Promise.all([ambilKategori(), ambilPengaturan()]);
+  const { toko } = pengaturan;
+  const fakta = faktaDari(pengaturan);
   return (
     <>
       <div className="wadah py-8 md:py-16">

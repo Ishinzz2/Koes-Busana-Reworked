@@ -1,12 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type ReactNode } from "react";
+import Link from "next/link";
+import type { ReactNode } from "react";
 import { Scissors } from "lucide-react";
 import { Lencana } from "@/components/ui/lencana";
-import { Tombol } from "@/components/ui/tombol";
 import { formatRupiah, tanggalWib } from "@/lib/format";
-import { waLink, whatsappNumber } from "@/lib/site";
+import { usePengaturan } from "@/components/situs/pengaturan";
+
 import { jumlahDPDari } from "@/lib/tagihan";
 import type { BarisPesan } from "./pemesanan";
 
@@ -28,8 +29,6 @@ export function FotoKecil({ src, jumlah }: { src?: string | null; jumlah?: numbe
 export const totalPerkiraan = (baris: BarisPesan[]) =>
   baris.reduce((n, b) => n + (b.produk.harga ?? 0) * b.jumlah, 0);
 
-const PESAN_WA_CUSTOM =
-  "Halo Koes Busana, saya ingin konsultasi ukuran khusus, bahan, atau model custom.";
 
 export function RingkasanPesan({
   baris,
@@ -39,8 +38,6 @@ export function RingkasanPesan({
   alamatTerisi = false,
   skemaPembayaran = "lunas",
   pakaiUkuranStandar = true,
-  kodeDiskon = "",
-  onUbahDiskon,
 }: {
   baris: BarisPesan[];
   children?: ReactNode;
@@ -50,30 +47,17 @@ export function RingkasanPesan({
   skemaPembayaran?: "lunas" | "dp";
   /** False bila memakai ukuran badan: label S/M/L tidak ditampilkan. */
   pakaiUkuranStandar?: boolean;
-  kodeDiskon?: string;
-  onUbahDiskon?: (kode: string) => void;
 }) {
-  const [infoDiskon, setInfoDiskon] = useState<string | null>(null);
+  const { dpPersen } = usePengaturan();
   const subtotal = totalPerkiraan(baris);
   const adaKonsultasi = baris.some((b) => b.produk.harga === null);
   const pengerjaan = [...new Set(baris.map((b) => b.produk.pengerjaan).filter(Boolean))];
   const estimasiJahit = pengerjaan.length === 1 ? pengerjaan[0]! : "5 – 7 hari kerja";
 
-  const nominalBayar = skemaPembayaran === "dp" ? jumlahDPDari(subtotal) : subtotal;
+  const nominalBayar = skemaPembayaran === "dp" ? jumlahDPDari(subtotal, dpPersen) : subtotal;
 
-  const waHref = whatsappNumber
-    ? waLink(PESAN_WA_CUSTOM)
-    : `https://wa.me/?text=${encodeURIComponent(PESAN_WA_CUSTOM)}`;
 
   const kodeInvoice = `INV-KB-${tanggalWib().replaceAll("-", "")}`;
-
-  function terapkanDiskon() {
-    if (!kodeDiskon.trim()) {
-      setInfoDiskon("Masukkan kode diskon terlebih dahulu.");
-      return;
-    }
-    setInfoDiskon("Kode diskon tidak ditemukan atau belum berlaku untuk pesanan ini.");
-  }
 
   return (
     <aside className="rounded-panel border border-line bg-linen/70 p-5 md:p-6 lg:sticky lg:top-24">
@@ -87,7 +71,7 @@ export function RingkasanPesan({
       {baris.length === 0 ? (
         <p className="mb-4 text-sm text-muted">Belum ada produk yang dipilih.</p>
       ) : (
-        <ul className="grid gap-3.5 pb-4">
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-3.5 pb-4">
           {baris.map((b) => (
             <li key={b.kunci} className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3.5">
@@ -113,50 +97,20 @@ export function RingkasanPesan({
 
       {mode === "form" && (
         <>
-          {/* Kotak Konsultasi Custom via WhatsApp */}
+          {/* Desain di luar katalog dibuat lewat halaman tersendiri. */}
           <div className="mb-4 rounded-kartu border border-line bg-panel p-4">
             <p className="mb-2.5 text-xs text-muted">
-              Butuh ukuran khusus, ganti bahan, atau model custom?
+              Modelnya tidak ada di katalog, atau punya desain sendiri?
             </p>
-            <a
-              href={waHref}
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              href="/desain-custom"
               className="flex min-h-11 w-full items-center justify-center gap-2 rounded-tombol border border-line-strong bg-white px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-paper"
             >
               <Scissors aria-hidden className="size-4 text-olive-deep" />
-              Konsultasi Custom via WhatsApp
-            </a>
-            <p className="mt-2 text-xs text-muted">
-              Anda akan diarahkan langsung ke chat WhatsApp penjahit Koes Busana.
-            </p>
+              Buat desain custom
+            </Link>
           </div>
 
-          {/* Kode Diskon */}
-          <div className="mb-5">
-            <div className="flex gap-2">
-              <input
-                type="text"
-                aria-label="Kode diskon"
-                placeholder="Kode diskon"
-                value={kodeDiskon}
-                onChange={(e) => {
-                  onUbahDiskon?.(e.target.value);
-                  if (infoDiskon) setInfoDiskon(null);
-                }}
-                className="min-h-11 min-w-0 flex-1 rounded-tombol border border-line-strong bg-white px-3.5 text-sm text-ink placeholder:text-muted"
-              />
-              <Tombol
-                type="button"
-                varian="garis"
-                onClick={terapkanDiskon}
-                className="min-h-11 bg-beige-2 px-5 hover:bg-beige-1"
-              >
-                Pakai
-              </Tombol>
-            </div>
-            {infoDiskon && <p className="mt-1.5 text-xs text-muted">{infoDiskon}</p>}
-          </div>
         </>
       )}
 
@@ -188,7 +142,7 @@ export function RingkasanPesan({
               <div className="flex items-baseline justify-between gap-4">
                 <dt className="text-muted">Skema pembayaran</dt>
                 <dd className="font-semibold text-ink">
-                  {skemaPembayaran === "dp" ? "DP (50%)" : "Lunas (100%)"}
+                  {skemaPembayaran === "dp" ? `DP (${dpPersen}%)` : "Lunas (100%)"}
                 </dd>
               </div>
             )}

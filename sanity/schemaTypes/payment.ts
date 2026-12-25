@@ -67,6 +67,13 @@ export const paymentType = defineType({
       type: "url",
       readOnly: true,
     }),
+    // Batas saat pembayaran dimulai; tidak ikut berubah dengan pengaturan toko.
+    defineField({
+      name: "batasMenit",
+      title: "Batas Bayar (menit)",
+      type: "number",
+      readOnly: true,
+    }),
     defineField({
       name: "diverifikasiOleh",
       title: "Diverifikasi Oleh",
@@ -153,6 +160,13 @@ export const statusHistoryType = defineType({
       title: "Waktu Perubahan",
       type: "datetime",
       initialValue: () => new Date().toISOString(),
+    }),
+    defineField({
+      name: "otomatis",
+      title: "Dicatat Sistem",
+      description: "Aktif bila perubahan dilakukan sistem, misalnya pembatalan otomatis.",
+      type: "boolean",
+      readOnly: true,
     }),
   ],
   preview: {

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export function Logo({ href = "/", nama = "Koes Busana", sub = "Penjahit" }) {
   return (
-    <Link href={href} className="block shrink-0 uppercase" aria-label={`${nama}, beranda`}>
+    <Link href={href} className="block shrink-0 whitespace-nowrap uppercase" aria-label={`${nama}, beranda`}>
       <span className="block font-serif text-base leading-5 font-semibold tracking-[0.12em]">
         {nama}
       </span>

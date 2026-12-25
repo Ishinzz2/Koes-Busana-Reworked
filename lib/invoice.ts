@@ -15,8 +15,8 @@ export type Invoice = Tagihan & { _id: string; _rev: string };
 
 const invoiceQuery = defineQuery(`
   *[_type == "invoice" && _id == $id][0] {
-    _id, _rev, nomorInvoice, totalTagihan, jumlahDP,
-    jumlahDibayar, sisaTagihan, statusBayar
+    _id, _rev, nomorInvoice, totalTagihan, "dpPersen": coalesce(dpPersen, 50), jumlahDP,
+    jumlahDibayar, "jumlahDikembalikan": coalesce(jumlahDikembalikan, 0), sisaTagihan, statusBayar
   }
 `);
 
@@ -56,8 +56,10 @@ export async function terapkanVerifikasi(input: {
     const dibayar =
       lain.reduce<number>((total, n) => total + (n ?? 0), 0) +
       (input.status === "valid" ? input.jumlah : 0);
-    const statusBayar = statusBayarDari(invoice.totalTagihan, dibayar, invoice.jumlahDP);
-    const sisaTagihan = Math.max(0, invoice.totalTagihan - dibayar);
+    // Uang yang sudah dikembalikan tidak lagi menutup tagihan.
+    const dipegang = dibayar - invoice.jumlahDikembalikan;
+    const statusBayar = statusBayarDari(invoice.totalTagihan, dipegang, invoice.jumlahDP);
+    const sisaTagihan = Math.min(invoice.totalTagihan, Math.max(0, invoice.totalTagihan - dipegang));
     const sekarang = new Date().toISOString();
 
     const tx = sanityServerClient.transaction();
@@ -91,7 +93,11 @@ export async function terapkanVerifikasi(input: {
     } else {
       tx.delete(idAlokasi(input.paymentId));
     }
-    tx.patch(input.orderId, (p) => p.set({ statusPembayaran: statusBayar }));
+    // Verifikasi oleh admin (transfer, tunai) dihitung sebagai menangani pesanan;
+    // QRIS dan GoPay yang terverifikasi otomatis tidak.
+    tx.patch(input.orderId, (p) =>
+      (input.adminId ? p.setIfMissing({ ditanganiAt: sekarang }) : p).set({ statusPembayaran: statusBayar })
+    );
 
     try {
       await tx.commit();

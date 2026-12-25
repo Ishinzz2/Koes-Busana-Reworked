@@ -52,6 +52,13 @@ export const invoiceType = defineType({
       validation: (rule) => rule.required().min(0),
     }),
     defineField({
+      name: "jumlahDikembalikan",
+      title: "Jumlah Dikembalikan",
+      type: "number",
+      initialValue: 0,
+      validation: (rule) => rule.min(0),
+    }),
+    defineField({
       name: "sisaTagihan",
       title: "Sisa Tagihan",
       type: "number",

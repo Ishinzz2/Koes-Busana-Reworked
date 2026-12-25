@@ -14,7 +14,7 @@ export type Periode = { dari: string; sampai: string };
 export async function ambilLaporan(periode: Periode) {
   const { mulai, akhir } = rentangIso(periode);
   const p = { mulai, akhir, dari: periode.dari, sampai: periode.sampai };
-  const [selesai, kasMasuk, pengeluaran, pesananBaru, dibatalkan, sisaAktif] = await Promise.all([
+  const [selesai, kasMasuk, pengeluaran, pesananBaru, dibatalkan, sisaAktif, kembali] = await Promise.all([
     // Penjualan diakui saat serah terima, bukan saat pesanan dibuat.
     sanityServerClient.fetch<PesananLaporan[]>(
       `*[_type == "handover" && tanggalSerah >= $mulai && tanggalSerah <= $akhir] | order(tanggalSerah asc) {
@@ -53,11 +53,16 @@ export async function ambilLaporan(periode: Periode) {
     sanityServerClient.fetch<number[]>(
       `*[_type == "invoice" && !(order->status in ["selesai", "dibatalkan"])].sisaTagihan`
     ),
+    sanityServerClient.fetch<number[]>(
+      `*[_type == "pengembalian" && tanggal >= $dari && tanggal <= $sampai].jumlah`,
+      p
+    ),
   ]);
 
   const hasil = hitungLaporan({
     selesai,
     kasMasuk,
+    dikembalikan: kembali.reduce((n, j) => n + (j ?? 0), 0),
     pengeluaran,
     pesananBaru,
     dibatalkan,

@@ -10,7 +10,7 @@ import { ambilDaftarPembayaran, type BarisPembayaran } from "@/lib/admin-data";
 import { labelJenisBayar, labelMetode } from "@/lib/admin-labels";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { wajibAdmin } from "@/lib/guard";
-import { sapuPembayaranKedaluwarsa } from "@/lib/payments";
+import { sapuBatasWaktu } from "@/lib/batal-otomatis";
 
 export const metadata: Metadata = { title: "Pembayaran" };
 
@@ -27,7 +27,7 @@ function NamaPelanggan({ p }: { p: BarisPembayaran }) {
 
 export default async function PembayaranAdmin() {
   await wajibAdmin();
-  await sapuPembayaranKedaluwarsa();
+  await sapuBatasWaktu();
   const semua = await ambilDaftarPembayaran();
   const menunggu = semua.filter((p) => p.statusVerifikasi === "pending" && p.metode === "transfer");
   const riwayat = semua.filter((p) => !menunggu.includes(p));

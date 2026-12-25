@@ -8,11 +8,19 @@ import { Tombol } from "@/components/ui/tombol";
 import { labelHubungan } from "@/lib/admin-labels";
 import { tanggalWib } from "@/lib/format";
 import type { ProfilUkuran } from "@/lib/profil-ukuran";
-import { toko } from "@/lib/site";
-import { JAM_UKUR, MAKS_HARI_UKUR, geserTanggal, labelCaraUkur, type CaraUkur } from "@/lib/ukuran";
+import { usePengaturan } from "@/components/situs/pengaturan";
+import {
+  JAM_UKUR,
+  MAKS_HARI_UKUR,
+  geserTanggal,
+  labelCaraUkur,
+  labelKelompok,
+  type CaraUkur,
+} from "@/lib/ukuran";
+import { barisLengkap } from "./baris-ukuran";
 import type { Draf } from "./draf";
 import type { BarisPesan } from "./pemesanan";
-import { EditorUkuran, barisLengkap } from "./ukuran-badan";
+import { EditorUkuran } from "./ukuran-badan";
 
 const PILIHAN: { nilai: CaraUkur; judul: string; teks: string }[] = [
   {
@@ -23,7 +31,7 @@ const PILIHAN: { nilai: CaraUkur; judul: string; teks: string }[] = [
   {
     nilai: "badan",
     judul: labelCaraUkur.badan,
-    teks: "Isi angka badan atau pakai profil ukuran. Menggantikan pilihan S, M, L.",
+    teks: "Isi semua ukuran yang dibutuhkan modelmu, atau pakai profil ukuran.",
   },
   {
     nilai: "ditempat",
@@ -38,14 +46,20 @@ export function BagianCaraUkur({
   ubah,
   baris,
   profil,
+  wajib,
   galat,
+  custom = false,
 }: {
   draf: Draf;
   ubah: (ubahan: Partial<Draf>) => void;
   baris: BarisPesan[];
   profil: ProfilUkuran[];
+  wajib: string[];
   galat: { ukuran?: string; jadwal?: string };
+  /** Desain custom: tanpa ukuran standar, dan catatannya sudah diisi di bagian desain. */
+  custom?: boolean;
 }) {
+  const { toko } = usePengaturan();
   const hariIni = tanggalWib();
   // Titik awal bagi yang badannya mirip satu ukuran, tetapi perlu disesuaikan.
   const acuan = baris.flatMap((b) =>
@@ -53,6 +67,7 @@ export function BagianCaraUkur({
       .filter((t) => t.angka.length > 0)
       .map((t) => ({ kunci: `${b.productId}|${t.ukuran}`, label: `${b.produk.nama} · ${t.ukuran}`, angka: t.angka }))
   );
+  const jenis = [...new Set(baris.map((b) => labelKelompok[b.produk.kelompok]))];
   const acuanUnik = [...new Map(acuan.map((a) => [a.kunci, a])).values()];
 
   return (
@@ -60,12 +75,14 @@ export function BagianCaraUkur({
       <h2 id="judul-ukuran" className="mb-1 font-serif text-2xl font-semibold text-ink">
         Cara menentukan ukuran
       </h2>
-      <p className="mb-3 text-sm text-muted">Pilih satu. Berlaku untuk semua model di pesanan ini.</p>
+      <p className="mb-3 text-sm text-muted">
+        {custom ? "Pilih salah satu." : "Pilih satu. Berlaku untuk semua model di pesanan ini."}
+      </p>
       <PilihanKartu
         label="Cara menentukan ukuran"
         nilai={draf.caraUkur}
         onUbah={(caraUkur) => ubah({ caraUkur })}
-        pilihan={PILIHAN}
+        pilihan={custom ? PILIHAN.filter((p) => p.nilai !== "standar") : PILIHAN}
       />
 
       {draf.caraUkur === "badan" && (
@@ -123,7 +140,24 @@ export function BagianCaraUkur({
                 Cara mengukur
               </Link>
             </div>
-            <EditorUkuran baris={draf.ukuranBadan} onUbah={(ukuranBadan) => ubah({ ukuranBadan })} />
+            {baris.length === 0 ? (
+              <p className="text-sm text-muted">
+                Pilih {custom ? "jenis baju" : "model"} dulu. Ukuran yang perlu diisi mengikuti jenis pakaiannya.
+              </p>
+            ) : (
+              <>
+                <p className="mb-1 text-sm">
+                  Untuk <span className="font-semibold">{jenis.join(", ")}</span>. Semua wajib diisi agar
+                  penjahit bisa membuat polanya.
+                </p>
+                <EditorUkuran
+                  baris={draf.ukuranBadan}
+                  wajib={wajib}
+                  diperiksa={Boolean(galat.ukuran)}
+                  onUbah={(ukuranBadan) => ubah({ ukuranBadan })}
+                />
+              </>
+            )}
           </div>
           {galat.ukuran && (
             <div data-galat tabIndex={-1} className="outline-none">
@@ -169,18 +203,20 @@ export function BagianCaraUkur({
         </div>
       )}
 
-      <Area
-        className="mt-5"
-        label="Catatan jahit (opsional)"
-        maxLength={1000}
-        placeholder={
-          draf.caraUkur === "standar"
-            ? "Misalnya ukuran M, tetapi lengan dipanjangkan 2 cm"
-            : "Misalnya kancing kayu, potongan agak longgar"
-        }
-        value={draf.catatan}
-        onChange={(e) => ubah({ catatan: e.target.value })}
-      />
+      {!custom && (
+        <Area
+          className="mt-5"
+          label="Catatan jahit (opsional)"
+          maxLength={1000}
+          placeholder={
+            draf.caraUkur === "standar"
+              ? "Misalnya ukuran M, tetapi lengan dipanjangkan 2 cm"
+              : "Misalnya kancing kayu, potongan agak longgar"
+          }
+          value={draf.catatan}
+          onChange={(e) => ubah({ catatan: e.target.value })}
+        />
+      )}
     </section>
   );
 }

@@ -5,12 +5,17 @@ import { ChevronLeft, PackageCheck } from "lucide-react";
 import { CatatUkuran } from "@/components/admin/catat-ukuran";
 import { CatatTunai, StatusRevisi } from "@/components/admin/aksi-pesanan";
 import { FormTarget } from "@/components/admin/form-target";
+import { FormPengembalian } from "@/components/admin/form-pengembalian";
+import { DaftarPengembalian } from "@/components/pesanan/daftar-pengembalian";
+import { penyimpananBuktiSiap } from "@/lib/berkas";
+import { harusDikembalikan } from "@/lib/pengembalian";
 import { FormHarga } from "@/components/admin/form-harga";
 import { FormSerahTerima } from "@/components/admin/form-serah-terima";
 import { FormStatus } from "@/components/admin/form-status";
 import { VerifikasiBukti } from "@/components/admin/verifikasi-bukti";
 import { LampiranRevisi } from "@/components/pesanan/lampiran-revisi";
 import { DaftarUkuran } from "@/components/pesanan/daftar-ukuran";
+import { DetailDesain } from "@/components/pesanan/detail-desain";
 import { DaftarItem } from "@/components/pesanan/baris-item";
 import { Pesan } from "@/components/ui/halaman";
 import { Baris, JudulKartu, Kartu } from "@/components/ui/kartu";
@@ -19,14 +24,16 @@ import { TombolLuar, TombolTautan } from "@/components/ui/tombol";
 import { labelJenisBayar, labelMetode, labelStatus } from "@/lib/admin-labels";
 import { formatAlamat } from "@/lib/alamat";
 import { cn } from "@/lib/cn";
-import { formatRupiah, formatTanggal } from "@/lib/format";
+import { menungguDitangani } from "@/lib/batas-tangani";
+import { formatRupiah, formatTanggal, formatWaktu } from "@/lib/format";
 import { petaFoto } from "@/lib/foto";
 import { wajibAdmin } from "@/lib/guard";
 import { STATUS_PESANAN, bolehTransisi, butuhStok, statusTerminal } from "@/lib/order-status";
 import { ambilPesananSegar } from "@/lib/pesanan-baca";
 import { formatNomorWa, siteUrl } from "@/lib/site";
-import { DP_PERSEN, adaKonsultasi, dpTerpenuhi, pilihanBayar, sudahLunas } from "@/lib/tagihan";
+import { adaKonsultasi, dpTerpenuhi, pilihanBayar, sudahLunas } from "@/lib/tagihan";
 import type { DetailPesanan } from "@/lib/tipe";
+import { kelompokDari, titikKurang, titikWajib } from "@/lib/ukuran";
 
 export async function generateMetadata({
   params,
@@ -56,6 +63,7 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
 
   const foto = await petaFoto(p.items.map((i) => i.slugSnapshot));
   const { invoice } = p;
+  const kembalikan = harusDikembalikan(p.status, invoice);
   const final = statusTerminal(p.status);
   const menunggu = p.payments.filter((b) => b.statusVerifikasi === "pending");
   const bolehProduksi = dpTerpenuhi(p.statusPembayaran);
@@ -68,6 +76,12 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
   const hargaTerkunci = Boolean(invoice && (!konsultasi || invoice.jumlahDibayar > 0));
   const siapSerah = !p.handover && p.status === "siap" && sudahLunas(p.statusPembayaran);
   const ukuran = p.items[0]?.measurements ?? [];
+  const kelompok = p.items.map((i) =>
+    kelompokDari({ kelompokUkuran: i.kelompokUkuranSnapshot, jenis: i.namaProdukSnapshot })
+  );
+  const wajibUkur = titikWajib(kelompok);
+  const belumDiukur =
+    p.caraUkur !== "standar" && ukuran.length > 0 ? titikKurang(kelompok, ukuran) : [];
 
   return (
     <>
@@ -94,6 +108,27 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
         </div>
       </header>
 
+      {menungguDitangani(p) && (
+        <Pesan nada="galat" className="mb-5" judul={`Tangani sebelum ${formatWaktu(p.batasTanganiAt)}`}>
+          Simpan target selesai, tetapkan harga, periksa bukti bayar, catat ukuran, atau ubah status. Bila tidak ada
+          tindakan, pesanan dibatalkan otomatis.
+        </Pesan>
+      )}
+      {kembalikan > 0 && (
+        <div className="mb-5 grid justify-items-start gap-3">
+          <Pesan
+            nada="galat"
+            className="w-full"
+            judul={`Kembalikan ${formatRupiah(kembalikan)} ke pelanggan`}
+          >
+            {p.status === "dibatalkan"
+              ? "Pesanan dibatalkan setelah pelanggan membayar."
+              : "Pelanggan membayar lebih dari tagihan."}{" "}
+            Kirim uangnya lewat bank, tunai, atau dasbor Midtrans, lalu catat di sini.
+          </Pesan>
+          <FormPengembalian key={kembalikan} orderId={p._id} sisa={kembalikan} bolehFoto={penyimpananBuktiSiap} />
+        </div>
+      )}
       {!final && invoice && !bolehProduksi && (
         <Pesan className="mb-5" judul="Menunggu DP">
           Status produksi bisa dimajukan setelah DP {formatRupiah(invoice.jumlahDP)} diterima.
@@ -102,6 +137,12 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
 
       <div className="grid items-start gap-5 lg:grid-cols-[1fr_24rem]">
         <div className="grid min-w-0 gap-5">
+          {p.desain && (
+            <Kartu>
+              <JudulKartu>Desain custom</JudulKartu>
+              <DetailDesain orderId={p._id} desain={p.desain} />
+            </Kartu>
+          )}
           {!final && (
             <Kartu>
               <JudulKartu>{hargaTerkunci ? "Target pengerjaan" : invoice ? "Harga dan target" : "Tetapkan harga konsultasi"}</JudulKartu>
@@ -154,13 +195,16 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
               aksi={
                 !final &&
                 p.caraUkur !== "standar" && (
-                  <CatatUkuran key={ukuran.map((u) => u._id).join()} orderId={p._id} awal={ukuran} />
+                  <CatatUkuran key={ukuran.map((u) => u._id).join()} orderId={p._id} awal={ukuran} wajib={wajibUkur} />
                 )
               }
             >
               Ukuran
             </JudulKartu>
             <DaftarUkuran pesanan={p} />
+            {!final && belumDiukur.length > 0 && (
+              <p className="mt-4 text-sm text-clay-deep">Belum ada: {belumDiukur.join(", ")}.</p>
+            )}
           </Kartu>
 
           {p.revisions.length > 0 && (
@@ -262,18 +306,12 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
               <>
                 <dl>
                   <Baris label="Total tagihan">{formatRupiah(invoice.totalTagihan)}</Baris>
-                  <Baris label={`DP ${DP_PERSEN}%`}>{formatRupiah(invoice.jumlahDP)}</Baris>
+                  <Baris label={`DP ${invoice.dpPersen}%`}>{formatRupiah(invoice.jumlahDP)}</Baris>
                   <Baris label="Sudah dibayar">{formatRupiah(invoice.jumlahDibayar)}</Baris>
                   <Baris label="Sisa tagihan" besar>
                     {formatRupiah(invoice.sisaTagihan)}
                   </Baris>
                 </dl>
-                {invoice.statusBayar === "lebih" && (
-                  <Pesan nada="galat" className="mt-3">
-                    Pelanggan membayar lebih{" "}
-                    {formatRupiah(invoice.jumlahDibayar - invoice.totalTagihan)}. Kembalikan selisihnya.
-                  </Pesan>
-                )}
               </>
             ) : (
               <p className="text-sm text-muted">Tagihan dibuat setelah harga konsultasi ditetapkan.</p>
@@ -313,6 +351,12 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
                 ))}
               </ul>
             )}
+            {p.pengembalian.length > 0 && (
+              <div className="mt-2 border-t border-line pt-4">
+                <p className="mb-3 text-sm font-semibold">Dana dikembalikan</p>
+                <DaftarPengembalian daftar={p.pengembalian} />
+              </div>
+            )}
             {invoice && !final && menunggu.length === 0 && !sudahLunas(invoice.statusBayar) && (
               <div className="mt-2 border-t border-line pt-4">
                 <p className="mb-2 text-sm font-semibold">Catat pembayaran tunai</p>
@@ -333,7 +377,9 @@ export default async function DetailPesananAdmin({ params }: PageProps<"/admin/p
                 <li key={s._id}>
                   <div className="flex items-center justify-between gap-3">
                     <LencanaStatus status={s.status} />
-                    <span className="text-muted">{formatTanggal(s.changedAt)}</span>
+                    <span className="text-right text-muted">
+                      {s.otomatis ? `${formatWaktu(s.changedAt)} · Sistem` : formatTanggal(s.changedAt)}
+                    </span>
                   </div>
                   {s.catatan && <p className="mt-1 text-muted">{s.catatan}</p>}
                 </li>

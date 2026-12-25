@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { BannerDp } from "@/components/pesanan/banner-dp";
 import { AlurProduksi } from "@/components/pesanan/alur-produksi";
 import { DaftarItem } from "@/components/pesanan/baris-item";
 import { DaftarUkuran } from "@/components/pesanan/daftar-ukuran";
+import { DetailDesain } from "@/components/pesanan/detail-desain";
 import { FormRevisi } from "@/components/pesanan/form-revisi";
 import { LampiranRevisi } from "@/components/pesanan/lampiran-revisi";
+import { DaftarPengembalian } from "@/components/pesanan/daftar-pengembalian";
+import { harusDikembalikan } from "@/lib/pengembalian";
 import { PanelBayar } from "@/components/pesanan/panel-bayar";
 import { TombolWa } from "@/components/situs/tautan-wa";
 import { Pesan, Remah } from "@/components/ui/halaman";
@@ -12,14 +16,15 @@ import { Baris, JudulKartu, Kartu } from "@/components/ui/kartu";
 import { LencanaBayar, LencanaRevisi, LencanaStatus } from "@/components/ui/lencana";
 import { TombolTautan } from "@/components/ui/tombol";
 import { formatAlamat } from "@/lib/alamat";
-import { formatRupiah, formatTanggal } from "@/lib/format";
+import { menungguDitangani } from "@/lib/batas-tangani";
+import { formatRupiah, formatTanggal, formatWaktu } from "@/lib/format";
 import { petaFoto } from "@/lib/foto";
 import { wajibMasuk } from "@/lib/guard";
 import { bayarOnlineAktif, simulasiBayar } from "@/lib/midtrans";
 import { bolehRevisi } from "@/lib/order-status";
 import { ambilPesananSegar } from "@/lib/pesanan-baca";
-import { rekening, toko } from "@/lib/site";
-import { DP_PERSEN, dpTerpenuhi, sudahLunas } from "@/lib/tagihan";
+import { ambilPengaturan } from "@/lib/pengaturan-server";
+import { sudahLunas } from "@/lib/tagihan";
 
 export async function generateMetadata({
   params,
@@ -39,6 +44,8 @@ export default async function HalamanDetailPesanan({
   const foto = await petaFoto(p.items.map((i) => i.slugSnapshot));
   const batal = p.status === "dibatalkan";
   const { invoice } = p;
+  const { toko } = await ambilPengaturan();
+  const kembali = harusDikembalikan(p.status, invoice);
 
   return (
     <div className="wadah py-6 md:py-12">
@@ -63,21 +70,37 @@ export default async function HalamanDetailPesanan({
         </div>
       </header>
 
-      {(await searchParams).baru === "1" && !batal && (
+      <BannerDp pesanan={p} tautanBayar="#bayar" className="mb-8" />
+
+      {(await searchParams).baru === "1" && !batal && p.statusPembayaran !== "dp_terbayar" && (
         <Pesan nada="sukses" judul="Pesanan tersimpan" className="mb-8">
-          {invoice
-            ? "Terima kasih. Lanjutkan pembayarannya di bawah agar jahitan bisa dimulai."
-            : "Terima kasih. Kami menetapkan harga dulu, lalu mengabarimu lewat email."}
+          {sudahLunas(p.statusPembayaran)
+            ? "Terima kasih. Pembayaranmu sudah lunas."
+            : invoice
+              ? "Terima kasih. Lanjutkan pembayarannya di bawah agar jahitan bisa dimulai."
+              : "Terima kasih. Kami menetapkan harga dulu, lalu mengabarimu lewat email."}
         </Pesan>
       )}
 
       {batal ? (
         <Pesan nada="galat" judul="Pesanan dibatalkan" className="mb-8">
           {p.statusHistory.at(-1)?.catatan ?? "Hubungi kami bila kamu punya pertanyaan."}
+          {kembali > 0 && (
+            <span className="mt-1 block font-semibold">
+              Dana yang akan dikembalikan: {formatRupiah(kembali)}. Hubungi kami untuk memberi tahu rekening
+              tujuannya.
+            </span>
+          )}
         </Pesan>
       ) : (
         <div className="mb-8">
           <AlurProduksi status={p.status} />
+          {menungguDitangani(p) && (
+            <p className="mt-4 text-sm text-muted">
+              Menunggu ditangani toko, paling lambat {formatWaktu(p.batasTanganiAt)}. Lewat dari itu pesanan
+              dibatalkan otomatis.
+            </p>
+          )}
         </div>
       )}
 
@@ -94,7 +117,7 @@ export default async function HalamanDetailPesanan({
               ) : (
                 <>
                   <dl className="mb-5">
-                    <Baris label={`DP ${DP_PERSEN}%`}>{formatRupiah(invoice.jumlahDP)}</Baris>
+                    <Baris label={`DP ${invoice.dpPersen}%`}>{formatRupiah(invoice.jumlahDP)}</Baris>
                     <Baris label="Sudah dibayar">{formatRupiah(invoice.jumlahDibayar)}</Baris>
                     <Baris label="Sisa tagihan" besar>
                       {formatRupiah(Math.max(0, invoice.sisaTagihan))}
@@ -106,17 +129,16 @@ export default async function HalamanDetailPesanan({
                     </Pesan>
                   ) : (
                     <>
-                      {dpTerpenuhi(invoice.statusBayar) && p.status !== "siap" && (
-                        <p className="mb-5 text-sm text-muted">
-                          DP sudah diterima. Sisanya bisa dilunasi kapan saja sebelum pesanan diambil atau
-                          dikirim.
-                        </p>
+                      {p.desain && invoice.jumlahDibayar === 0 && (
+                        <Pesan className="mb-5" judul={`Harga dari kami: ${formatRupiah(invoice.totalTagihan)}`}>
+                          Membayar berarti kamu setuju dengan harga dan catatannya. Belum cocok? Ajukan perubahan
+                          lewat tombol revisi di halaman ini, dan jangan membayar dulu.
+                        </Pesan>
                       )}
                       <PanelBayar
                         orderId={p._id}
                         tagihan={invoice}
                         payments={p.payments}
-                        rekening={rekening}
                         online={bayarOnlineAktif}
                         simulasi={simulasiBayar}
                         rencana={p.rencanaBayar}
@@ -135,12 +157,26 @@ export default async function HalamanDetailPesanan({
             </Kartu>
           )}
 
+          {p.pengembalian.length > 0 && (
+            <Kartu>
+              <JudulKartu>Dana dikembalikan</JudulKartu>
+              <DaftarPengembalian daftar={p.pengembalian} />
+            </Kartu>
+          )}
+
+          {p.desain && (
+            <Kartu>
+              <JudulKartu>Desain custom</JudulKartu>
+              <DetailDesain orderId={p._id} desain={p.desain} />
+            </Kartu>
+          )}
+
           <Kartu>
             <JudulKartu>Item pesanan</JudulKartu>
             <DaftarItem items={p.items} foto={foto} harga={!invoice} />
             <dl className="mt-4 border-t border-line pt-3">
               <Baris label={invoice ? "Harga busana" : "Perkiraan harga"}>
-                {formatRupiah(p.totalHarga)}
+                {p.totalHarga > 0 ? formatRupiah(p.totalHarga) : "Menunggu kesepakatan"}
               </Baris>
               {p.ongkir > 0 && <Baris label="Ongkos kirim">{formatRupiah(p.ongkir)}</Baris>}
               {invoice && (
@@ -200,7 +236,9 @@ export default async function HalamanDetailPesanan({
                 <li key={s._id}>
                   <div className="flex items-center justify-between gap-3">
                     <LencanaStatus status={s.status} />
-                    <span className="text-muted">{formatTanggal(s.changedAt)}</span>
+                    <span className="text-right text-muted">
+                      {s.otomatis ? `${formatWaktu(s.changedAt)} · Sistem` : formatTanggal(s.changedAt)}
+                    </span>
                   </div>
                   {s.catatan && <p className="mt-1 text-muted">{s.catatan}</p>}
                 </li>

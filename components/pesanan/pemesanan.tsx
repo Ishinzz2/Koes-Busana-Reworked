@@ -20,9 +20,9 @@ import type { Pemesan } from "./pengantaran";
 import { FormPemesanan, galatPemesanan } from "./form-pemesanan";
 import { LangkahPesanan } from "./langkah";
 import { MetodeBayar } from "./metode-bayar";
-import { barisLengkap, keUkuran } from "./ukuran-badan";
-import type { BarisTabelUkuran } from "@/lib/ukuran";
-import { rekening } from "@/lib/site";
+import { barisTampil, keUkuran, segarkanBaris } from "./baris-ukuran";
+import { titikWajib, type BarisTabelUkuran, type KelompokUkuran } from "@/lib/ukuran";
+import { usePengaturan } from "@/components/situs/pengaturan";
 import { adaKonsultasi } from "@/lib/tagihan";
 
 export type ProdukPesan = {
@@ -33,6 +33,7 @@ export type ProdukPesan = {
   harga: number | null;
   ukuran: string[];
   tabelUkuran: BarisTabelUkuran[];
+  kelompok: KelompokUkuran;
   foto: string | null;
   pengerjaan: string | null;
 };
@@ -56,6 +57,7 @@ export function Pemesanan({
   /** QRIS bisa dipakai: Midtrans aktif, atau simulasi di mode lokal. */
   online: boolean;
 }) {
+  const { rekening } = usePengaturan();
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -83,7 +85,7 @@ export function Pemesanan({
       noWhatsapp: d.noWhatsapp || pemesan.noWhatsapp,
       metodePembayaran:
         d.metodePembayaran === "qris" && !online ? (rekening ? "transfer" : "butik") : d.metodePembayaran,
-      ukuranBadan: d.ukuranBadan.length > 0 ? d.ukuranBadan : barisLengkap(),
+      ukuranBadan: segarkanBaris(d.ukuranBadan),
     };
   });
 
@@ -100,6 +102,8 @@ export function Pemesanan({
     produk: produk.find((p) => p.id === i.productId)!,
   }));
 
+  const wajib = titikWajib(baris.map((b) => b.produk.kelompok));
+
   function pindah(langkah: Draf["langkah"]) {
     ubah({ langkah });
     // Fokus ke judul agar pembaca layar dan keyboard mengikuti langkah baru.
@@ -110,7 +114,7 @@ export function Pemesanan({
   }
 
   function keMetode() {
-    const salah = galatPemesanan(draf!, pemesan);
+    const salah = galatPemesanan(draf!, pemesan, wajib);
     setDiperiksa(true);
     if (Object.keys(salah).length === 0) {
       pindah(2);
@@ -139,7 +143,7 @@ export function Pemesanan({
           alamatPenagihan: alamatTagihanDari(draf, pemesan.alamat),
           rencanaBayar: siapBayar ? { metode: draf.metodePembayaran, skema } : null,
           caraUkur: draf.caraUkur,
-          ukuranBadan: draf.caraUkur === "badan" ? keUkuran(draf.ukuranBadan) : [],
+          ukuranBadan: draf.caraUkur === "badan" ? keUkuran(barisTampil(draf.ukuranBadan, wajib)) : [],
           jadwalUkur: draf.caraUkur === "ditempat" ? draf.jadwalUkur : null,
         },
       );
@@ -212,7 +216,8 @@ export function Pemesanan({
             produk={produk}
             profil={profil}
             pemesan={pemesan}
-            galat={diperiksa ? galatPemesanan(draf, pemesan) : {}}
+            wajib={wajib}
+            galat={diperiksa ? galatPemesanan(draf, pemesan, wajib) : {}}
             onLanjut={keMetode}
           />
         ) : (

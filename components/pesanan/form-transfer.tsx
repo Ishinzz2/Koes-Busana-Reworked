@@ -8,9 +8,9 @@ import { Tombol } from "@/components/ui/tombol";
 import { TIPE_BUKTI, galatBerkas } from "@/lib/bukti";
 import { formatRupiah } from "@/lib/format";
 import { kirim, useAksi } from "@/lib/klien";
+import type { Rekening } from "@/lib/pengaturan";
 import type { JenisBayar } from "@/lib/tipe";
 
-export type Rekening = { bank: string; nomor: string; atasNama: string; contoh: boolean };
 
 export function FormTransfer({
   orderId,

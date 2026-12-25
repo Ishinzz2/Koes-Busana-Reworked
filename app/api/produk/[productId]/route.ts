@@ -2,8 +2,9 @@ import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { GalatApi, bacaJson, ruteAdmin, wajib } from "@/lib/api";
 import { simpanProduk, type BahanProduk } from "@/lib/produk-admin";
-import type { BarisTabelUkuran } from "@/lib/ukuran";
-import { angka, objek, teks } from "@/lib/validation";
+import { KELOMPOK_UKURAN, type BarisTabelUkuran } from "@/lib/ukuran";
+import { angka, objek, satuDari, teks } from "@/lib/validation";
+import { NAMA_WARNA } from "@/lib/warna";
 
 function daftar(nilai: unknown, maks: number, label: string): Record<string, unknown>[] {
   if (!Array.isArray(nilai) || nilai.length > maks) throw new GalatApi(400, `${label} maksimal ${maks}`);
@@ -41,6 +42,13 @@ function bacaKebutuhan(nilai: unknown): BahanProduk[] {
   return kebutuhan;
 }
 
+function bacaWarna(nilai: unknown): string[] {
+  if (!Array.isArray(nilai) || nilai.length > NAMA_WARNA.length) throw new GalatApi(400, "Warna tidak valid");
+  const warna = nilai.map((w) => wajib(satuDari(w, NAMA_WARNA, "Warna")));
+  tolakKembar(warna, "Ada warna yang dipilih dua kali");
+  return warna;
+}
+
 /** Ubah detail produk: data umum, pilihan ukuran, angka ukuran, dan bahan. */
 export const PUT = ruteAdmin<{ productId: string }>(
   { gagal: "Gagal menyimpan produk" },
@@ -56,7 +64,9 @@ export const PUT = ruteAdmin<{ productId: string }>(
           : wajib(angka(o.harga, { min: 0, maks: 1_000_000_000, bulat: true, label: "Harga" })),
       kategoriId: o.kategoriId ? wajib(teks(o.kategoriId, { maks: 120, label: "Kategori" })) : null,
       jenis: wajib(teks(o.jenis, { maks: 60, label: "Jenis busana" })),
+      kelompokUkuran: wajib(satuDari(o.kelompokUkuran, KELOMPOK_UKURAN, "Ukuran yang dibutuhkan")),
       bahan: wajib(teks(o.bahan, { maks: 120, label: "Keterangan bahan" })),
+      warna: bacaWarna(o.warna),
       pengerjaan: wajib(teks(o.pengerjaan, { maks: 60, label: "Estimasi pengerjaan" })),
       tersedia: o.tersedia,
       tabelUkuran: bacaTabel(o.tabelUkuran),

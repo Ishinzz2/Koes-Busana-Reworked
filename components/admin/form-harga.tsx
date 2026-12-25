@@ -8,7 +8,8 @@ import { Baris } from "@/components/ui/kartu";
 import { Tombol } from "@/components/ui/tombol";
 import { formatRupiah, tanggalWib } from "@/lib/format";
 import { kirim, useAksi } from "@/lib/klien";
-import { DP_PERSEN, jumlahDPDari } from "@/lib/tagihan";
+import { usePengaturan } from "@/components/situs/pengaturan";
+import { jumlahDPDari } from "@/lib/tagihan";
 
 const angka = (teks: string) => Number(teks.replace(/\D/g, "")) || 0;
 const ribuan = (teks: string) => (angka(teks) > 0 ? angka(teks).toLocaleString("id-ID") : "");
@@ -23,6 +24,7 @@ export function FormHarga({
   sudahAda: boolean;
 }) {
   const router = useRouter();
+  const { dpPersen } = usePengaturan();
   const { memuat, galat, setGalat, jalankan } = useAksi();
   const [buka, setBuka] = useState(!sudahAda);
   const [harga, setHarga] = useState(ribuan(String(awal.totalHarga)));
@@ -89,7 +91,7 @@ export function FormHarga({
         <Baris label="Total tagihan" besar>
           {formatRupiah(total)}
         </Baris>
-        <Baris label={`DP ${DP_PERSEN}%`}>{formatRupiah(jumlahDPDari(total))}</Baris>
+        <Baris label={`DP ${dpPersen}%`}>{formatRupiah(jumlahDPDari(total, dpPersen))}</Baris>
       </dl>
       {galat && <Pesan nada="galat">{galat}</Pesan>}
       <div className="flex gap-2">

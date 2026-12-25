@@ -12,7 +12,8 @@ import { formatRupiah, formatTanggal, tanggalWib } from "@/lib/format";
 import { wajibAdmin } from "@/lib/guard";
 import { ambilLaporan } from "@/lib/laporan";
 import { bacaPeriode, hppPesanan } from "@/lib/laporan-hitung";
-import { siteName, toko } from "@/lib/site";
+import { ambilPengaturan } from "@/lib/pengaturan-server";
+import { siteName } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Laporan penjualan" };
 
@@ -63,7 +64,10 @@ export default async function LaporanAdmin({ searchParams }: PageProps<"/admin/l
   const q = await searchParams;
   const hariIni = tanggalWib();
   const periode = bacaPeriode(q.dari, q.sampai, hariIni);
-  const { hasil: h, selesai, pengeluaran } = await ambilLaporan(periode);
+  const [{ hasil: h, selesai, pengeluaran }, { toko }] = await Promise.all([
+    ambilLaporan(periode),
+    ambilPengaturan(),
+  ]);
   const rugi = (n: number) => (n < 0 ? "text-clay-deep" : undefined);
 
   return (
@@ -160,8 +164,12 @@ export default async function LaporanAdmin({ searchParams }: PageProps<"/admin/l
         />
         <Angka
           label="Kas masuk"
-          nilai={formatRupiah(h.kasMasuk)}
-          catatan="Pembayaran diterima dalam periode"
+          nilai={formatRupiah(h.kasBersih)}
+          catatan={
+            h.dikembalikan > 0
+              ? `Setelah ${formatRupiah(h.dikembalikan)} dikembalikan ke pelanggan`
+              : "Pembayaran diterima dalam periode"
+          }
         />
       </section>
 
@@ -268,6 +276,9 @@ export default async function LaporanAdmin({ searchParams }: PageProps<"/admin/l
                     {formatRupiah(k.jumlah)}
                   </Baris>
                 ))}
+                {h.dikembalikan > 0 && (
+                  <Baris label="Dikembalikan ke pelanggan">−{formatRupiah(h.dikembalikan)}</Baris>
+                )}
               </dl>
             )}
           </Kartu>

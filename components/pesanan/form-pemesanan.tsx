@@ -11,7 +11,7 @@ import { Tombol } from "@/components/ui/tombol";
 import { cn } from "@/lib/cn";
 import { formatRupiah, tanggalWib } from "@/lib/format";
 import type { ProfilUkuran } from "@/lib/profil-ukuran";
-import { toko } from "@/lib/site";
+import { usePengaturan } from "@/components/situs/pengaturan";
 import { alamatLengkap, galatAlamat, type GalatAlamat } from "@/lib/alamat";
 import { galatJadwalUkur, labelCaraUkur } from "@/lib/ukuran";
 import {
@@ -27,7 +27,7 @@ import type { BarisPesan, ProdukPesan } from "./pemesanan";
 import { RingkasanPesan } from "./ringkasan";
 import { BagianCaraUkur } from "./cara-ukur";
 import { TabelUkuran } from "./tabel-ukuran";
-import { galatUkuran, keUkuran } from "./ukuran-badan";
+import { barisTampil, galatUkuran, keUkuran } from "./baris-ukuran";
 
 export type GalatPemesanan = {
   produk?: string;
@@ -40,16 +40,17 @@ export type GalatPemesanan = {
 };
 
 /** Validasi cepat di browser; server tetap memeriksa ulang semuanya. */
-export function galatPemesanan(d: Draf, pemesan: Pemesan): GalatPemesanan {
+export function galatPemesanan(d: Draf, pemesan: Pemesan, wajib: string[]): GalatPemesanan {
   const g: GalatPemesanan = {};
   if (d.items.length === 0) g.produk = "Pilih minimal satu produk sebelum lanjut.";
   if (namaPenerimaDari(d, pemesan.nama).length < 2) g.nama = "Nama penerima wajib diisi.";
   const digit = d.noWhatsapp.replace(/\D/g, "").length;
   if (digit < 9 || digit > 15) g.noWhatsapp = "Isi nomor WhatsApp yang aktif, 9 sampai 15 angka.";
   if (d.caraUkur === "badan") {
+    const tampil = barisTampil(d.ukuranBadan, wajib);
     const ukuran =
-      galatUkuran(d.ukuranBadan) ??
-      (keUkuran(d.ukuranBadan).length === 0
+      galatUkuran(tampil, wajib) ??
+      (keUkuran(tampil).length === 0
         ? "Isi ukuran badan, atau pilih diukur di tempat jahit."
         : null);
     if (ukuran) g.ukuran = ukuran;
@@ -75,6 +76,7 @@ export function FormPemesanan({
   produk,
   profil,
   pemesan,
+  wajib,
   galat,
   onLanjut,
 }: {
@@ -84,9 +86,12 @@ export function FormPemesanan({
   produk: ProdukPesan[];
   profil: ProfilUkuran[];
   pemesan: Pemesan;
+  /** Titik ukur yang harus diisi untuk model yang dipilih. */
+  wajib: string[];
   galat: GalatPemesanan;
   onLanjut: () => void;
 }) {
+  const { toko } = usePengaturan();
   const [pilihTerbuka, setPilihTerbuka] = useState(baris.length === 0);
   const [kategori, setKategori] = useState<string | null>(null);
   const daftarKategori = [...new Set(produk.map((p) => p.kategori).filter(Boolean))];
@@ -113,7 +118,7 @@ export function FormPemesanan({
   return (
     <form
       noValidate
-      className="grid items-start gap-8 lg:grid-cols-[1fr_26rem] lg:gap-12"
+      className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-12"
       onSubmit={(e) => {
         e.preventDefault();
         onLanjut();
@@ -333,7 +338,7 @@ export function FormPemesanan({
         </section>
 
         {/* 3. Cara menentukan ukuran */}
-        <BagianCaraUkur draf={draf} ubah={ubah} baris={baris} profil={profil} galat={galat} />
+        <BagianCaraUkur draf={draf} ubah={ubah} baris={baris} profil={profil} wajib={wajib} galat={galat} />
 
         {/* 4. Pengantaran */}
         <BagianPengantaran
@@ -366,8 +371,7 @@ export function FormPemesanan({
         mode="form"
         pengambilan={draf.pengambilan}
         alamatTerisi={alamatTerisi}
-        kodeDiskon={draf.kodeDiskon}
-        onUbahDiskon={(kodeDiskon) => ubah({ kodeDiskon })}
+
       />
     </form>
   );

@@ -1,4 +1,5 @@
 // Membuat akun admin, atau menjadikan akun yang sudah terdaftar sebagai admin.
+import { randomInt } from "node:crypto";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { hashSandi, idUserDari } from "../data/contoh.ts";
@@ -24,6 +25,13 @@ async function tanyaSandi(teks) {
   return jawaban;
 }
 
+/** Tanpa huruf dan angka yang mirip, supaya mudah disalin. */
+function buatSandi() {
+  const huruf = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const kelompok = () => Array.from({ length: 5 }, () => huruf[randomInt(huruf.length)]).join("");
+  return Array.from({ length: 4 }, kelompok).join("-");
+}
+
 function gagal(pesan) {
   console.error(pesan);
   process.exit(1);
@@ -39,11 +47,12 @@ if (lama) {
   await klien.patch(lama._id).set({ role: "admin" }).commit();
   console.log("Akun sekarang admin.");
 } else {
-  const name = (await tanya.question("Nama: ")).trim();
+  const name = (await tanya.question("Nama (Enter = Koes Busana): ")).trim() || "Koes Busana";
   if (name.length < 2) gagal("Nama minimal 2 karakter.");
-  const sandi = await tanyaSandi("Kata sandi (minimal 12 karakter): ");
+  const ketikan = await tanyaSandi("Kata sandi, minimal 12 karakter (Enter = dibuatkan): ");
+  const sandi = ketikan || buatSandi();
   if (sandi.length < 12) gagal("Kata sandi admin minimal 12 karakter.");
-  if ((await tanyaSandi("Ulangi kata sandi: ")) !== sandi) gagal("Kata sandi tidak sama.");
+  if (ketikan && (await tanyaSandi("Ulangi kata sandi: ")) !== sandi) gagal("Kata sandi tidak sama.");
   await klien.create({
     _id: idUserDari(email),
     _type: "user",
@@ -53,6 +62,8 @@ if (lama) {
     emailVerified: true,
     passwordHash: hashSandi(sandi),
   });
+  console.log(`\nMasuk dengan\n  Email      : ${email}`);
+  if (!ketikan) console.log(`  Kata sandi : ${sandi}\nSimpan sekarang, kata sandi ini tidak ditampilkan lagi.`);
   console.log("Akun admin dibuat. Aktifkan verifikasi dua langkah di /admin/keamanan.");
 }
 tanya.close();

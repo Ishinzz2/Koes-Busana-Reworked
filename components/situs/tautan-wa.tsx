@@ -1,6 +1,9 @@
+"use client";
+
 import type { ComponentProps, ReactNode } from "react";
 import { TombolLuar } from "@/components/ui/tombol";
-import { waLink, whatsappNumber } from "@/lib/site";
+import { waLink } from "@/lib/site";
+import { usePengaturan } from "./pengaturan";
 
 /** Tombol WhatsApp berisi pesan siap pakai. Hilang bila nomor belum diatur. */
 export function TombolWa({
@@ -14,9 +17,10 @@ export function TombolWa({
   varian?: ComponentProps<typeof TombolLuar>["varian"];
   className?: string;
 }) {
-  if (!whatsappNumber) return null;
+  const { whatsapp } = usePengaturan();
+  if (!whatsapp) return null;
   return (
-    <TombolLuar href={waLink(pesan)} varian={varian} className={className}>
+    <TombolLuar href={waLink(whatsapp, pesan)} varian={varian} className={className}>
       {children}
     </TombolLuar>
   );

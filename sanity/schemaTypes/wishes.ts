@@ -23,6 +23,10 @@ export const wishesType = defineType({
     }),
   ],
   preview: {
-    select: { title: "user.name", subtitle: "slugs" },
+    select: { title: "user.name", slugs: "slugs" },
+    prepare: ({ title, slugs }) => ({
+      title,
+      subtitle: Array.isArray(slugs) ? slugs.join(", ") : undefined,
+    }),
   },
 });

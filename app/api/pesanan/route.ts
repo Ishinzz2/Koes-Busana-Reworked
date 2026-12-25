@@ -1,11 +1,9 @@
 import { NextResponse } from "next/server";
 import { GalatApi, bacaJson, rutePengguna, wajib } from "@/lib/api";
-import { notifikasiPesanan } from "@/lib/notify";
-import { buatPesanan, type ItemMasukan } from "@/lib/pesanan-tulis";
-import type { RencanaBayar } from "@/lib/tipe";
-import { tanggalWib } from "@/lib/format";
-import { CARA_UKUR, galatJadwalUkur, type JadwalUkur } from "@/lib/ukuran";
-import { alamat, angka, nomorWa, objek, satuDari, teks, ukuranBadan } from "@/lib/validation";
+import { bacaDataPesanan } from "@/lib/baca-pesanan";
+import { kabariPesananBaru, notifikasiPesanan } from "@/lib/notify";
+import { buatPesanan, type ItemMasukan, type MasukanPesanan } from "@/lib/pesanan-tulis";
+import { angka, objek, teks } from "@/lib/validation";
 
 function bacaItem(nilai: unknown): ItemMasukan[] {
   if (!Array.isArray(nilai) || nilai.length === 0 || nilai.length > 20) {
@@ -21,49 +19,12 @@ function bacaItem(nilai: unknown): ItemMasukan[] {
   });
 }
 
-function bacaRencana(nilai: unknown): RencanaBayar | null {
-  if (nilai === null || nilai === undefined) return null;
-  const o = wajib(objek(nilai));
-  return {
-    metode: wajib(satuDari(o.metode, ["qris", "transfer", "butik"] as const, "Cara bayar")),
-    skema: wajib(satuDari(o.skema, ["dp", "penuh"] as const, "Skema pembayaran")),
-  };
-}
-
-function bacaJadwal(nilai: unknown): JadwalUkur {
-  const o = wajib(objek(nilai));
-  const jadwal = {
-    tanggal: wajib(teks(o.tanggal, { maks: 10, label: "Tanggal pengukuran" })),
-    jam: wajib(teks(o.jam, { maks: 5, label: "Jam pengukuran" })),
-  };
-  const salah = galatJadwalUkur(jadwal, tanggalWib());
-  if (salah) throw new GalatApi(400, salah);
-  return jadwal;
-}
-
 export const POST = rutePengguna(
   { gagal: "Gagal menyimpan pesanan", batas: { aksi: "buat-pesanan", jumlah: 10, menit: 10 } },
   async ({ request, user }) => {
     const o = await bacaJson(request);
-    const pengambilan = wajib(satuDari(o.pengambilan, ["ambil", "kirim"] as const, "Pengambilan"));
-    const caraUkur = wajib(satuDari(o.caraUkur, CARA_UKUR, "Cara menentukan ukuran"));
-    const ukuran = caraUkur === "badan" ? wajib(ukuranBadan(o.ukuranBadan)) : [];
-    if (caraUkur === "badan" && ukuran.length === 0) {
-      throw new GalatApi(400, "Isi ukuran badan, atau pilih diukur di tempat jahit");
-    }
-    const hasil = await buatPesanan(user._id, {
-      items: bacaItem(o.items),
-      namaPemesan: wajib(teks(o.namaPemesan, { min: 2, maks: 80, label: "Nama lengkap" })),
-      noWhatsapp: wajib(nomorWa(o.noWhatsapp)),
-      pengambilan,
-      alamatKirim: pengambilan === "kirim" ? wajib(alamat(o.alamatKirim)) : null,
-      alamatPenagihan: o.alamatPenagihan ? wajib(alamat(o.alamatPenagihan)) : null,
-      rencanaBayar: bacaRencana(o.rencanaBayar),
-      catatan: o.catatan ? wajib(teks(o.catatan, { maks: 1000, label: "Catatan" })) : null,
-      caraUkur,
-      ukuranBadan: ukuran,
-      jadwalUkur: caraUkur === "ditempat" ? bacaJadwal(o.jadwalUkur) : null,
-    });
+    const masukan: MasukanPesanan = { ...bacaDataPesanan(o), items: bacaItem(o.items) };
+    const hasil = await buatPesanan(user._id, masukan, user.role === "admin");
 
     await notifikasiPesanan({
       orderId: hasil.orderId,
@@ -72,6 +33,13 @@ export const POST = rutePengguna(
       isi: hasil.siapBayar
         ? `Pesanan ${hasil.nomorPesanan} sudah kami terima. Selesaikan DP atau pelunasan dari halaman pesanan agar jahitan bisa dimulai.`
         : `Pesanan ${hasil.nomorPesanan} sudah kami terima. Kami akan menetapkan harga model konsultasi dan target selesai, lalu mengabari Anda.`,
+    });
+    const potong = masukan.items.reduce((n, i) => n + i.jumlah, 0);
+    await kabariPesananBaru(user, {
+      ...hasil,
+      isi:
+        `${masukan.namaPemesan} memesan ${potong} potong busana. ` +
+        (hasil.siapBayar ? "Harga mengikuti katalog." : "Ada model konsultasi, jadi harganya perlu ditetapkan."),
     });
     return NextResponse.json(hasil, { status: 201 });
   }

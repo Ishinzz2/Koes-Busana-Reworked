@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { formatNomorWa, toko, waLink, whatsappNumber } from "@/lib/site";
+import type { PengaturanPublik } from "@/lib/pengaturan";
+import { formatNomorWa, waLink } from "@/lib/site";
 import { Logo } from "./logo";
 import { menuInformasi, menuUtama } from "./navigasi";
 
 const tautan = "inline-flex min-h-9 items-center hover:text-ink hover:underline";
 
-export function Footer() {
+export function Footer({ pengaturan: { toko, whatsapp } }: { pengaturan: PengaturanPublik }) {
   return (
     <footer className="tanpa-cetak mt-auto border-t border-line">
       <div className="wadah pt-8 pb-6 text-sm text-muted lg:pt-14">
@@ -27,10 +28,10 @@ export function Footer() {
             <ul>
               <li className="flex min-h-9 items-center">{toko.alamat}, Indonesia</li>
               <li className="flex min-h-9 items-center">{toko.jam}</li>
-              {whatsappNumber && (
+              {whatsapp && (
                 <li>
-                  <a href={waLink()} target="_blank" rel="noopener noreferrer" className={tautan}>
-                    WhatsApp {formatNomorWa(whatsappNumber)}
+                  <a href={waLink(whatsapp)} target="_blank" rel="noopener noreferrer" className={tautan}>
+                    WhatsApp {formatNomorWa(whatsapp)}
                   </a>
                 </li>
               )}

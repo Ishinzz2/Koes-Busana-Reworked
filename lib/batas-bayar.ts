@@ -1,22 +1,22 @@
 /**
- * Batas waktu menyelesaikan pembayaran online (QRIS dan GoPay). Dipakai server
- * untuk menandai kedaluwarsa dan browser untuk hitung mundur, jadi keduanya
- * selalu sama.
+ * Batas waktu bawaan untuk pembayaran online (QRIS dan GoPay). Admin bisa
+ * mengubahnya di pengaturan toko, jadi setiap pembayaran menyimpan batasnya
+ * sendiri (`batasMenit`). Server dan hitung mundur di browser memakai nilai itu.
  */
 export const BATAS_BAYAR_MENIT = 45;
 
-const BATAS_MS = BATAS_BAYAR_MENIT * 60_000;
+/** Batas satu pembayaran. `batasMenit` kosong pada pembayaran sebelum aturan ini ada. */
+export type MulaiBayar = { dibayarAt: string; batasMenit?: number | null };
 
-/** Waktu habisnya pembayaran yang dimulai pada `mulai` (ISO). */
-export const tenggatBayar = (mulai: string) => new Date(new Date(mulai).getTime() + BATAS_MS);
+export const batasMenitDari = (b: Pick<MulaiBayar, "batasMenit">) => b.batasMenit ?? BATAS_BAYAR_MENIT;
+
+/** Waktu habisnya sebuah pembayaran. */
+export const tenggatBayar = (b: MulaiBayar) =>
+  new Date(new Date(b.dibayarAt).getTime() + batasMenitDari(b) * 60_000);
 
 /**
  * Sudah lewat tenggat. Server memberi kelonggaran satu menit agar pembayaran
  * yang selesai tepat di detik terakhir tidak ikut dibatalkan karena jam berbeda.
  */
-export const lewatTenggat = (mulai: string, sekarang = Date.now(), kelonggaranMs = 60_000) =>
-  sekarang > tenggatBayar(mulai).getTime() + kelonggaranMs;
-
-/** Sisa waktu dalam detik, tidak pernah negatif. */
-export const sisaDetikBayar = (mulai: string, sekarang = Date.now()) =>
-  Math.max(0, Math.floor((tenggatBayar(mulai).getTime() - sekarang) / 1000));
+export const lewatTenggat = (b: MulaiBayar, sekarang = Date.now(), kelonggaranMs = 60_000) =>
+  sekarang > tenggatBayar(b).getTime() + kelonggaranMs;

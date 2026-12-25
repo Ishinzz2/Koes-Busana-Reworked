@@ -31,3 +31,23 @@ jobs:
       # Tanpa Project ID, build memakai data contoh dan tidak butuh rahasia.
       - name: Build produksi
         run: npm run build
+
+      - name: Pasang browser untuk tes
+        run: npx playwright install --with-deps chromium
+
+      # Memakai build di atas, supaya tidak membangun dua kali.
+      - name: Tes browser
+        run: npm run tes-browser
+        env:
+          KOES_LEWATI_BUILD: "1"
+
+      - name: Simpan laporan bila gagal
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: laporan-tes-browser
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: ignore
+          retention-days: 7

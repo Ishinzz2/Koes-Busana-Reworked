@@ -12,6 +12,8 @@ export const idUser = (email: string) =>
   idPrivat("user", createHash("sha256").update(email.trim().toLowerCase()).digest("hex"));
 export const idInvoice = (orderId: string) => idPrivat("invoice", ekor(orderId));
 export const idAlokasi = (paymentId: string) => idPrivat("alokasi", ekor(paymentId));
+/** Satu pesanan hanya bisa dibatalkan otomatis satu kali. */
+export const idBatalOtomatis = (orderId: string) => idPrivat("statusHistory", `${ekor(orderId)}-batal-otomatis`);
 export const idWishlist = (userId: string) => idPrivat("wishes", ekor(userId));
 export const idPenghitung = (tanggal: string) => idPrivat("orderCounter", tanggal);
 export const idMutasiPesanan = (orderId: string, materialId: string) =>
