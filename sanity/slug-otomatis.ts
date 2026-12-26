@@ -9,10 +9,9 @@ const JEDA_KETIK = 700;
  * Mengisi alamat halaman (slug) dari namanya, jadi admin tidak perlu tahu apa itu slug.
  * Alamat yang sudah pernah tampil di website tidak diubah supaya tautan lama tetap jalan.
  */
-export function SlugOtomatis(props: ObjectInputProps) {
+export function useSlugOtomatis({ onChange, readOnly, value }: ObjectInputProps) {
   const client = useClient({ apiVersion });
-  const { onChange, readOnly } = props;
-  const nilai = props.value as
+  const nilai = value as
     | { _id?: string; _type?: string; name?: string; title?: string; slug?: { current?: string } }
     | undefined;
   const id = nilai?._id;
@@ -38,6 +37,4 @@ export function SlugOtomatis(props: ObjectInputProps) {
       clearTimeout(jeda);
     };
   }, [client, dasar, id, kini, onChange, readOnly, tipe]);
-
-  return props.renderDefault(props);
 }

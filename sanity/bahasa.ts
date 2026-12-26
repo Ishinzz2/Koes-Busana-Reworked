@@ -35,8 +35,8 @@ const studio = {
   "inputs.reference.action.open-in-new-tab": "Buka di tab baru",
   "inputs.object.field-group-tabs.all-fields-title": "Semua isian",
   "document-status.not-published": "Belum tampil di website",
-  "release.chip.published": "Di website",
-  "release.chip.draft": "Draf",
+  "release.chip.published": "Versi di website",
+  "release.chip.draft": "Versi draf",
   "release.chip.global.drafts": "Draf",
   "release.navbar.drafts": "Draf",
   "release.navbar.published": "Di website",
@@ -61,6 +61,10 @@ const structure = {
   "action.publish.validation-issues.tooltip": "Ada isian yang perlu dibetulkan. Lihat tanda merah.",
   "action.publish.validation-issues-toast.title": "Belum bisa ditampilkan",
   "action.publish.validation-issues-toast.description": "Betulkan isian yang bertanda merah dulu.",
+  "panes.document-operation-results.operation-success_publish":
+    "<Strong>{{title}}</Strong> tersimpan. Lihat papan status di atas formulir untuk memastikan sudah tampil.",
+  "panes.document-operation-results.operation-success_delete": "Data sudah dihapus",
+  "panes.document-operation-results.operation-success_duplicate": "Data sudah digandakan",
   "action.discard-changes.label": "Batalkan perubahan",
   "action.discard-changes.confirm-dialog.header.text": "Batalkan perubahan?",
   "action.discard-changes.confirm-dialog.confirm-discard-changes":

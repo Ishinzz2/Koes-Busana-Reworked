@@ -1,15 +1,17 @@
 import { defineField, defineType } from "sanity";
 import { formatRupiah } from "../../lib/format";
 import { JENIS_BUSANA } from "../../lib/jenis";
+import { periksaKonten } from "../../lib/konten";
 import { KELOMPOK_UKURAN, LABEL_DASAR, NAMA_UKURAN, labelKelompok } from "../../lib/ukuran";
 import { NAMA_WARNA } from "../../lib/warna";
-import { SlugOtomatis } from "../slug-otomatis";
+import { BarisKonten, FormKonten } from "../form-konten";
+import { aturanKonten } from "../aturan";
 
 export const productType = defineType({
   name: "product",
   title: "Produk",
   type: "document",
-  components: { input: SlugOtomatis },
+  components: { input: FormKonten, preview: BarisKonten },
   // Tab Utama cukup untuk menjual produk; dua tab lain boleh dilewati.
   groups: [
     { name: "utama", title: "Utama", default: true },
@@ -19,10 +21,10 @@ export const productType = defineType({
   fields: [
     defineField({
       name: "name",
-      title: "Nama produk",
+      title: "Nama produk (wajib)",
       type: "string",
       group: "utama",
-      validation: (rule) => rule.required().min(2).max(100).error("Isi nama produk, 2 sampai 100 huruf."),
+      validation: (rule) => rule.custom(aturanKonten("product", "name")),
     }),
     defineField({
       name: "images",
@@ -41,16 +43,16 @@ export const productType = defineType({
       type: "number",
       group: "utama",
       description: "Tulis angkanya saja, misalnya 150000. Kosongkan bila harganya perlu dibicarakan dulu.",
-      validation: (rule) => rule.min(0).integer().error("Tulis angka saja, tanpa titik atau koma."),
+      validation: (rule) => rule.custom(aturanKonten("product", "price")),
     }),
     defineField({
       name: "category",
-      title: "Untuk siapa",
+      title: "Untuk siapa (wajib)",
       type: "reference",
       group: "utama",
       to: [{ type: "category" }],
       options: { disableNew: true },
-      validation: (rule) => rule.required().error("Pilih kategorinya."),
+      validation: (rule) => rule.custom(aturanKonten("product", "category")),
     }),
     defineField({
       name: "jenis",
@@ -61,12 +63,12 @@ export const productType = defineType({
     }),
     defineField({
       name: "sizes",
-      title: "Ukuran yang dijual",
+      title: "Ukuran yang dijual (wajib)",
       type: "array",
       group: "utama",
       of: [{ type: "string" }],
       options: { list: [...LABEL_DASAR], layout: "grid" },
-      validation: (rule) => rule.required().min(1).unique().error("Centang minimal satu ukuran."),
+      validation: (rule) => rule.custom(aturanKonten("product", "sizes")),
     }),
     defineField({
       name: "isAvailable",
@@ -121,7 +123,7 @@ export const productType = defineType({
       type: "number",
       group: "keterangan",
       description: "Membantu pelanggan memperkirakan ongkos kirim.",
-      validation: (rule) => rule.positive().integer().error("Tulis angka saja, misalnya 250."),
+      validation: (rule) => rule.custom(aturanKonten("product", "berat")),
     }),
     defineField({
       name: "kelompokUkuran",
@@ -139,13 +141,7 @@ export const productType = defineType({
       type: "array",
       group: "lanjutan",
       validation: (rule) =>
-        rule.custom((baris, { document }) => {
-          const ada = (document?.sizes as string[] | undefined) ?? [];
-          const nama = ((baris ?? []) as { ukuran?: string }[]).map((b) => b.ukuran);
-          const asing = nama.find((n) => n && !ada.includes(n));
-          if (asing) return `Ukuran ${asing} belum dicentang di Ukuran yang dijual.`;
-          return new Set(nama).size === nama.length || "Ada ukuran yang ditulis dua kali.";
-        }),
+        rule.custom(aturanKonten("product", "tabelUkuran")),
       of: [
         {
           type: "object",
@@ -157,7 +153,6 @@ export const productType = defineType({
               title: "Ukuran",
               type: "string",
               options: { list: [...LABEL_DASAR] },
-              validation: (rule) => rule.required().error("Pilih ukurannya, atau hapus baris ini."),
             }),
             defineField({
               name: "angka",
@@ -174,13 +169,11 @@ export const productType = defineType({
                       title: "Bagian yang diukur",
                       type: "string",
                       options: { list: [...NAMA_UKURAN] },
-                      validation: (rule) => rule.required().error("Pilih bagian yang diukur."),
                     }),
                     defineField({
                       name: "nilai",
                       title: "Panjang (cm)",
                       type: "number",
-                      validation: (rule) => rule.required().min(1).max(500).error("Isi 1 sampai 500 cm."),
                     }),
                   ],
                   preview: {
@@ -194,7 +187,7 @@ export const productType = defineType({
         },
       ],
     }),
-    // Terisi sendiri dari nama produk, lihat SlugOtomatis.
+    // Terisi sendiri dari nama produk, lihat useSlugOtomatis.
     defineField({ name: "slug", title: "Alamat halaman", type: "slug", hidden: true, group: "lanjutan" }),
   ],
   orderings: [
@@ -203,11 +196,26 @@ export const productType = defineType({
     { title: "Harga terendah", name: "harga", by: [{ field: "price", direction: "asc" }] },
   ],
   preview: {
-    select: { title: "name", media: "images.0", harga: "price", kategori: "category.title", dijual: "isAvailable" },
-    prepare: ({ title, media, harga, kategori, dijual }) => ({
-      title,
+    select: {
+      id: "_id",
+      title: "name",
+      media: "images.0",
+      harga: "price",
+      kategori: "category.title",
+      dijual: "isAvailable",
+      category: "category",
+      sizes: "sizes",
+      berat: "berat",
+      tabelUkuran: "tabelUkuran",
+    },
+    prepare: ({ id, title, media, harga, kategori, dijual, ...lain }) => ({
+      title: title || "Tanpa nama",
       media,
-      subtitle: [dijual === false && "Tidak dijual", harga ? formatRupiah(harga) : "Harga konsultasi", kategori]
+      // Dibaca BarisKonten untuk label status.
+      idKonten: id,
+      disembunyikan: dijual === false,
+      jumlahKurang: periksaKonten("product", { name: title, price: harga, ...lain }).length,
+      subtitle: [harga ? formatRupiah(harga) : "Harga konsultasi", kategori]
         .filter(Boolean)
         .join(" · "),
     }),

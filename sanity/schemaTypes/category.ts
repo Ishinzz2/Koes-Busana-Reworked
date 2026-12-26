@@ -1,17 +1,19 @@
 import { defineField, defineType } from "sanity";
-import { SlugOtomatis } from "../slug-otomatis";
+import { periksaKonten } from "../../lib/konten";
+import { aturanKonten } from "../aturan";
+import { BarisKonten, FormKonten } from "../form-konten";
 
 export const categoryType = defineType({
   name: "category",
   title: "Kategori",
   type: "document",
-  components: { input: SlugOtomatis },
+  components: { input: FormKonten, preview: BarisKonten },
   fields: [
     defineField({
       name: "title",
-      title: "Nama kategori",
+      title: "Nama kategori (wajib)",
       type: "string",
-      validation: (rule) => rule.required().min(2).max(60).error("Isi nama kategori, 2 sampai 60 huruf."),
+      validation: (rule) => rule.custom(aturanKonten("category", "title")),
     }),
     defineField({
       name: "description",
@@ -26,10 +28,16 @@ export const categoryType = defineType({
       type: "number",
       description: "1 tampil paling depan.",
     }),
-    // Terisi sendiri dari nama kategori, lihat SlugOtomatis.
+    // Terisi sendiri dari nama kategori, lihat useSlugOtomatis.
     defineField({ name: "slug", title: "Alamat halaman", type: "slug", hidden: true }),
   ],
   preview: {
-    select: { title: "title", subtitle: "description" },
+    select: { id: "_id", title: "title", subtitle: "description" },
+    prepare: ({ id, title, subtitle }) => ({
+      title,
+      subtitle,
+      idKonten: id,
+      jumlahKurang: periksaKonten("category", { title }).length,
+    }),
   },
 });

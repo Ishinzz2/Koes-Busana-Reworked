@@ -1,4 +1,5 @@
 import { defineField, defineType } from "sanity";
+import { FormKonten } from "../form-konten";
 
 const MAKS_MB = 12;
 
@@ -25,6 +26,7 @@ export const berandaType = defineType({
   name: "beranda",
   title: "Tampilan Beranda",
   type: "document",
+  components: { input: FormKonten },
   fields: [
     berkasVideo(
       "video",
