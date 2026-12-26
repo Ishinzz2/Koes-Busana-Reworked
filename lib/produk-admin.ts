@@ -27,7 +27,7 @@ export type IsianProduk = {
   tersedia: boolean;
   /** Foto yang diunggah; kosong berarti katalog memakai foto bawaan. */
   foto: string[];
-  adaVideo: boolean;
+
   tabelUkuran: BarisTabelUkuran[];
   kebutuhan: BahanProduk[];
 };
@@ -73,7 +73,7 @@ export async function ambilDetailProduk(id: string) {
       "jenis": coalesce(jenis, ""), kelompokUkuran, "bahan": coalesce(bahan, ""),
       berat, "perawatan": coalesce(perawatan, ""),
       "pengerjaan": coalesce(pengerjaan, ""), "tersedia": isAvailable != false,
-      "sizes": coalesce(sizes, []), tabelUkuran, warna, "foto": coalesce(images[defined(asset)].asset->url, []), "adaVideo": defined(video.berkas.asset),
+      "sizes": coalesce(sizes, []), tabelUkuran, warna, "foto": coalesce(images[defined(asset)].asset->url, []),
       "kebutuhan": *[_type == "materialRequirement" && product._ref == ^._id]{
         "materialId": material._ref, "jumlah": kebutuhanPerUnit
       }

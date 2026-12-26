@@ -3,7 +3,7 @@ import { KartuKategori, KepalaBagian, Langkah } from "@/components/situs/bagian"
 import { KisiProduk } from "@/components/situs/kartu-produk";
 import { LatarHero } from "@/components/situs/latar-hero";
 import { TombolWa } from "@/components/situs/tautan-wa";
-import { VideoProduk } from "@/components/situs/video-produk";
+
 import { TombolTautan } from "@/components/ui/tombol";
 import { ambilLatarBeranda } from "@/lib/beranda";
 import { ambilKategori, ambilSemuaProduk, fotoKategori } from "@/lib/katalog";
@@ -19,7 +19,7 @@ export default async function Beranda() {
     ambilLatarBeranda(),
   ]);
 
-  const berVideo = produk.find((p) => p.video);
+
 
   return (
     <>
@@ -66,29 +66,6 @@ export default async function Beranda() {
           <KisiProduk produk={produk.slice(0, 4)} />
         </div>
       </section>
-
-      {berVideo?.video && (
-        <section className="bg-linen">
-          <div className="wadah grid items-center gap-8 py-12 md:py-24 lg:grid-cols-[2fr_3fr]">
-            <div>
-              <p className="eyebrow">Di balik jahitan</p>
-              <h2 className="judul-1 mt-3">Lihat bagaimana busanamu dijahit</h2>
-              <p className="mt-3 text-muted">
-                {berVideo.name}, dari meja potong sampai kancing terakhir. Diputar tanpa suara.
-              </p>
-              <TombolTautan href={`/katalog/${berVideo.slug}`} varian="garis" className="mt-6">
-                Lihat produk di video
-              </TombolTautan>
-            </div>
-            <VideoProduk
-              video={berVideo.video}
-              poster={berVideo.foto[0]}
-              nama={berVideo.name}
-              className="aspect-video w-full rounded-panel bg-ink object-cover"
-            />
-          </div>
-        </section>
-      )}
 
       <section className="permukaan-gelap bg-olive-deep text-paper">
         <div className="wadah py-12 md:py-20">

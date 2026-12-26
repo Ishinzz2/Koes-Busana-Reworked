@@ -41,7 +41,7 @@ it("menampilkan perubahan dari Studio di panel admin dan katalog", async () => {
     warna: ["Biru tua"],
     berat: 250,
     foto: [],
-    adaVideo: false,
+
     tabelUkuran: ukuran,
   });
 

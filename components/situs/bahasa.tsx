@@ -86,9 +86,7 @@ const KAMUS_EN: Record<string, string> = {
   "Model pilihan yang siap dipesan, lengkap dengan harga dan pilihan ukuran.":
     "Curated models ready to order, complete with pricing and size options.",
   "Lihat semua": "View all",
-  "Di balik jahitan": "Behind the seams",
-  "Lihat bagaimana busanamu dijahit": "See how your garment is tailored",
-  "Lihat produk di video": "View product in video",
+
   "Jahit custom": "Custom tailoring",
   "Siap membuat pesanan custom?": "Ready to place a custom order?",
   "Mulai dari memilih kebutuhan, lalu kirim ukuranmu. Kami bantu wujudkan model yang kamu inginkan.":

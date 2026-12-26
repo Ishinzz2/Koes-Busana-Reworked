@@ -1,12 +1,20 @@
 import { defineField, defineType } from "sanity";
 import { JENIS_BUSANA } from "../../lib/jenis";
-import { KELOMPOK_UKURAN, NAMA_UKURAN, labelKelompok } from "../../lib/ukuran";
+import { KELOMPOK_UKURAN, LABEL_DASAR, NAMA_UKURAN, labelKelompok } from "../../lib/ukuran";
 import { NAMA_WARNA } from "../../lib/warna";
 
 export const productType = defineType({
   name: "product",
   title: "Produk",
   type: "document",
+  fieldsets: [
+    {
+      name: "ukuranKhusus",
+      title: "Ukuran khusus (opsional, boleh dilewati)",
+      description: "Bila kosong, angka S sampai XXL mengikuti panel admin, menu Pengaturan.",
+      options: { collapsible: true, collapsed: true },
+    },
+  ],
   fields: [
     defineField({
       name: "name",
@@ -45,22 +53,23 @@ export const productType = defineType({
       title: "Ukuran tersedia",
       type: "array",
       of: [{ type: "string" }],
-      description: "Ketik lalu Enter, misalnya S, M, L, XL. Urutannya sama dengan di katalog.",
-      options: { layout: "tags" },
+      description: "Centang ukuran yang dijual.",
+      options: { list: [...LABEL_DASAR] },
       validation: (rule) => rule.unique(),
     }),
     defineField({
       name: "tabelUkuran",
-      title: "Angka ukuran (cm)",
+      title: "Ukuran khusus produk ini (cm)",
       description:
-        "Opsional. Satu baris untuk tiap ukuran di atas. Ukuran tanpa baris memakai angka dasar dari panel admin, menu Pengaturan.",
+        "Isi hanya bila potongan produk ini berbeda dari ukuran biasa. Tambah satu baris untuk tiap ukuran yang berbeda.",
       type: "array",
+      fieldset: "ukuranKhusus",
       validation: (rule) =>
         rule.custom((baris, { document }) => {
           const ada = (document?.sizes as string[] | undefined) ?? [];
           const nama = ((baris ?? []) as { ukuran?: string }[]).map((b) => b.ukuran);
           const asing = nama.find((n) => !n || !ada.includes(n));
-          if (nama.length > 0 && asing !== undefined) return `Ukuran "${asing}" belum ada di Ukuran tersedia.`;
+          if (nama.length > 0 && asing !== undefined) return `Ukuran "${asing}" belum dicentang di Ukuran tersedia.`;
           return new Set(nama).size === nama.length || "Ada ukuran yang ditulis dua kali.";
         }),
       of: [
@@ -72,8 +81,8 @@ export const productType = defineType({
               name: "ukuran",
               title: "Ukuran",
               type: "string",
-              description: "Sama dengan salah satu Ukuran tersedia, misalnya M.",
-              validation: (rule) => rule.required(),
+              options: { list: [...LABEL_DASAR] },
+              validation: (rule) => rule.required().error("Pilih ukurannya, atau hapus baris ini."),
             }),
             defineField({
               name: "angka",
@@ -158,31 +167,6 @@ export const productType = defineType({
       title: "Estimasi pengerjaan",
       type: "string",
       initialValue: "3–7 hari",
-    }),
-    defineField({
-      name: "video",
-      title: "Video produk",
-      type: "object",
-      fields: [
-        defineField({
-          name: "berkas",
-          title: "Berkas video (MP4)",
-          type: "file",
-          options: { accept: "video/mp4" },
-        }),
-        defineField({
-          name: "teks",
-          title: "Teks terjemahan (VTT)",
-          type: "file",
-          options: { accept: ".vtt" },
-        }),
-        defineField({
-          name: "durasiDetik",
-          title: "Durasi (detik)",
-          type: "number",
-          validation: (rule) => rule.positive().integer(),
-        }),
-      ],
     }),
     defineField({
       name: "isAvailable",

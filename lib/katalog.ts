@@ -37,7 +37,6 @@ export type Produk = {
   tersedia: boolean;
   kategori?: Kategori | null;
   foto: string[];
-  video?: { url: string; teks?: string | null; durasiDetik?: number | null } | null;
 };
 
 type GambarDb = { asset?: { _ref: string } | null };
@@ -84,12 +83,7 @@ const kolomProduk = `
   tabelUkuran[]{ ukuran, "angka": coalesce(angka[]{namaUkuran, nilai}, []) },
   jenis, kelompokUkuran, bahan, warna, berat, perawatan, pengerjaan,
   "tersedia": isAvailable != false,
-  "kategori": category->{title, description, "slug": slug.current},
-  "video": select(defined(video.berkas.asset) => {
-    "url": video.berkas.asset->url,
-    "teks": video.teks.asset->url,
-    "durasiDetik": video.durasiDetik
-  })
+  "kategori": category->{title, description, "slug": slug.current}
 `;
 
 function bentuk({ images, sizes, tabelUkuran, ...p }: ProdukDb, angkaDasar: AngkaDasar): Produk {

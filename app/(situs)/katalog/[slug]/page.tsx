@@ -109,7 +109,7 @@ export default async function HalamanProduk({ params }: PageProps<"/katalog/[slu
         ]}
       />
       <div className="grid gap-6 md:grid-cols-2 md:gap-10 lg:grid-cols-[17fr_13fr] lg:gap-20">
-        <Galeri foto={produk.foto} nama={name} video={produk.video} />
+        <Galeri foto={produk.foto} nama={name} />
 
         <div>
           <p className="flex items-center gap-3 text-sm text-muted">

@@ -1,15 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Play } from "lucide-react";
+
 import { formatRupiah } from "@/lib/format";
 import type { Produk } from "@/lib/katalog";
 import { TombolWishlist } from "./tombol-wishlist";
 
-const durasi = (detik?: number | null) =>
-  detik ? ` · ${Math.floor(detik / 60)}:${String(Math.round(detik % 60)).padStart(2, "0")}` : "";
 
 export function KartuProduk({ produk, utama = false }: { produk: Produk; utama?: boolean }) {
-  const { slug, name, price, kategori, sizes, foto, video } = produk;
+  const { slug, name, price, kategori, sizes, foto } = produk;
   return (
     <article className="group relative">
       <div className="relative aspect-4/5 overflow-hidden rounded-kartu bg-beige-3">
@@ -34,12 +32,7 @@ export function KartuProduk({ produk, utama = false }: { produk: Produk; utama?:
             className="object-cover opacity-0 transition-all duration-500 ease-out group-hover:scale-105 group-hover:opacity-100"
           />
         )}
-        {video && (
-          <span className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded-badge bg-ink/75 px-2 py-1 text-xs leading-4 text-paper">
-            <Play aria-hidden className="size-3 fill-current" />
-            Video{durasi(video.durasiDetik)}
-          </span>
-        )}
+
       </div>
       <div className="mt-3 flex flex-col justify-between gap-x-3 lg:flex-row lg:items-baseline">
         <h3 className="judul-4">

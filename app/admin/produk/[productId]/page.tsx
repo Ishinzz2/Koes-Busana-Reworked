@@ -77,7 +77,7 @@ export default async function DetailProdukAdmin({ params }: PageProps<"/admin/pr
         </Kartu>
         <div className="grid min-w-0 gap-5">
           <Kartu>
-            <JudulKartu aksi={edit("images", "foto")}>Foto dan video</JudulKartu>
+            <JudulKartu aksi={edit("images", "foto")}>Foto</JudulKartu>
             {p.foto.length > 0 ? (
               <ul className="grid grid-cols-4 gap-3">
                 {p.foto.map((f, i) => (
@@ -89,7 +89,7 @@ export default async function DetailProdukAdmin({ params }: PageProps<"/admin/pr
             ) : (
               <p className="text-sm text-clay-deep">Belum ada foto asli. Katalog memakai foto bawaan.</p>
             )}
-            <p className="mt-3 text-sm text-muted">{p.adaVideo ? "Video sudah diunggah." : "Belum ada video."}</p>
+
           </Kartu>
           <Kartu>
             <JudulKartu aksi={edit("description", "deskripsi")}>Deskripsi</JudulKartu>
@@ -100,9 +100,9 @@ export default async function DetailProdukAdmin({ params }: PageProps<"/admin/pr
         </div>
       </div>
       <Kartu className="mt-5">
-        <JudulKartu aksi={edit("tabelUkuran", "ukuran")}>Ukuran</JudulKartu>
+        <JudulKartu aksi={edit("sizes", "ukuran")}>Ukuran</JudulKartu>
         <p className="mb-3 text-sm text-muted">
-          {labelKelompok[p.kelompokUkuran]}. Ukuran tanpa angka sendiri memakai angka dasar dari Pengaturan.
+          {labelKelompok[p.kelompokUkuran]}. Angkanya mengikuti Pengaturan, kecuali produk ini punya ukuran khusus.
         </p>
         <TabelUkuran tabel={p.tabelUkuran} />
         {p.tabelUkuran.length === 0 && <p className="text-sm">Belum ada pilihan ukuran.</p>}
