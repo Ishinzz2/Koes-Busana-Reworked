@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 import { FormProduk } from "@/components/situs/form-produk";
 import { Galeri } from "@/components/situs/galeri";
 import { KisiProduk } from "@/components/situs/kartu-produk";
+import { TAUTAN_SERAGAM } from "@/components/situs/seragam";
 import { TombolWa } from "@/components/situs/tautan-wa";
 import { TombolWishlist } from "@/components/situs/tombol-wishlist";
 import { Remah } from "@/components/ui/halaman";
+import { Baris } from "@/components/ui/kartu";
 import { Lencana } from "@/components/ui/lencana";
 import { formatRupiah } from "@/lib/format";
 import { ambilProduk, ambilProdukSerupa, ambilSemuaProduk } from "@/lib/katalog";
+import { ambilPengaturan } from "@/lib/pengaturan-server";
 import { siteUrl } from "@/lib/site";
 import { titikWajib } from "@/lib/ukuran";
 
@@ -30,18 +34,53 @@ export async function generateMetadata({ params }: PageProps<"/katalog/[slug]">)
   };
 }
 
+/** Keterangan produk: penjelasan di kiri, pasangan label dan isi di kanan. Isian kosong dilewati. */
+function Rincian({
+  judul,
+  isi,
+  children,
+}: {
+  judul: string;
+  isi: [label: string, nilai: string | null | undefined][];
+  children: ReactNode;
+}) {
+  return (
+    <section className="muncul-gulir mt-12 grid gap-6 md:mt-20 md:grid-cols-[2fr_3fr] md:gap-20">
+      <div>
+        <h2 className="judul-3">{judul}</h2>
+        <p className="mt-3 text-muted">{children}</p>
+      </div>
+      <dl className="divide-y divide-line self-start border-y border-line">
+        {isi
+          .filter(([, nilai]) => nilai)
+          .map(([label, nilai]) => (
+            <Baris key={label} label={label}>
+              {nilai}
+            </Baris>
+          ))}
+      </dl>
+    </section>
+  );
+}
+
 export default async function HalamanProduk({ params }: PageProps<"/katalog/[slug]">) {
   const produk = await ambilProduk((await params).slug);
   if (!produk) notFound();
   const { slug, name, kategori, jenis, price, sizes, tersedia } = produk;
   const ukuranWajib = titikWajib([produk.kelompokUkuran]);
-  const serupa = await ambilProdukSerupa(produk);
+  const [serupa, { toko, dpPersen }] = await Promise.all([ambilProdukSerupa(produk), ambilPengaturan()]);
+  const seragam = kategori?.slug === "seragam" || jenis === "Seragam";
+  // Kategori Seragam berisi jenis Seragam; cukup ditulis sekali.
+  const jenisLain = jenis === kategori?.title ? null : jenis;
 
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
     name,
     description: produk.description,
+    category: jenis ?? undefined,
+    material: produk.bahan ?? undefined,
+    color: produk.warna.join(", ") || undefined,
     image: produk.foto.map((f) => new URL(f, siteUrl).toString()),
     ...(price && {
       offers: {
@@ -65,6 +104,7 @@ export default async function HalamanProduk({ params }: PageProps<"/katalog/[slu
         jejak={[
           { label: "Beranda", href: "/" },
           { label: "Katalog", href: "/katalog" },
+          ...(kategori ? [{ label: kategori.title, href: `/katalog?kategori=${kategori.slug}` }] : []),
           { label: name },
         ]}
       />
@@ -79,7 +119,7 @@ export default async function HalamanProduk({ params }: PageProps<"/katalog/[slu
                   {kategori.title}
                 </Link>
               )}
-              {jenis && ` · ${jenis}`}
+              {jenisLain && ` · ${jenisLain}`}
             </span>
             {!tersedia && <Lencana nada="bata">Stok habis</Lencana>}
           </p>
@@ -113,7 +153,14 @@ export default async function HalamanProduk({ params }: PageProps<"/katalog/[slu
                     ? "Harga ini yang kamu bayar, belum termasuk ongkos kirim."
                     : "Harga ditetapkan setelah kamu memesan dan detailnya kami periksa."}
                 </p>
-                <FormProduk slug={slug} nama={name} ukuran={sizes} tabel={produk.tabelUkuran} />
+                <FormProduk
+                  slug={slug}
+                  nama={name}
+                  harga={price ?? null}
+                  warna={produk.warna}
+                  ukuran={sizes}
+                  tabel={produk.tabelUkuran}
+                />
               </>
             ) : (
               <>
@@ -134,8 +181,48 @@ export default async function HalamanProduk({ params }: PageProps<"/katalog/[slu
               </>
             )}
           </div>
+          {seragam && (
+            <p className="mt-4 text-sm text-muted">
+              Punya desain seragam sendiri?{" "}
+              <Link href={TAUTAN_SERAGAM} className="font-semibold text-ink underline">
+                Kirim desainmu
+              </Link>{" "}
+              dan kami beri harganya.
+            </p>
+          )}
         </div>
       </div>
+
+      <Rincian
+        judul="Detail produk"
+        isi={[
+          ["Kategori", kategori?.title],
+          ["Jenis", jenisLain],
+          ["Bahan", produk.bahan],
+          ["Warna", produk.warna.join(", ")],
+          ["Ukuran", sizes.join(", ")],
+          ["Berat", produk.berat ? `${produk.berat.toLocaleString("id-ID")} gram per potong` : null],
+          ["Cara merawat", produk.perawatan],
+          ["Kondisi", "Baru, dijahit setelah dipesan"],
+          ["Minimal pesanan", "1 potong"],
+        ]}
+      >
+        Setiap potong dijahit setelah kamu memesan, jadi ukurannya bisa mengikuti badanmu.
+      </Rincian>
+
+      <Rincian
+        judul="Pengerjaan dan pengiriman"
+        isi={[
+          ["Lama pengerjaan", produk.pengerjaan],
+          ["Dikirim dari", toko.alamat],
+          ["Pengiriman", "2–3 hari kerja setelah selesai dijahit"],
+          ["Ongkos kirim", "Ditanggung pemesan, di luar harga produk"],
+          ["Ambil di butik", "Gratis"],
+          ["Pembayaran", `DP ${dpPersen}% atau lunas${price ? "" : ", setelah harganya ditetapkan"}`],
+        ]}
+      >
+        Jahitan dimulai setelah DP diterima. Target selesai dan nomor resinya tampil di halaman pesananmu.
+      </Rincian>
 
       <section className="mt-12 grid gap-6 md:mt-20 md:grid-cols-[2fr_3fr] md:gap-20">
         <div>

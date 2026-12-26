@@ -66,7 +66,8 @@ export function KisiProduk({ produk, utama = 0 }: { produk: Produk[]; utama?: nu
   return (
     <ul className="grid grid-cols-2 gap-x-2.5 gap-y-6 md:grid-cols-3 md:gap-x-6 md:gap-y-10 lg:grid-cols-4">
       {produk.map((p, i) => (
-        <li key={p._id}>
+        // Produk di layar pertama langsung tampil supaya halaman terasa cepat.
+        <li key={p._id} className={i < utama ? undefined : "muncul-gulir"}>
           <KartuProduk produk={p} utama={i < utama} />
         </li>
       ))}

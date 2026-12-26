@@ -7,6 +7,7 @@ import { Check, Plus, X } from "lucide-react";
 import { Pesan } from "@/components/ui/halaman";
 import { PengaturJumlah } from "@/components/ui/pengatur-jumlah";
 import { PilihUkuran } from "@/components/ui/pilih-ukuran";
+import { PilihWarna } from "@/components/ui/pilih-warna";
 import { Tombol } from "@/components/ui/tombol";
 import { cn } from "@/lib/cn";
 import { formatRupiah, tanggalWib } from "@/lib/format";
@@ -97,10 +98,11 @@ export function FormPemesanan({
   const daftarKategori = [...new Set(produk.map((p) => p.kategori).filter(Boolean))];
   const tampil = kategori ? produk.filter((p) => p.kategori === kategori) : produk;
 
-  const items: ItemDraf[] = baris.map(({ kunci, productId, ukuran, jumlah }) => ({
+  const items: ItemDraf[] = baris.map(({ kunci, productId, ukuran, warna, jumlah }) => ({
     kunci,
     productId,
     ukuran,
+    warna,
     jumlah,
   }));
   const simpanItems = (baru: ItemDraf[]) => ubah({ items: baru });
@@ -109,7 +111,7 @@ export function FormPemesanan({
   const tambah = (p: ProdukPesan) => {
     const terpakai = items.filter((i) => i.productId === p.id).map((i) => i.ukuran);
     const ukuran = p.ukuran.find((u) => !terpakai.includes(u)) ?? null;
-    simpanItems([...items, { kunci: kunciBaru(), productId: p.id, ukuran, jumlah: 1 }]);
+    simpanItems([...items, { kunci: kunciBaru(), productId: p.id, ukuran, warna: p.warna[0] ?? null, jumlah: 1 }]);
   };
 
   const alamatKirim = alamatKirimDari(draf, pemesan.alamat);
@@ -226,7 +228,9 @@ export function FormPemesanan({
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="font-serif text-base font-semibold text-ink">{b.produk.nama}</p>
-                      <p className="text-xs text-muted">{b.produk.kategori}</p>
+                      <p className="text-xs text-muted">
+                        {[b.produk.kategori, b.warna].filter(Boolean).join(" · ")}
+                      </p>
                     </div>
                     <p className="text-sm font-semibold text-ink">
                       {b.produk.harga ? formatRupiah(b.produk.harga * b.jumlah) : "Konsultasi"}
@@ -240,6 +244,13 @@ export function FormPemesanan({
                       <X aria-hidden className="size-4" />
                     </button>
                   </div>
+                  {b.produk.warna.length > 1 && (
+                    <PilihWarna
+                      pilihan={b.produk.warna}
+                      nilai={b.warna}
+                      onUbah={(warna) => ubahItem(b.kunci, { warna })}
+                    />
+                  )}
                   <div className="flex flex-wrap items-end justify-between gap-3">
                     {draf.caraUkur !== "standar" ? (
                       <span className="text-sm text-muted">{labelCaraUkur[draf.caraUkur]}</span>

@@ -61,6 +61,8 @@ export function FormProdukAdmin({
     kelompokUkuran: awal.kelompokUkuran,
     bahan: awal.bahan,
     warna: awal.warna,
+    berat: awal.berat ? String(awal.berat) : "",
+    perawatan: awal.perawatan,
     pengerjaan: awal.pengerjaan,
     tersedia: awal.tersedia,
   });
@@ -93,7 +95,14 @@ export function FormProdukAdmin({
     const beres = await jalankan(() =>
       kirim(
         `/api/produk/${id}`,
-        { ...umum, harga: harga || null, kategoriId: umum.kategoriId || null, tabelUkuran, kebutuhan },
+        {
+          ...umum,
+          berat: Number(umum.berat) || null,
+          harga: harga || null,
+          kategoriId: umum.kategoriId || null,
+          tabelUkuran,
+          kebutuhan,
+        },
         "PUT"
       )
     );
@@ -178,6 +187,21 @@ export function FormProdukAdmin({
             value={umum.pengerjaan}
             onChange={(e) => ubah({ pengerjaan: e.target.value })}
           />
+          <Isian
+            label="Berat per potong (gram)"
+            inputMode="numeric"
+            bantuan="Opsional. Membantu pelanggan memperkirakan ongkos kirim."
+            value={umum.berat}
+            onChange={(e) => ubah({ berat: e.target.value.replace(/\D/g, "") })}
+          />
+          <Isian
+            label="Cara merawat"
+            maxLength={200}
+            placeholder="Misalnya cuci air dingin, setrika suhu sedang"
+            bantuan="Opsional. Tampil di detail produk."
+            value={umum.perawatan}
+            onChange={(e) => ubah({ perawatan: e.target.value })}
+          />
           <Area
             className="sm:col-span-2"
             label="Deskripsi"
@@ -204,7 +228,7 @@ export function FormProdukAdmin({
                 );
               })}
             </div>
-            <p className="mt-1.5 text-sm text-muted">Dipakai filter warna di katalog.</p>
+            <p className="mt-1.5 text-sm text-muted">Bisa dipilih pelanggan saat memesan, dan dipakai filter warna di katalog.</p>
           </fieldset>
         </div>
         <label className="mt-5 flex items-center gap-3 text-sm font-semibold">

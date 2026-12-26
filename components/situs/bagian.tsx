@@ -20,7 +20,7 @@ export function KepalaBagian({
   href?: string;
 }) {
   return (
-    <div className="mb-6 flex items-end justify-between gap-6 md:mb-8">
+    <div className="muncul-gulir mb-6 flex items-end justify-between gap-6 md:mb-8">
       <div className="max-w-lg">
         <p className="eyebrow hidden md:block">{eyebrow}</p>
         <Penggaris className="my-3 hidden md:block" />
@@ -54,7 +54,7 @@ export function KartuKategori({
   return (
     <ul className="grid grid-cols-2 gap-2.5 md:gap-6 lg:grid-cols-4">
       {kategori.slice(0, 4).map((k, i) => (
-        <li key={k.slug}>
+        <li key={k.slug} className="muncul-gulir">
           <Link
             href={`/katalog?kategori=${k.slug}`}
             className={cn(
@@ -77,7 +77,7 @@ export function KartuKategori({
               <span className={cn("judul-3", !foto[k.slug] && "mt-auto")}>{k.title}</span>
               <span className="mt-1 text-sm leading-5">{k.description}</span>
               <span className="mt-auto hidden items-center gap-2 pt-4 text-sm font-semibold group-hover:underline md:flex">
-                Lihat koleksi
+                {k.slug === "seragam" ? "Kirim desain atau pilih model" : "Lihat koleksi"}
                 <ArrowRight
                   aria-hidden
                   className="size-4 transition-transform duration-200 group-hover:translate-x-1"
@@ -95,7 +95,7 @@ export function Langkah({ isi }: { isi: { judul: string; teks: string }[] }) {
   return (
     <ol className="grid gap-8 md:grid-cols-3 md:gap-6">
       {isi.map(({ judul, teks }, i) => (
-        <li key={judul} className="border-t border-current/25 pt-4">
+        <li key={judul} className="muncul-gulir border-t border-current/25 pt-4">
           <span aria-hidden className="font-serif text-3xl leading-none font-light opacity-70">
             {i + 1}
           </span>
@@ -109,7 +109,7 @@ export function Langkah({ isi }: { isi: { judul: string; teks: string }[] }) {
 
 export function AjakanAkhir({ judul, children }: { judul: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col justify-between gap-6 rounded-panel bg-beige-2 p-6 md:p-10 lg:flex-row lg:items-center">
+    <section className="muncul-gulir flex flex-col justify-between gap-6 rounded-panel bg-beige-2 p-6 md:p-10 lg:flex-row lg:items-center">
       <div className="max-w-xl">
         <h2 className="judul-3">{judul}</h2>
         <p className="mt-2">{children}</p>

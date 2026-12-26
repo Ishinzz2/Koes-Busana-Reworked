@@ -67,6 +67,9 @@ export const PUT = ruteAdmin<{ productId: string }>(
       kelompokUkuran: wajib(satuDari(o.kelompokUkuran, KELOMPOK_UKURAN, "Ukuran yang dibutuhkan")),
       bahan: wajib(teks(o.bahan, { maks: 120, label: "Keterangan bahan" })),
       warna: bacaWarna(o.warna),
+      berat:
+        o.berat === null ? null : wajib(angka(o.berat, { min: 1, maks: 20_000, bulat: true, label: "Berat" })),
+      perawatan: wajib(teks(o.perawatan, { maks: 200, label: "Cara merawat" })),
       pengerjaan: wajib(teks(o.pengerjaan, { maks: 60, label: "Estimasi pengerjaan" })),
       tersedia: o.tersedia,
       tabelUkuran: bacaTabel(o.tabelUkuran),

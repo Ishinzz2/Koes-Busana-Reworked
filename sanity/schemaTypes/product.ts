@@ -105,9 +105,22 @@ export const productType = defineType({
       title: "Warna",
       type: "array",
       of: [{ type: "string" }],
-      description: "Dipakai filter warna di katalog.",
+      description: "Bisa dipilih pelanggan saat memesan, dan dipakai filter warna di katalog.",
       options: { list: [...NAMA_WARNA] },
       validation: (rule) => rule.unique(),
+    }),
+    defineField({
+      name: "berat",
+      title: "Berat per potong (gram)",
+      type: "number",
+      description: "Tampil di detail produk, untuk memperkirakan ongkos kirim.",
+      validation: (rule) => rule.positive().integer(),
+    }),
+    defineField({
+      name: "perawatan",
+      title: "Cara merawat",
+      type: "string",
+      description: "Misalnya: cuci dengan air dingin, setrika suhu sedang.",
     }),
     defineField({
       name: "pengerjaan",

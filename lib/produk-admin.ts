@@ -19,6 +19,9 @@ export type IsianProduk = {
   kelompokUkuran: KelompokUkuran;
   bahan: string;
   warna: string[];
+  /** Gram per potong; null bila belum ditimbang. */
+  berat: number | null;
+  perawatan: string;
   pengerjaan: string;
   tersedia: boolean;
   tabelUkuran: BarisTabelUkuran[];
@@ -65,6 +68,7 @@ export async function ambilDetailProduk(id: string) {
       _id, "slug": slug.current, "nama": name, "deskripsi": coalesce(description, ""),
       "harga": price, "kategoriId": category._ref, "kategoriSlug": category->slug.current,
       "jenis": coalesce(jenis, ""), kelompokUkuran, "bahan": coalesce(bahan, ""),
+      berat, "perawatan": coalesce(perawatan, ""),
       "pengerjaan": coalesce(pengerjaan, ""), "tersedia": isAvailable != false,
       "sizes": coalesce(sizes, []), tabelUkuran, warna, "adaFoto": count(images[defined(asset)]) > 0,
       "kebutuhan": *[_type == "materialRequirement" && product._ref == ^._id]{
@@ -129,6 +133,7 @@ export async function simpanProduk(id: string, isi: IsianProduk): Promise<{ slug
         kelompokUkuran: isi.kelompokUkuran,
         bahan: isi.bahan,
         warna: isi.warna,
+        perawatan: isi.perawatan,
         pengerjaan: isi.pengerjaan,
         isAvailable: isi.tersedia,
         sizes: isi.tabelUkuran.map((b) => b.ukuran),
@@ -139,9 +144,14 @@ export async function simpanProduk(id: string, isi: IsianProduk): Promise<{ slug
           angka: b.angka.map((a, j) => ({ _key: `angka-${j}`, _type: "angkaUkuran", ...a })),
         })),
         ...(isi.harga === null ? {} : { price: isi.harga }),
+        ...(isi.berat === null ? {} : { berat: isi.berat }),
         ...(isi.kategoriId ? { category: rujuk(isi.kategoriId) } : {}),
       })
-      .unset([...(isi.harga === null ? ["price"] : []), ...(isi.kategoriId ? [] : ["category"])])
+      .unset([
+        ...(isi.harga === null ? ["price"] : []),
+        ...(isi.berat === null ? ["berat"] : []),
+        ...(isi.kategoriId ? [] : ["category"]),
+      ])
   );
   for (const idLama of lama) tx.delete(idLama);
   for (const k of isi.kebutuhan) {

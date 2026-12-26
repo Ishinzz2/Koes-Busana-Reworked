@@ -32,6 +32,7 @@ export type ProdukPesan = {
   kategori: string;
   harga: number | null;
   ukuran: string[];
+  warna: string[];
   tabelUkuran: BarisTabelUkuran[];
   kelompok: KelompokUkuran;
   foto: string | null;
@@ -39,6 +40,10 @@ export type ProdukPesan = {
 };
 
 export type BarisPesan = ItemDraf & { produk: ProdukPesan };
+
+/** Warna yang masih tersedia; draf lama atau warna yang sudah dihapus kembali ke warna pertama. */
+const warnaSah = (p: ProdukPesan, warna?: string | null) =>
+  warna && p.warna.includes(warna) ? warna : (p.warna[0] ?? null);
 
 const judul = {
   1: ["Form pemesanan", "Pilih model dan ukuran, lalu tentukan pengantarannya."],
@@ -67,15 +72,19 @@ export function Pemesanan({
   const { memuat, galat, jalankan } = useAksi();
 
   const [draf, ubah, tandaiTerkirim] = useDraf((d) => {
-    const items = d.items.filter((i) => produk.some((p) => p.id === i.productId));
+    const items = d.items.flatMap((i) => {
+      const p = produk.find((x) => x.id === i.productId);
+      return p ? [{ ...i, warna: warnaSah(p, i.warna) }] : [];
+    });
     const diminta = produk.find((p) => p.slug === params.get("produk"));
     if (diminta) {
       const ukuran = params.get("ukuran");
       const pilih = ukuran && diminta.ukuran.includes(ukuran) ? ukuran : (diminta.ukuran[0] ?? null);
       const jumlah = Math.min(99, Math.max(1, Math.trunc(Number(params.get("jumlah"))) || 1));
-      const ada = items.find((i) => i.productId === diminta.id && i.ukuran === pilih);
+      const warna = warnaSah(diminta, params.get("warna"));
+      const ada = items.find((i) => i.productId === diminta.id && i.ukuran === pilih && i.warna === warna);
       if (ada) ada.jumlah = jumlah;
-      else items.push({ kunci: kunciBaru(), productId: diminta.id, ukuran: pilih, jumlah });
+      else items.push({ kunci: kunciBaru(), productId: diminta.id, ukuran: pilih, warna, jumlah });
       // Buang parameter supaya muat ulang tidak menimpa perubahan jumlah.
       window.history.replaceState(null, "", pathname);
     }
@@ -134,7 +143,7 @@ export function Pemesanan({
       const hasil = await kirim<{ orderId: string; nomorPesanan: string; siapBayar: boolean }>(
         "/api/pesanan",
         {
-          items: draf.items.map(({ productId, ukuran, jumlah }) => ({ productId, ukuran, jumlah })),
+          items: draf.items.map(({ productId, ukuran, warna, jumlah }) => ({ productId, ukuran, warna, jumlah })),
           namaPemesan: namaPenerimaDari(draf, pemesan.nama),
           noWhatsapp: draf.noWhatsapp,
           catatan: draf.catatan.trim() || null,

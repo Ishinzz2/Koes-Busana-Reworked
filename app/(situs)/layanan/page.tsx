@@ -18,6 +18,11 @@ const faqDari = (dpPersen: number) => [
       "Bisa. Buka halaman Desain custom, lalu kirim foto referensi dan ceritakan modelnya. Bahan, target selesai, dan harganya disepakati dulu. Kamu baru membayar setelah setuju.",
   },
   {
+    tanya: "Bagaimana memesan seragam untuk sekolah, kantor, atau komunitas?",
+    jawab:
+      "Buka menu Seragam, lalu kirim desainmu. Isi jumlah potong untuk ukuran S sampai XXL, atau atur jadwal untuk diukur di tempat jahit. Harga mengikuti desain, bahan, dan jumlahnya, dan kamu baru membayar setelah setuju. Belum punya desain? Pilih model seragam yang ada di katalog.",
+  },
+  {
     tanya: "Bagaimana cara mengirim ukuran?",
     jawab:
       "Saat memesan kamu bisa memilih ukuran standar, mengisi ukuran badan dalam cm atau inci (yang wajib diisi mengikuti jenis pakaiannya), atau diukur di tempat jahit. Simpan sebagai profil ukuran di akunmu supaya tidak perlu mengukur ulang. Cara mengukurnya ada di halaman Panduan ukuran.",

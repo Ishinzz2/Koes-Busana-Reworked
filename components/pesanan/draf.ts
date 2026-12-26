@@ -5,7 +5,14 @@ import { alamatKosong } from "@/lib/alamat";
 import type { Alamat } from "@/lib/tipe";
 import type { CaraUkur, JadwalUkur } from "@/lib/ukuran";
 
-export type ItemDraf = { kunci: string; productId: string; ukuran: string | null; jumlah: number };
+export type ItemDraf = {
+  kunci: string;
+  productId: string;
+  ukuran: string | null;
+  /** Null bila produknya tidak punya data warna. */
+  warna: string | null;
+  jumlah: number;
+};
 /** Nilai disimpan sebagai teks agar isian setengah jadi tidak hilang. */
 export type UkuranDraf = {
   kunci: string;

@@ -2,7 +2,7 @@
 
 Situs katalog, pemesanan, dan pembayaran untuk penjahit Koes Busana di Ciledug, Kota Tangerang.
 
-- **Pelanggan**: katalog, wishlist, profil ukuran, pemesanan beberapa produk sekaligus, desain custom dari foto referensi, pembayaran QRIS, GoPay, atau transfer bank, pantauan produksi, revisi, dan invoice.
+- **Pelanggan**: katalog, wishlist, profil ukuran, pemesanan beberapa produk sekaligus, desain custom dari foto referensi, seragam dengan jumlah per ukuran, pembayaran QRIS, GoPay, atau transfer bank, pantauan produksi, revisi, dan invoice.
 - **Admin**: target selesai, harga model konsultasi, detail produk, verifikasi bukti transfer, status produksi, serah terima, stok bahan, dan deadline.
 
 Dibangun dengan Next.js 16, React 19, TypeScript 6, Tailwind CSS 4, dan Sanity 7, untuk dijalankan di Vercel.

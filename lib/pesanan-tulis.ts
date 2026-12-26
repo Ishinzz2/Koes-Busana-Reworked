@@ -4,8 +4,9 @@ import { sanityServerClient } from "@/sanity/lib/server";
 import { idPrivat } from "@/sanity/lib/privat";
 import { GalatApi } from "@/lib/api";
 import { idInvoice, idMutasiPesanan, idPenghitung, rujuk } from "@/lib/kunci";
-import { namaDesain, type DesainCustom } from "@/lib/desain";
+import { namaDesain, type DesainCustom, type RincianUkuran } from "@/lib/desain";
 import { ambilInvoice } from "@/lib/invoice";
+import { warnaProduk } from "@/lib/katalog";
 import type { LampiranTersimpan } from "@/lib/lampiran";
 import {
   bolehTransisi,
@@ -37,7 +38,7 @@ import {
   type KelompokUkuran,
 } from "@/lib/ukuran";
 
-export type ItemMasukan = { productId: string; ukuran: string | null; jumlah: number };
+export type ItemMasukan = { productId: string; ukuran: string | null; warna?: string | null; jumlah: number };
 
 /** Data yang sama untuk pesanan katalog dan desain custom. */
 export type DataPesanan = {
@@ -61,6 +62,8 @@ export type MasukanDesain = DataPesanan & {
   desain: DesainCustom;
   kelompok: KelompokUkuran;
   jumlah: number;
+  /** Jumlah per ukuran S sampai XXL, untuk seragam. Hanya untuk cara "standar". */
+  rincian?: RincianUkuran[];
 };
 
 const bulat2 = (n: number) => Math.round(n * 100) / 100;
@@ -91,7 +94,7 @@ async function buatNomorPesanan(): Promise<string> {
 const produkDipesanQuery = defineQuery(`
   *[_type == "product" && _id in $ids] {
     _id, name, price, sizes, isAvailable, jenis, kelompokUkuran, tabelUkuran,
-    "slug": slug.current, "kategori": category->title, "kategoriSlug": category->slug.current
+    warna, "adaFoto": count(images[defined(asset)]) > 0, "slug": slug.current, "kategori": category->title, "kategoriSlug": category->slug.current
   }
 `);
 
@@ -107,7 +110,18 @@ type ProdukDipesan = {
   isAvailable?: boolean | null;
   slug?: string | null;
   kategori?: string | null;
+  warna?: string[] | null;
+  adaFoto?: boolean | null;
 };
+
+/** Warna yang disimpan ke pesanan. Produk satu warna tidak perlu dipilih lagi. */
+function warnaItem(p: ProdukDipesan, diminta?: string | null): string | undefined {
+  const pilihan = warnaProduk({ slug: p.slug ?? "", warna: p.warna, adaFoto: Boolean(p.adaFoto) });
+  if (diminta ? !pilihan.includes(diminta) : pilihan.length > 1) {
+    throw new GalatApi(400, `Pilih warna yang tersedia untuk ${p.name}`);
+  }
+  return diminta ?? pilihan[0];
+}
 
 function ukuranItem(
   p: ProdukDipesan,
@@ -165,6 +179,7 @@ export async function buatPesanan(
       kategoriSnapshot: p.kategori ?? undefined,
       kelompokUkuranSnapshot: kelompokDari(p),
       ukuran: ukuran ?? undefined,
+      warna: warnaItem(p, item.warna),
       jumlah: item.jumlah,
       hargaSatuan: p.price ?? 0,
     });
@@ -207,29 +222,41 @@ export async function buatPesananDesain(
   referensi: () => Promise<LampiranTersimpan[]>,
   olehAdmin = false
 ): Promise<{ orderId: string; nomorPesanan: string }> {
-  if (masukan.caraUkur === "standar") {
+  const standar = masukan.caraUkur === "standar";
+  if (standar && !masukan.rincian?.length) {
     throw new GalatApi(400, "Desain custom memakai ukuran badan atau diukur di tempat jahit");
   }
   if (masukan.caraUkur === "badan") {
     const kurang = titikKurang([masukan.kelompok], masukan.ukuranBadan);
     if (kurang.length > 0) throw new GalatApi(400, `Lengkapi ukuran badan: ${kurang.join(", ")}`);
   }
-  const { batasTanganiJam } = await ambilPengaturan();
+  const { batasTanganiJam, angkaDasar } = await ambilPengaturan();
   const { desain } = masukan;
   const orderId = idPrivat("order");
-  const itemId = idPrivat("orderItem");
   const sekarang = new Date().toISOString();
   const tx = sanityServerClient.transaction();
-  tx.create({
-    _id: itemId,
-    _type: "orderItem",
-    order: rujuk(orderId),
-    namaProdukSnapshot: namaDesain(desain),
-    kelompokUkuranSnapshot: masukan.kelompok,
-    jumlah: masukan.jumlah,
-    hargaSatuan: 0,
-  });
-  for (const u of masukan.ukuranBadan) tx.create(dokumenUkuran(itemId, u));
+  // Seragam dengan beberapa ukuran menjadi satu item per ukuran, seperti pesanan katalog.
+  const items: { ukuran?: string; jumlah: number }[] = standar ? masukan.rincian! : [{ jumlah: masukan.jumlah }];
+  for (const { ukuran, jumlah } of items) {
+    const itemId = idPrivat("orderItem");
+    tx.create({
+      _id: itemId,
+      _type: "orderItem",
+      order: rujuk(orderId),
+      namaProdukSnapshot: namaDesain(desain),
+      kelompokUkuranSnapshot: masukan.kelompok,
+      ukuran,
+      jumlah,
+      hargaSatuan: 0,
+    });
+    const angka = ukuran
+      ? tabelUkuranProduk(
+          { sizes: [ukuran], kelompokUkuran: masukan.kelompok, kategoriSlug: desain.untuk },
+          angkaDasar
+        )[0].angka.map((a) => ({ ...a, satuan: "cm" }))
+      : masukan.ukuranBadan;
+    for (const u of angka) tx.create(dokumenUkuran(itemId, u));
+  }
 
   const foto = await referensi();
   const nomorPesanan = await buatNomorPesanan();

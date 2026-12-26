@@ -72,6 +72,30 @@ describe("pesanan desain custom", () => {
     expect(await sanityServerClient.fetch(`count(*[_type == "orderMeasurement"])`)).toBe(ukuranBadan.length);
   });
 
+  it("mencatat seragam sebagai satu item per ukuran, lengkap dengan angka badannya", async () => {
+    const seragam = masukan({
+      caraUkur: "standar",
+      jadwalUkur: null,
+      kelompok: "atasan",
+      desain: { jenis: "Seragam", untuk: "pria", deskripsi: "Kemeja kantor biru tua" },
+      jumlah: 30,
+      rincian: [
+        { ukuran: "M", jumlah: 20 },
+        { ukuran: "XL", jumlah: 10 },
+      ],
+    });
+    const { orderId, nomorPesanan } = await buatPesananDesain(budi, seragam, tanpaFoto);
+    const p = (await ambilPesananByNomor(nomorPesanan))!;
+    expect(p.items.map((i) => [i.ukuran, i.jumlah])).toEqual([
+      ["M", 20],
+      ["XL", 10],
+    ]);
+    const dada = p.items.map((i) => i.measurements.find((u) => u.namaUkuran === "Lingkar dada")!.nilai);
+    expect(dada[1]).toBeGreaterThan(dada[0]);
+    await tetapkanHarga(orderId, { totalHarga: 3_000_000, deadline: "2027-02-20", kesepakatan: null });
+    expect((await ambilPesananByNomor(nomorPesanan))!.invoice).toMatchObject({ totalTagihan: 3_000_000 });
+  });
+
   it("menolak berkas yang bukan gambar", async () => {
     const form = new FormData();
     form.append("gambar", new File(["bukan gambar sama sekali"], "a.png", { type: "image/png" }));

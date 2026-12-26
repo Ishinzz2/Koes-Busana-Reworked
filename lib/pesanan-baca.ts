@@ -17,8 +17,8 @@ const kolomDetail = `
   "ongkir": coalesce(ongkir, 0),
   "userId": user._ref,
   "email": user->email,
-  "items": *[_type == "orderItem" && order._ref == ^._id] | order(namaProdukSnapshot asc) {
-    _id, namaProdukSnapshot, slugSnapshot, kategoriSnapshot, kelompokUkuranSnapshot, ukuran, jumlah, hargaSatuan,
+  "items": *[_type == "orderItem" && order._ref == ^._id] | order(namaProdukSnapshot asc, ukuran asc) {
+    _id, namaProdukSnapshot, slugSnapshot, kategoriSnapshot, kelompokUkuranSnapshot, ukuran, warna, jumlah, hargaSatuan,
     "measurements": *[_type == "orderMeasurement" && orderItem._ref == ^._id] {
       _id, namaUkuran, "nilai": nilaiSnapshot, satuan
     }

@@ -24,8 +24,12 @@ export default async function HalamanDesainCustom({ searchParams }: PageProps<"/
   const [user, { angkaDasar, dpPersen }] = await Promise.all([getSessionUser(), ambilPengaturan()]);
   const lanjut = `/desain-custom${jenis ? `?jenis=${jenis.slug}&untuk=${untuk}` : ""}`;
 
+  const seragam = jenis?.slug === "seragam";
+
   const langkah = [
-    ["Kirim desainmu", "Foto referensi, cerita modelnya, dan cara mengukur badan."],
+    seragam
+      ? ["Kirim desainmu", "Gambar atau foto contoh, cerita modelnya, dan jumlah per ukuran."]
+      : ["Kirim desainmu", "Foto referensi, cerita modelnya, dan cara mengukur badan."],
     ["Kami beri harga", "Harga dan target selesai mengikuti bahan dan tingkat kerumitan. Masih bisa dibicarakan."],
     ["Kamu setujui", `Membayar DP ${dpPersen}% berarti setuju, dan jahitan dimulai. Bila belum cocok, tidak perlu membayar.`],
   ];
@@ -33,8 +37,10 @@ export default async function HalamanDesainCustom({ searchParams }: PageProps<"/
   return (
     <div className="wadah py-6 md:py-12">
       <Remah jejak={[{ label: "Beranda", href: "/" }, { label: "Desain custom" }]} />
-      <KepalaHalaman judul="Buat dari desainmu sendiri">
-        Modelnya tidak ada di katalog? Kirim referensinya, dan kami jahitkan sesuai ukuranmu.
+      <KepalaHalaman judul={seragam ? "Seragam dari desainmu sendiri" : "Buat dari desainmu sendiri"}>
+        {seragam
+          ? "Untuk sekolah, kantor, atau komunitas. Kirim desainnya dan jumlah tiap ukuran, lalu kami beri harga."
+          : "Modelnya tidak ada di katalog? Kirim referensinya, dan kami jahitkan sesuai ukuranmu."}
       </KepalaHalaman>
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
         <aside className="rounded-panel bg-linen p-5 md:p-6 lg:sticky lg:top-24 lg:order-2">
@@ -58,7 +64,7 @@ export default async function HalamanDesainCustom({ searchParams }: PageProps<"/
           <TombolWa
             varian="garis"
             className="mt-5 w-full"
-            pesan="Halo Koes Busana, saya ingin konsultasi desain custom."
+            pesan={`Halo Koes Busana, saya ingin konsultasi ${seragam ? "seragam dengan desain sendiri" : "desain custom"}.`}
           />
         </aside>
         {user ? (

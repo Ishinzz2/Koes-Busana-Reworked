@@ -150,7 +150,11 @@ export default async function HalamanInvoice({ params }: PageProps<"/invoice/[no
                     <tr key={i._id}>
                       <td className={td}>
                         {i.namaProdukSnapshot}
-                        {i.kategoriSnapshot && <span className="block text-muted">{i.kategoriSnapshot}</span>}
+                        {(i.kategoriSnapshot || i.warna) && (
+                          <span className="block text-muted">
+                            {[i.kategoriSnapshot, i.warna].filter(Boolean).join(" · ")}
+                          </span>
+                        )}
                       </td>
                       <td className={td}>{i.ukuran ?? "Custom"}</td>
                       <td className={`${td} text-right`}>{i.jumlah}</td>
