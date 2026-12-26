@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: "Tentang kami",
   description: "Koes Busana adalah UMKM penjahit di Ciledug, Kota Tangerang.",
 };
-export const revalidate = 60;
+export const revalidate = 300;
 
 /** Fakta toko, tanpa gambar: cukup teks seperti halaman brand busana. */
 const faktaDari = ({ toko, dpPersen }: Pengaturan) => [

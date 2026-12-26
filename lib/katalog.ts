@@ -113,8 +113,9 @@ async function bentukSemua(data: ProdukDb[]): Promise<Produk[]> {
   return data.map((p) => bentuk(p, angkaDasar));
 }
 
-// Katalog berubah jarang. Cache 60 detik membuat editor cukup menunggu semenit.
-const opsi = { next: { revalidate: 60 } };
+// Studio menyegarkan cache ini begitu konten ditampilkan (/api/katalog/segarkan). Batas
+// 5 menit hanya cadangan bila panggilan itu gagal.
+const opsi = { next: { revalidate: 300 } };
 
 const daftarKategoriQuery = defineQuery(`
   *[_type == "category" && defined(slug.current)] | order(coalesce(urutan, 99) asc, title asc) {

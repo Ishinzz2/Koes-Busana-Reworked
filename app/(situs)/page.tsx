@@ -9,7 +9,7 @@ import { ambilLatarBeranda } from "@/lib/beranda";
 import { ambilKategori, ambilSemuaProduk, fotoKategori } from "@/lib/katalog";
 import { ambilPengaturan } from "@/lib/pengaturan-server";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export default async function Beranda() {
   const [kategori, produk, { dpPersen }, latar] = await Promise.all([
