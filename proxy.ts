@@ -18,7 +18,8 @@ function buildCsp(studio: boolean) {
     // setelah style inline tersebut dipindah ke class.
     "style-src 'self' 'unsafe-inline'",
     "media-src 'self' https://cdn.sanity.io",
-    "img-src 'self' data: blob: https://cdn.sanity.io https://img2.sanity.io",
+    // Studio menampilkan foto profil akun Google atau GitHub yang sedang masuk.
+    `img-src 'self' data: blob: https://cdn.sanity.io https://img2.sanity.io${studio ? " https://lh3.googleusercontent.com https://avatars.githubusercontent.com" : ""}`,
     `font-src 'self' data:${studio ? " https://design-system-static.sanity.io" : ""}`,
     // Studio mengecek versi terbarunya ke sanity-cdn.com.
     `connect-src 'self' https://*.sanity.io https://*.apicdn.sanity.io wss:${studio ? " https://sanity-cdn.com" : ""}`,
