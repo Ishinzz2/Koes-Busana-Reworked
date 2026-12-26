@@ -20,7 +20,8 @@ function buildCsp(studio: boolean) {
     "media-src 'self' https://cdn.sanity.io",
     "img-src 'self' data: blob: https://cdn.sanity.io https://img2.sanity.io",
     `font-src 'self' data:${studio ? " https://design-system-static.sanity.io" : ""}`,
-    "connect-src 'self' https://*.sanity.io https://*.apicdn.sanity.io wss:",
+    // Studio mengecek versi terbarunya ke sanity-cdn.com.
+    `connect-src 'self' https://*.sanity.io https://*.apicdn.sanity.io wss:${studio ? " https://sanity-cdn.com" : ""}`,
     // Peta tersemat di halaman lokasi memakai Google Maps; domain keduanya
     // perlu diizinkan karena URL lama dialihkan ke /maps/embed.
     "frame-src 'self' https://www.google.com https://maps.google.com",
