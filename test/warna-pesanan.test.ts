@@ -5,7 +5,7 @@ import { afterAll, beforeEach, expect, it } from "vitest";
 import { AKUN_CONTOH, idUserDari } from "@/data/contoh";
 import { ambilPesananByNomor } from "@/lib/pesanan-baca";
 import { buatPesanan, type ItemMasukan } from "@/lib/pesanan-tulis";
-import { ambilDetailProduk, simpanProduk } from "@/lib/produk-admin";
+import { sanityServerClient } from "@/sanity/lib/server";
 
 const folder: string[] = [];
 beforeEach(() => {
@@ -37,10 +37,7 @@ it("menyimpan warna yang dipilih dan menolak warna yang tidak dijual", async () 
   const satu = await pesan();
   expect((await ambilPesananByNomor(satu.nomorPesanan))!.items[0].warna).toBe("Biru");
 
-  const { isian } = (await ambilDetailProduk(ID))!;
-  await simpanProduk(ID, { ...isian, warna: ["Putih", "Hitam"], berat: 250, perawatan: "Cuci air dingin" });
-  expect((await ambilDetailProduk(ID))!.isian).toMatchObject({ berat: 250, perawatan: "Cuci air dingin" });
-
+  await sanityServerClient.patch(ID).set({ warna: ["Putih", "Hitam"] }).commit();
   const dua = await pesan("Hitam");
   expect((await ambilPesananByNomor(dua.nomorPesanan))!.items[0].warna).toBe("Hitam");
   await expect(pesan()).rejects.toThrow("Pilih warna");

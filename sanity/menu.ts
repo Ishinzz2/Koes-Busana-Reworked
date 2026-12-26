@@ -11,7 +11,7 @@ import {
 import type { ListItemBuilder, StructureBuilder, StructureResolver } from "sanity/structure";
 import { apiVersion } from "./lib/konfigurasi";
 import { tipePublik } from "./lib/privat";
-import { ID_BERANDA } from "./schemaTypes/beranda";
+import { ID_BERANDA } from "../lib/studio";
 
 /**
  * Menu Studio. Hanya katalog yang bisa diubah; data lain bisa dilihat saja supaya

@@ -1,6 +1,6 @@
 import { defineField, defineType } from "sanity";
 import { JENIS_BUSANA } from "../../lib/jenis";
-import { KELOMPOK_UKURAN, labelKelompok } from "../../lib/ukuran";
+import { KELOMPOK_UKURAN, NAMA_UKURAN, labelKelompok } from "../../lib/ukuran";
 import { NAMA_WARNA } from "../../lib/warna";
 
 export const productType = defineType({
@@ -31,7 +31,8 @@ export const productType = defineType({
       name: "price",
       title: "Harga (Rupiah)",
       type: "number",
-      validation: (rule) => rule.min(0),
+      description: "Kosongkan untuk harga konsultasi.",
+      validation: (rule) => rule.min(0).integer(),
     }),
     defineField({
       name: "category",
@@ -44,21 +45,36 @@ export const productType = defineType({
       title: "Ukuran tersedia",
       type: "array",
       of: [{ type: "string" }],
-      description: "Misalnya S, M, L, XL. Lebih mudah diatur lewat panel admin, menu Produk.",
+      description: "Ketik lalu Enter, misalnya S, M, L, XL. Urutannya sama dengan di katalog.",
       options: { layout: "tags" },
       validation: (rule) => rule.unique(),
     }),
     defineField({
       name: "tabelUkuran",
       title: "Angka ukuran (cm)",
-      description: "Diisi lewat panel admin. Bila kosong, situs memakai angka bawaan.",
+      description:
+        "Opsional. Satu baris untuk tiap ukuran di atas. Ukuran tanpa baris memakai angka dasar dari panel admin, menu Pengaturan.",
       type: "array",
+      validation: (rule) =>
+        rule.custom((baris, { document }) => {
+          const ada = (document?.sizes as string[] | undefined) ?? [];
+          const nama = ((baris ?? []) as { ukuran?: string }[]).map((b) => b.ukuran);
+          const asing = nama.find((n) => !n || !ada.includes(n));
+          if (nama.length > 0 && asing !== undefined) return `Ukuran "${asing}" belum ada di Ukuran tersedia.`;
+          return new Set(nama).size === nama.length || "Ada ukuran yang ditulis dua kali.";
+        }),
       of: [
         {
           type: "object",
           name: "barisUkuran",
           fields: [
-            defineField({ name: "ukuran", title: "Ukuran", type: "string" }),
+            defineField({
+              name: "ukuran",
+              title: "Ukuran",
+              type: "string",
+              description: "Sama dengan salah satu Ukuran tersedia, misalnya M.",
+              validation: (rule) => rule.required(),
+            }),
             defineField({
               name: "angka",
               title: "Angka",
@@ -68,9 +84,24 @@ export const productType = defineType({
                   type: "object",
                   name: "angkaUkuran",
                   fields: [
-                    defineField({ name: "namaUkuran", title: "Titik ukur", type: "string" }),
-                    defineField({ name: "nilai", title: "Nilai (cm)", type: "number" }),
+                    defineField({
+                      name: "namaUkuran",
+                      title: "Titik ukur",
+                      type: "string",
+                      options: { list: [...NAMA_UKURAN] },
+                      validation: (rule) => rule.required(),
+                    }),
+                    defineField({
+                      name: "nilai",
+                      title: "Nilai (cm)",
+                      type: "number",
+                      validation: (rule) => rule.required().min(1).max(500),
+                    }),
                   ],
+                  preview: {
+                    select: { nama: "namaUkuran", nilai: "nilai" },
+                    prepare: ({ nama, nilai }) => ({ title: `${nama ?? "Titik ukur"}: ${nilai ?? "-"} cm` }),
+                  },
                 },
               ],
             }),
