@@ -2,8 +2,8 @@
 
 Situs katalog, pemesanan, dan pembayaran untuk penjahit Koes Busana di Ciledug, Kota Tangerang.
 
-- **Pelanggan**: katalog, wishlist, profil ukuran, pemesanan beberapa produk sekaligus, desain custom dari foto referensi, pembayaran QRIS, GoPay, atau transfer bank, pantauan produksi, revisi, dan invoice.
-- **Admin**: target selesai, harga model konsultasi, detail produk, verifikasi bukti transfer, status produksi, serah terima, stok bahan, dan deadline.
+- **Pelanggan**: katalog, wishlist, profil ukuran, pemesanan beberapa produk sekaligus, desain custom dari foto referensi, seragam dengan jumlah per ukuran, pembayaran QRIS, GoPay, atau transfer bank, pantauan produksi, revisi, dan invoice.
+- **Admin**: target selesai, harga model konsultasi, bahan per produk, verifikasi bukti transfer, status produksi, serah terima, stok bahan, dan deadline.
 
 Dibangun dengan Next.js 16, React 19, TypeScript 6, Tailwind CSS 4, dan Sanity 7, untuk dijalankan di Vercel.
 
@@ -78,7 +78,7 @@ Uang dari pesanan batal dan kelebihan bayar tampil di Ringkasan sampai dicatat k
 
 ### Ukuran badan wajib
 
-Titik ukur yang wajib diisi mengikuti `kelompokUkuran` produk, diatur di `/admin/produk` atau Studio. Daftarnya ada di `lib/ukuran.ts`. Produk lama tanpa isian ini ditebak dari jenis busananya.
+Titik ukur yang wajib diisi mengikuti `kelompokUkuran` produk, diatur di Studio. Daftarnya ada di `lib/ukuran.ts`. Produk lama tanpa isian ini ditebak dari jenis busananya.
 
 Pilihan filter jenis baju di katalog dan di form desain custom berasal dari `lib/jenis.ts`. Isian `jenis` produk harus sama dengan salah satu nama di sana supaya produknya muncul di filter. Pilihan warna ada di `lib/warna.ts` dan rentang harga di `lib/saringan.ts`.
 
@@ -92,7 +92,7 @@ Semua variabel dijelaskan di `.env.example`. Di Vercel, isi lewat **Settings →
 2. Di **API → Tokens**, buat token dengan izin Editor untuk `SANITY_API_WRITE_TOKEN`.
 3. Di **API → CORS origins**, tambahkan `http://localhost:3000` dan alamat situs, dengan kredensial diizinkan.
 4. Jalankan `npm run seed`, lalu `npm run buat-admin`.
-5. Kelola katalog di `/studio`. Video dan gambar latar beranda ada di **Katalog dan beranda → Video dan gambar beranda**. Data lain (pesanan per tahap, stok, keuangan, akun) bisa dilihat di sana, tetapi hanya bisa diubah lewat `/admin`.
+5. Kelola katalog di `/studio`. Halaman `/admin/produk` menampilkan datanya saja, dengan tombol yang membuka isian terkait di Studio. Video dan gambar latar beranda ada di **Katalog dan beranda → Video dan gambar beranda**. Data lain (pesanan per tahap, stok, keuangan, akun) bisa dilihat di sana, tetapi hanya bisa diubah lewat `/admin`.
 
 Dokumen pelanggan memakai ID berawalan `privat.`, yang tidak bisa dibaca tanpa token walaupun dataset publik.
 

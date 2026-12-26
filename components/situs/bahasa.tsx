@@ -37,6 +37,17 @@ const KAMUS_EN: Record<string, string> = {
   "Harga": "Price",
   "Warna": "Color",
   "Model serupa": "Similar items",
+  "Detail produk": "Product details",
+  "Pengerjaan dan pengiriman": "Production and shipping",
+  "Bagikan": "Share",
+  "Tautan tersalin": "Link copied",
+  "Tanya produk ini": "Ask about this item",
+  "Kirim desain seragam": "Send your uniform design",
+  "Pilih dari katalog": "Pick from the catalog",
+  "Kirim desain atau pilih model": "Send a design or pick a model",
+  "Seragam dari desainmu sendiri": "Uniforms from your own design",
+  "Kirim desain seragammu, kami yang menjahit": "Send your uniform design, we do the sewing",
+  "Atau pilih model yang sudah ada": "Or pick an existing model",
   "Hapus semua": "Clear all",
   "Layanan": "Services",
   "Beranda": "Home",
@@ -75,9 +86,7 @@ const KAMUS_EN: Record<string, string> = {
   "Model pilihan yang siap dipesan, lengkap dengan harga dan pilihan ukuran.":
     "Curated models ready to order, complete with pricing and size options.",
   "Lihat semua": "View all",
-  "Di balik jahitan": "Behind the seams",
-  "Lihat bagaimana busanamu dijahit": "See how your garment is tailored",
-  "Lihat produk di video": "View product in video",
+
   "Jahit custom": "Custom tailoring",
   "Siap membuat pesanan custom?": "Ready to place a custom order?",
   "Mulai dari memilih kebutuhan, lalu kirim ukuranmu. Kami bantu wujudkan model yang kamu inginkan.":

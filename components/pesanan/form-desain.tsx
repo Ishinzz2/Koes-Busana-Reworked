@@ -7,7 +7,7 @@ import { PilihanKartu } from "@/components/ui/pilihan-kartu";
 import { Tombol } from "@/components/ui/tombol";
 import { usePengaturan } from "@/components/situs/pengaturan";
 import { MAKS_GAMBAR_REVISI } from "@/lib/bukti";
-import { ANGGARAN, type Anggaran } from "@/lib/desain";
+import { ANGGARAN, MAKS_POTONG_CUSTOM, type Anggaran } from "@/lib/desain";
 import { tanggalWib } from "@/lib/format";
 import { JENIS_BUSANA, PEMAKAI, jenisDariSlug, labelPemakai, type Pemakai } from "@/lib/jenis";
 import { kirim, muatPenuh, useAksi } from "@/lib/klien";
@@ -19,10 +19,13 @@ import { alamatKirimDari, alamatTagihanDari, drafKosong, namaPenerimaDari, type 
 import { galatPemesanan } from "./form-pemesanan";
 import type { BarisPesan } from "./pemesanan";
 import { BagianPengantaran, type Pemesan } from "./pengantaran";
+import { TabelUkuran } from "./tabel-ukuran";
 import { PilihGambar, useGambar } from "./unggah-gambar";
 
 const kelasJudul = "mb-3 font-serif text-2xl font-semibold text-ink";
 const MIN_CERITA = 10;
+/** Seragam biasanya untuk banyak orang, jadi ukurannya boleh ditulis sebagai jumlah S sampai XXL. */
+const SERAGAM = "seragam";
 
 export function FormDesain({
   awal,
@@ -53,13 +56,26 @@ export function FormDesain({
   });
   const [draf, setDraf] = useState<Draf>(() => ({
     ...drafKosong,
-    caraUkur: "ditempat",
+    caraUkur: awal.jenis === SERAGAM ? "standar" : "ditempat",
     noWhatsapp: pemesan.noWhatsapp,
     ukuranBadan: barisLengkap(),
   }));
   const ubahDraf = (ubahan: Partial<Draf>) => setDraf((d) => ({ ...d, ...ubahan }));
+  const [potong, setPotong] = useState<Record<string, string>>({});
+
+  function ubahJenis(slug: string, untuk = isi.untuk) {
+    setIsi({ ...isi, untuk, jenis: slug });
+    if (slug === SERAGAM) ubahDraf({ caraUkur: "standar" });
+    else if (draf.caraUkur === "standar") ubahDraf({ caraUkur: "ditempat" });
+  }
 
   const jenis = jenisDariSlug(isi.jenis);
+  const seragam = isi.jenis === SERAGAM;
+  const perUkuran = seragam && draf.caraUkur === "standar";
+  const rincian = LABEL_DASAR.map((ukuran) => ({ ukuran, jumlah: Number(potong[ukuran] ?? "") || 0 })).filter(
+    (r) => r.jumlah > 0
+  );
+  const totalPotong = perUkuran ? rincian.reduce((n, r) => n + r.jumlah, 0) : Number(isi.jumlah);
   const wajib = jenis ? titikWajib([jenis.kelompok]) : [];
   // Bagian cara ukur bekerja dengan produk; di sini produknya dibentuk dari jenis baju.
   const baris: BarisPesan[] = jenis
@@ -68,6 +84,7 @@ export function FormDesain({
           kunci: jenis.slug,
           productId: jenis.slug,
           ukuran: null,
+          warna: null,
           jumlah: 1,
           produk: {
             id: jenis.slug,
@@ -76,6 +93,7 @@ export function FormDesain({
             kategori: labelPemakai[isi.untuk],
             harga: null,
             ukuran: [],
+            warna: [],
             tabelUkuran: tabelUkuranProduk(
               { sizes: [...LABEL_DASAR], kelompokUkuran: jenis.kelompok, kategoriSlug: isi.untuk },
               angkaDasar
@@ -92,14 +110,19 @@ export function FormDesain({
     const g = galatPemesanan(draf, pemesan, wajib);
     // Tidak ada produk katalog yang dipilih di form ini.
     delete g.produk;
-    const jumlah = Number(isi.jumlah);
+    const jumlahSah =
+      Number.isInteger(totalPotong) && totalPotong >= 1 && totalPotong <= MAKS_POTONG_CUSTOM;
     return {
       ...g,
       ...(!jenis && { jenis: "Pilih jenis bajunya." }),
       ...(isi.deskripsi.trim().length < MIN_CERITA && {
         deskripsi: "Ceritakan modelnya, minimal satu kalimat pendek.",
       }),
-      ...(!(Number.isInteger(jumlah) && jumlah >= 1 && jumlah <= 99) && { jumlah: "Isi 1 sampai 99." }),
+      ...(!jumlahSah && {
+        jumlah: perUkuran
+          ? `Isi jumlah untuk minimal satu ukuran, paling banyak ${MAKS_POTONG_CUSTOM} potong.`
+          : `Isi 1 sampai ${MAKS_POTONG_CUSTOM}.`,
+      }),
     } as typeof g & { jenis?: string; deskripsi?: string; jumlah?: string };
   }
   const salah: ReturnType<typeof periksa> = diperiksa ? periksa() : {};
@@ -128,7 +151,8 @@ export function FormDesain({
             anggaran: isi.anggaran || null,
             dibutuhkan: isi.dibutuhkan || null,
           },
-          jumlah: Number(isi.jumlah),
+          jumlah: totalPotong,
+          rincian: perUkuran ? rincian : null,
           namaPemesan: namaPenerimaDari(draf, pemesan.nama),
           noWhatsapp: draf.noWhatsapp,
           pengambilan: draf.pengambilan,
@@ -158,7 +182,7 @@ export function FormDesain({
             onChange={(e) => {
               const untuk = e.target.value as Pemakai;
               // Jenis yang tidak ada untuk pemakai baru dikosongkan supaya dipilih ulang.
-              setIsi({ ...isi, untuk, jenis: jenis?.untuk.includes(untuk) ? isi.jenis : "" });
+              ubahJenis(jenis?.untuk.includes(untuk) ? isi.jenis : "", untuk);
             }}
           >
             {PEMAKAI.map((p) => (
@@ -171,7 +195,7 @@ export function FormDesain({
             label="Jenis baju"
             value={isi.jenis}
             galat={salah.jenis}
-            onChange={(e) => setIsi({ ...isi, jenis: e.target.value })}
+            onChange={(e) => ubahJenis(e.target.value)}
           >
             <option value="">Pilih jenis</option>
             {JENIS_BUSANA.filter((j) => j.untuk.includes(isi.untuk)).map((j) => (
@@ -185,7 +209,11 @@ export function FormDesain({
             label="Ceritakan modelnya"
             rows={4}
             maxLength={2000}
-            placeholder="Misalnya kebaya kutu baru warna sage, lengan tiga perempat, dipakai untuk wisuda"
+            placeholder={
+              seragam
+                ? "Misalnya kemeja kantor lengan pendek warna biru tua, logo di dada kiri, kancing senada"
+                : "Misalnya kebaya kutu baru warna sage, lengan tiga perempat, dipakai untuk wisuda"
+            }
             value={isi.deskripsi}
             galat={salah.deskripsi}
             onChange={(e) => setIsi({ ...isi, deskripsi: e.target.value })}
@@ -193,7 +221,7 @@ export function FormDesain({
           {bolehFoto ? (
             <fieldset className="grid gap-3 sm:col-span-2">
               <legend className="mb-1 text-sm font-semibold">
-                Foto referensi{" "}
+                {seragam ? "Gambar desain, logo, atau foto contoh" : "Foto referensi"}{" "}
                 <span className="font-normal text-muted">(opsional, maksimal {MAKS_GAMBAR_REVISI})</span>
               </legend>
               <PilihGambar unggahan={unggahan} contohCatatan="Misalnya suka bagian kerahnya, warnanya tidak" />
@@ -204,15 +232,17 @@ export function FormDesain({
               Foto referensi bisa dikirim lewat WhatsApp setelah permintaan ini tersimpan.
             </p>
           )}
-          <Isian
-            label="Jumlah (potong)"
-            type="number"
-            min={1}
-            max={99}
-            value={isi.jumlah}
-            galat={salah.jumlah}
-            onChange={(e) => setIsi({ ...isi, jumlah: e.target.value })}
-          />
+          {!perUkuran && (
+            <Isian
+              label="Jumlah (potong)"
+              type="number"
+              min={1}
+              max={MAKS_POTONG_CUSTOM}
+              value={isi.jumlah}
+              galat={salah.jumlah}
+              onChange={(e) => setIsi({ ...isi, jumlah: e.target.value })}
+            />
+          )}
           <Isian
             label="Dibutuhkan tanggal (opsional)"
             type="date"
@@ -250,6 +280,34 @@ export function FormDesain({
         profil={profil}
         wajib={wajib}
         galat={salah}
+        perUkuran={
+          seragam && (
+            <div className="grid gap-4">
+              <div role="group" aria-label="Jumlah potong per ukuran" className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+                {LABEL_DASAR.map((u) => (
+                  <Isian
+                    key={u}
+                    label={u}
+                    inputMode="numeric"
+                    placeholder="0"
+                    maxLength={3}
+                    aria-invalid={salah.jumlah ? true : undefined}
+                    value={potong[u] ?? ""}
+                    onChange={(e) => setPotong({ ...potong, [u]: e.target.value.replace(/\D/g, "") })}
+                  />
+                ))}
+              </div>
+              <p aria-live="polite" className="text-sm font-semibold">
+                Total {totalPotong} potong
+              </p>
+              {salah.jumlah && <Pesan nada="galat">{salah.jumlah}</Pesan>}
+              {baris[0] && <TabelUkuran tabel={baris[0].produk.tabelUkuran} />}
+              <p className="text-sm text-muted">
+                Ada yang di luar ukuran ini? Tulis di cerita modelnya, dan kami bahas sebelum menetapkan harga.
+              </p>
+            </div>
+          )
+        }
       />
 
       <section aria-labelledby="judul-terima">

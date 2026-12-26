@@ -20,6 +20,11 @@ export type DesainCustom = {
   dibutuhkan?: string | null;
 };
 
+/** Batas potong satu permintaan; seragam bisa jauh lebih banyak dari pesanan katalog. */
+export const MAKS_POTONG_CUSTOM = 500;
+
+export type RincianUkuran = { ukuran: string; jumlah: number };
+
 /** Nama item pesanan, misalnya "Kebaya Wanita (desain custom)". */
 export const namaDesain = (d: Pick<DesainCustom, "jenis" | "untuk">) =>
   `${d.jenis} ${labelPemakai[d.untuk]} (desain custom)`;

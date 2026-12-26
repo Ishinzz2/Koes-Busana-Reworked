@@ -313,6 +313,7 @@ export const orderItemType = defineType({
       validation: (rule) => rule.min(0),
     }),
     defineField({ name: "ukuran", title: "Ukuran", type: "string" }),
+    defineField({ name: "warna", title: "Warna", type: "string" }),
     defineField({ name: "kategoriSnapshot", title: "Kategori (Snapshot)", type: "string" }),
     defineField({ name: "slugSnapshot", title: "Slug (Snapshot)", type: "string" }),
     defineField({
@@ -326,11 +327,13 @@ export const orderItemType = defineType({
     select: {
       title: "namaProdukSnapshot",
       jumlah: "jumlah",
+      ukuran: "ukuran",
+      warna: "warna",
       nomor: "order.nomorPesanan",
     },
-    prepare: ({ title, jumlah, nomor }) => ({
+    prepare: ({ title, jumlah, ukuran, warna, nomor }) => ({
       title,
-      subtitle: [nomor, jumlah && `${jumlah} potong`].filter(Boolean).join(" · "),
+      subtitle: [nomor, warna, ukuran, jumlah && `${jumlah} potong`].filter(Boolean).join(" · "),
     }),
   },
 });

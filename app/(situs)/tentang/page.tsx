@@ -21,7 +21,7 @@ const faktaDari = ({ toko, dpPersen }: Pengaturan) => [
 
 const kerjakan = [
   { judul: "Busana harian", teks: "Kemeja, celana, dress, dan jaket yang dipakai berulang." },
-  { judul: "Seragam", teks: "Sekolah, kantor, dan komunitas dengan ukuran per orang." },
+  { judul: "Seragam", teks: "Sekolah, kantor, dan komunitas. Dari desainmu sendiri atau model katalog." },
   { judul: "Busana acara", teks: "Setelan formal dan model pesanan untuk satu kesempatan." },
   { judul: "Jahit dari referensi", teks: "Foto, sketsa, atau contoh baju lama yang ingin ditiru." },
 ];

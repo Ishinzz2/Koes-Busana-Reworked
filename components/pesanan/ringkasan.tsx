@@ -81,7 +81,7 @@ export function RingkasanPesan({
                     {b.produk.nama}
                   </p>
                   <p className="text-xs text-muted">
-                    {[pakaiUkuranStandar && b.ukuran ? `Ukuran ${b.ukuran}` : null, b.produk.kategori]
+                    {[b.warna, pakaiUkuranStandar && b.ukuran ? `Ukuran ${b.ukuran}` : null, b.produk.kategori]
                       .filter(Boolean)
                       .join(" / ") || `${b.jumlah} potong`}
                   </p>

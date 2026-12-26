@@ -15,6 +15,7 @@ function bacaItem(nilai: unknown): ItemMasukan[] {
       productId: wajib(teks(o.productId, { min: 1, maks: 120, label: "Produk" })),
       jumlah: wajib(angka(o.jumlah, { min: 1, maks: 99, bulat: true, label: "Jumlah" })),
       ukuran: o.ukuran ? wajib(teks(o.ukuran, { maks: 20, label: "Ukuran" })) : null,
+      warna: o.warna ? wajib(teks(o.warna, { maks: 40, label: "Warna" })) : null,
     };
   });
 }

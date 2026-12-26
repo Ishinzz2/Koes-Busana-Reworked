@@ -75,7 +75,7 @@ function Isi({
             <span>
               <span className="font-semibold">{b.produk.nama}</span>
               <span className="block text-muted">
-                {[draf.caraUkur === "standar" && b.ukuran && `Ukuran ${b.ukuran}`, `${b.jumlah} potong`]
+                {[b.warna, draf.caraUkur === "standar" && b.ukuran && `Ukuran ${b.ukuran}`, `${b.jumlah} potong`]
                   .filter(Boolean)
                   .join(" · ")}
               </span>

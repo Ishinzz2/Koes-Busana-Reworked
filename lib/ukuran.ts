@@ -165,7 +165,7 @@ export const LABEL_DASAR = ["S", "M", "L", "XL", "XXL"] as const;
 export type AngkaDasar = Record<(typeof KATEGORI_DASAR)[number], Record<string, number[]>>;
 
 // Angka awal yang umum dipakai. Admin bisa menggantinya di /admin/pengaturan, atau
-// per produk di /admin/produk.
+// per produk di Studio.
 export const ANGKA_DASAR: AngkaDasar = {
   pria: {
     S: [42, 92, 76, 92, 68, 58, 96],

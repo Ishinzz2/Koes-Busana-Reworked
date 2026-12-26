@@ -39,6 +39,7 @@ export type ItemPesanan = {
   /** Kosong pada pesanan lama; pakai `kelompokDari` dengan nama produk. */
   kelompokUkuranSnapshot?: string | null;
   ukuran?: string | null;
+  warna?: string | null;
   jumlah: number;
   hargaSatuan: number;
   measurements: (Ukuran & { _id: string })[];

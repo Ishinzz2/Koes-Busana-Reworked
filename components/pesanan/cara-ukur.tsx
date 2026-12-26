@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Pesan } from "@/components/ui/halaman";
 import { Area, Isian, Pilihan } from "@/components/ui/isian";
 import { PilihanKartu } from "@/components/ui/pilihan-kartu";
@@ -49,6 +50,7 @@ export function BagianCaraUkur({
   wajib,
   galat,
   custom = false,
+  perUkuran,
 }: {
   draf: Draf;
   ubah: (ubahan: Partial<Draf>) => void;
@@ -58,6 +60,8 @@ export function BagianCaraUkur({
   galat: { ukuran?: string; jadwal?: string };
   /** Desain custom: tanpa ukuran standar, dan catatannya sudah diisi di bagian desain. */
   custom?: boolean;
+  /** Desain custom untuk banyak orang: isian jumlah tiap ukuran, menggantikan ukuran standar. */
+  perUkuran?: ReactNode;
 }) {
   const { toko } = usePengaturan();
   const hariIni = tanggalWib();
@@ -69,6 +73,13 @@ export function BagianCaraUkur({
   );
   const jenis = [...new Set(baris.map((b) => labelKelompok[b.produk.kelompok]))];
   const acuanUnik = [...new Map(acuan.map((a) => [a.kunci, a])).values()];
+  const pilihan = !custom
+    ? PILIHAN
+    : perUkuran
+      ? PILIHAN.map((p) =>
+          p.nilai === "standar" ? { ...p, judul: "Jumlah per ukuran", teks: "Tulis berapa potong untuk S sampai XXL." } : p
+        )
+      : PILIHAN.filter((p) => p.nilai !== "standar");
 
   return (
     <section aria-labelledby="judul-ukuran">
@@ -82,8 +93,12 @@ export function BagianCaraUkur({
         label="Cara menentukan ukuran"
         nilai={draf.caraUkur}
         onUbah={(caraUkur) => ubah({ caraUkur })}
-        pilihan={custom ? PILIHAN.filter((p) => p.nilai !== "standar") : PILIHAN}
+        pilihan={pilihan}
       />
+
+      {draf.caraUkur === "standar" && perUkuran && (
+        <div className="mt-4 rounded-panel border border-line bg-panel p-5">{perUkuran}</div>
+      )}
 
       {draf.caraUkur === "badan" && (
         <div className="mt-4 grid gap-5 rounded-panel border border-line bg-panel p-5">

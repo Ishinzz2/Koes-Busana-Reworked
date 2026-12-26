@@ -1,8 +1,5 @@
 import { defineField, defineType } from "sanity";
 
-/** ID tetap: hanya ada satu dokumen tampilan beranda. */
-export const ID_BERANDA = "beranda";
-
 const MAKS_MB = 12;
 
 const berkasVideo = (name: string, title: string, description: string) =>

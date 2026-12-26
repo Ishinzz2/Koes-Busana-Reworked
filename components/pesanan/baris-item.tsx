@@ -19,7 +19,7 @@ export function DaftarItem({
           <div className="min-w-0 flex-1">
             <p className="font-semibold">{i.namaProdukSnapshot}</p>
             <p className="text-muted">
-              {[i.kategoriSnapshot, i.ukuran && `Ukuran ${i.ukuran}`, `${i.jumlah} potong`]
+              {[i.kategoriSnapshot, i.warna, i.ukuran && `Ukuran ${i.ukuran}`, `${i.jumlah} potong`]
                 .filter(Boolean)
                 .join(" · ")}
             </p>
