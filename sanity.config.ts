@@ -7,6 +7,7 @@ import { apiVersion, dataset, projectId } from "./sanity/lib/konfigurasi";
 import { tipePublik } from "./sanity/lib/privat";
 import { menuStudio } from "./sanity/menu";
 import { schemaTypes } from "./sanity/schemaTypes";
+import { SegarkanSitus } from "./sanity/segarkan-situs";
 
 export default defineConfig({
   name: "koes-busana",
@@ -15,6 +16,7 @@ export default defineConfig({
   projectId: projectId || "belum-diatur",
   dataset,
   plugins: [structureTool({ structure: menuStudio }), visionTool({ defaultApiVersion: apiVersion })],
+  studio: { components: { layout: SegarkanSitus } },
   // Di luar katalog, Studio hanya menampilkan data: isian terkunci, tanpa tombol
   // buat, terbitkan, gandakan, atau hapus.
   document: {
