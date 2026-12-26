@@ -58,7 +58,7 @@ export function KeteranganStudio() {
     <Pesan className="mb-5">
       {modeLokal
         ? "Mode lokal memakai data contoh dan tidak punya Studio, jadi bagian ini hanya bisa dilihat."
-        : "Data di sini hanya bisa dilihat. Tombol Edit membuka Studio di tab baru. Perubahan baru tampil di website setelah kamu klik Publish di sana. Setelah itu, tunggu beberapa detik lalu muat ulang halaman ini."}
+        : "Data di sini hanya bisa dilihat. Tombol Edit membuka Studio di tab baru. Perubahan baru tampil di website setelah kamu klik “Tampilkan di website” di sana. Setelah itu, tunggu beberapa detik lalu muat ulang halaman ini."}
     </Pesan>
   );
 }

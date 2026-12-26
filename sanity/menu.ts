@@ -1,10 +1,15 @@
 import type { ComponentType } from "react";
 import {
+  Archive,
   Banknote,
+  BookOpen,
   ClipboardList,
+  EyeOff,
+  Images,
   Package,
   Settings,
   Shirt,
+  Tags,
   TriangleAlert,
   Users,
 } from "lucide-react";
@@ -12,13 +17,15 @@ import type { ListItemBuilder, StructureBuilder, StructureResolver } from "sanit
 import { apiVersion } from "./lib/konfigurasi";
 import { tipePublik } from "./lib/privat";
 import { ID_BERANDA } from "../lib/studio";
+import { PanduanStudio } from "./panduan";
 
 /**
- * Menu Studio. Hanya katalog yang bisa diubah; data lain bisa dilihat saja supaya
- * aturan status, stok, dan invoice di panel admin tidak terlewati.
+ * Menu Studio. Bagian atas hanya berisi yang bisa diubah, supaya admin tidak bingung.
+ * Data lain dikumpulkan di "Data lain" dan hanya bisa dilihat, supaya aturan status,
+ * stok, dan invoice di panel admin tidak terlewati.
  *
- * Disusun menurut pertanyaan admin, bukan menurut tabel: pesanan dipisah per tahap,
- * dan rinciannya (item, ukuran, pembayaran) dibuka dari pesanannya langsung.
+ * "Data lain" disusun menurut pertanyaan admin, bukan menurut tabel: pesanan dipisah per
+ * tahap, dan rinciannya (item, ukuran, pembayaran) dibuka dari pesanannya langsung.
  *
  * `authToken` sengaja tidak ada: isinya hanya hash token masuk.
  */
@@ -26,6 +33,7 @@ type Daftar = {
   id: string;
   judul: string;
   tipe: string;
+  ikon?: ComponentType;
   /** Syarat GROQ tambahan. `$id` berisi dokumen induk bila daftar ini adalah rincian. */
   saring?: string;
   /** ID dokumen bila datanya hanya satu; dibuka langsung tanpa daftar. */
@@ -60,7 +68,22 @@ const pesanan = (id: string, judul: string, saring?: string): Daftar => ({
   rincian: RINCIAN_PESANAN,
 });
 
-export const MENU_STUDIO: Kelompok[] = [
+/** Yang bisa diubah; selalu tampil di menu pertama. */
+export const MENU_KONTEN: Daftar[] = [
+  { id: "product", judul: "Produk", tipe: "product", ikon: Shirt },
+  {
+    id: "tidak-dijual",
+    judul: "Produk yang disembunyikan",
+    tipe: "product",
+    saring: "isAvailable == false",
+    ikon: EyeOff,
+  },
+  { id: "category", judul: "Kategori", tipe: "category", ikon: Tags },
+  { id: "beranda", judul: "Foto dan video beranda", tipe: "beranda", tunggal: ID_BERANDA, ikon: Images },
+];
+
+/** Hanya untuk dilihat. */
+export const MENU_DATA: Kelompok[] = [
   {
     id: "perhatian",
     judul: "Perlu perhatian",
@@ -92,23 +115,7 @@ export const MENU_STUDIO: Kelompok[] = [
       pesanan("semua-pesanan", "Semua pesanan"),
     ],
   },
-  {
-    id: "katalog",
-    judul: "Katalog dan beranda (bisa diubah)",
-    ikon: Shirt,
-    isi: [
-      { id: "product", judul: "Semua produk", tipe: "product" },
-      {
-        id: "tidak-dijual",
-        judul: "Produk tidak dijual",
-        tipe: "product",
-        saring: "isAvailable == false",
-      },
-      { id: "category", judul: "Kategori", tipe: "category" },
-      "garis",
-      { id: "beranda", judul: "Video dan gambar beranda", tipe: "beranda", tunggal: ID_BERANDA },
-    ],
-  },
+
   {
     id: "stok",
     judul: "Stok bahan",
@@ -161,12 +168,10 @@ export const MENU_STUDIO: Kelompok[] = [
 
 /** Item menu untuk satu daftar dokumen; `induk` mengisi `$id` pada syaratnya. */
 function itemDaftar(S: StructureBuilder, d: Daftar, induk?: string): ListItemBuilder {
+  const dasar = S.listItem().id(d.id).title(d.judul).schemaType(d.tipe);
+  const item = d.ikon ? dasar.icon(d.ikon) : dasar;
   if (d.tunggal) {
-    return S.listItem()
-      .id(d.id)
-      .title(d.judul)
-      .schemaType(d.tipe)
-      .child(S.document().schemaType(d.tipe).documentId(d.tunggal).title(d.judul));
+    return item.child(S.document().schemaType(d.tipe).documentId(d.tunggal).title(d.judul));
   }
   let daftar = S.documentList()
     .id(d.id)
@@ -196,7 +201,7 @@ function itemDaftar(S: StructureBuilder, d: Daftar, induk?: string): ListItemBui
         ])
     );
   }
-  return S.listItem().id(d.id).title(d.judul).schemaType(d.tipe).child(daftar);
+  return item.child(daftar);
 }
 
 const itemKelompok = (S: StructureBuilder, k: Kelompok): ListItemBuilder =>
@@ -215,4 +220,23 @@ export const menuStudio: StructureResolver = (S) =>
   S.list()
     .id("menu")
     .title("Koes Busana")
-    .items(MENU_STUDIO.map((k) => itemKelompok(S, k)));
+    .items([
+      S.listItem()
+        .id("panduan")
+        .title("Cara pakai")
+        .icon(BookOpen)
+        .child(S.component(PanduanStudio).id("panduan").title("Cara pakai")),
+      S.divider(),
+      ...MENU_KONTEN.map((d) => itemDaftar(S, d)),
+      S.divider(),
+      S.listItem()
+        .id("data")
+        .title("Data lain (hanya dilihat)")
+        .icon(Archive)
+        .child(
+          S.list()
+            .id("data")
+            .title("Data lain")
+            .items(MENU_DATA.map((k) => itemKelompok(S, k)))
+        ),
+    ]);
