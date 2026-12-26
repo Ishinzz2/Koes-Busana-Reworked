@@ -29,7 +29,7 @@ describe("dokumen privat", () => {
     }
   });
 
-  it("hanya membuka dua tipe konten katalog ke publik", () => {
-    expect(schemaTypes.map((t) => t.name).filter(tipePublik).sort()).toEqual(["category", "product"]);
+  it("hanya membuka konten katalog dan beranda ke publik", () => {
+    expect(schemaTypes.map((t) => t.name).filter(tipePublik).sort()).toEqual(["beranda", "category", "product"]);
   });
 });

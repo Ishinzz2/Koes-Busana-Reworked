@@ -6,7 +6,7 @@
  * mengandung titik; dokumen itu hanya terbaca dengan token. Karena itu setiap
  * tipe di luar konten katalog WAJIB memakai awalan `privat.`.
  */
-export const TIPE_PUBLIK = ["product", "category"] as const;
+export const TIPE_PUBLIK = ["product", "category", "beranda"] as const;
 
 const AWALAN = "privat.";
 

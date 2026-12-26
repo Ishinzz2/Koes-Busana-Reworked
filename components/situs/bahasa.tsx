@@ -66,6 +66,7 @@ const KAMUS_EN: Record<string, string> = {
   "Koes Busana melayani jahit custom dengan hasil rapi dan harga yang disepakati lebih dulu. Pilih model, siapkan ukuran, dan pesan langsung dari situs ini.":
     "Koes Busana offers custom tailoring with neat craftsmanship and upfront pricing. Choose a model, prepare your measurements, and order directly from this site.",
   "Mulai pemesanan": "Start ordering",
+  "Lihat koleksi": "View collection",
   "Lihat katalog": "View catalog",
   "Belanja berdasarkan kategori": "Shop by category",
   "Temukan model yang sesuai kebutuhanmu dari kategori yang tersedia di Koes Busana.":

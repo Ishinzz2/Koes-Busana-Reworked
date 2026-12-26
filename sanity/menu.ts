@@ -11,6 +11,7 @@ import {
 import type { ListItemBuilder, StructureBuilder, StructureResolver } from "sanity/structure";
 import { apiVersion } from "./lib/konfigurasi";
 import { tipePublik } from "./lib/privat";
+import { ID_BERANDA } from "./schemaTypes/beranda";
 
 /**
  * Menu Studio. Hanya katalog yang bisa diubah; data lain bisa dilihat saja supaya
@@ -27,6 +28,8 @@ type Daftar = {
   tipe: string;
   /** Syarat GROQ tambahan. `$id` berisi dokumen induk bila daftar ini adalah rincian. */
   saring?: string;
+  /** ID dokumen bila datanya hanya satu; dibuka langsung tanpa daftar. */
+  tunggal?: string;
   /** Daftar yang terbuka saat salah satu dokumennya dipilih. */
   rincian?: Daftar[];
 };
@@ -91,7 +94,7 @@ export const MENU_STUDIO: Kelompok[] = [
   },
   {
     id: "katalog",
-    judul: "Katalog (bisa diubah)",
+    judul: "Katalog dan beranda (bisa diubah)",
     ikon: Shirt,
     isi: [
       { id: "product", judul: "Semua produk", tipe: "product" },
@@ -102,6 +105,8 @@ export const MENU_STUDIO: Kelompok[] = [
         saring: "isAvailable == false",
       },
       { id: "category", judul: "Kategori", tipe: "category" },
+      "garis",
+      { id: "beranda", judul: "Video dan gambar beranda", tipe: "beranda", tunggal: ID_BERANDA },
     ],
   },
   {
@@ -156,6 +161,13 @@ export const MENU_STUDIO: Kelompok[] = [
 
 /** Item menu untuk satu daftar dokumen; `induk` mengisi `$id` pada syaratnya. */
 function itemDaftar(S: StructureBuilder, d: Daftar, induk?: string): ListItemBuilder {
+  if (d.tunggal) {
+    return S.listItem()
+      .id(d.id)
+      .title(d.judul)
+      .schemaType(d.tipe)
+      .child(S.document().schemaType(d.tipe).documentId(d.tunggal).title(d.judul));
+  }
   let daftar = S.documentList()
     .id(d.id)
     .title(d.judul)

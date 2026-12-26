@@ -204,6 +204,12 @@ export async function ambilSemuaProduk(): Promise<Produk[]> {
   return bentukSemua(data);
 }
 
+/** Foto busana terbaru di setiap kategori, per slug. */
+export const fotoKategori = (kategori: Kategori[], produk: Produk[]): Record<string, string | undefined> =>
+  Object.fromEntries(
+    kategori.map(({ slug }) => [slug, produk.find((p) => p.kategori?.slug === slug && p.foto[0])?.foto[0]])
+  );
+
 export async function ambilProduk(slug: string): Promise<Produk | null> {
   const data = await sanityPublicClient.fetch<ProdukDb | null>(
     `*[_type == "product" && slug.current == $slug][0] {${kolomProduk}}`,

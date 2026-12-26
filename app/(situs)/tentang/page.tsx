@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AjakanAkhir, KartuKategori, KepalaBagian, Langkah } from "@/components/situs/bagian";
 import { Penggaris } from "@/components/ui/halaman";
-import { ambilKategori } from "@/lib/katalog";
+import { ambilKategori, ambilSemuaProduk, fotoKategori } from "@/lib/katalog";
 import type { Pengaturan } from "@/lib/pengaturan";
 import { ambilPengaturan } from "@/lib/pengaturan-server";
 
@@ -27,7 +27,11 @@ const kerjakan = [
 ];
 
 export default async function HalamanTentang() {
-  const [kategori, pengaturan] = await Promise.all([ambilKategori(), ambilPengaturan()]);
+  const [kategori, produk, pengaturan] = await Promise.all([
+    ambilKategori(),
+    ambilSemuaProduk(),
+    ambilPengaturan(),
+  ]);
   const { toko } = pengaturan;
   const fakta = faktaDari(pengaturan);
   return (
@@ -115,7 +119,7 @@ export default async function HalamanTentang() {
 
       <div className="wadah py-12 md:py-20">
         <KepalaBagian eyebrow="Koleksi" judul="Yang kami jahit" href="/katalog" />
-        <KartuKategori kategori={kategori} />
+        <KartuKategori kategori={kategori} foto={fotoKategori(kategori, produk)} />
       </div>
 
       <section className="border-y border-line bg-panel">

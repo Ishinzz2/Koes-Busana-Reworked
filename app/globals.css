@@ -78,6 +78,10 @@
 @utility judul-hero {
   @apply font-serif text-[2.25rem] leading-[1.15] font-semibold tracking-[-0.015em] text-balance lg:text-[3.25rem] lg:leading-[1.12];
 }
+/* Judul di atas foto atau video: lebih besar dan lebih ringan dari judul lain. */
+@utility judul-sampul {
+  @apply font-serif text-[2.75rem] leading-[1.06] font-normal tracking-[-0.025em] text-balance md:text-[4rem] lg:text-[5rem] lg:leading-[1.02];
+}
 @utility judul-1 {
   @apply font-serif text-[1.75rem] leading-[1.25] font-semibold tracking-[-0.015em] text-balance md:text-[2.5rem] md:leading-[1.2];
 }
@@ -157,6 +161,34 @@
 
 .animasi-hati {
   animation: heartPop 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Menggelapkan sisi yang ditempati teks saja, supaya busananya tetap terlihat. */
+.tirai-hero {
+  background:
+    linear-gradient(to top, rgb(28 33 25 / 0.94) 0%, rgb(28 33 25 / 0.84) 42%, rgb(28 33 25 / 0.5) 62%, transparent 86%);
+}
+
+@media (min-width: 64rem) {
+  .tirai-hero {
+    background:
+      linear-gradient(to right, rgb(28 33 25 / 0.88) 0%, rgb(28 33 25 / 0.76) 42%, rgb(28 33 25 / 0.22) 66%, transparent 82%),
+      linear-gradient(to top, rgb(28 33 25 / 0.45), transparent 35%);
+  }
+}
+
+/* Teks hero muncul berurutan, sekali saja. */
+.muncul-berurutan > * {
+  animation: fadeSlideIn 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.muncul-berurutan > :nth-child(2) {
+  animation-delay: 90ms;
+}
+.muncul-berurutan > :nth-child(3) {
+  animation-delay: 180ms;
+}
+.muncul-berurutan > :nth-child(4) {
+  animation-delay: 270ms;
 }
 
 @media print {
