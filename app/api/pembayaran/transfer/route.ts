@@ -4,6 +4,7 @@ import { penyimpananBuktiSiap, simpanBukti } from "@/lib/berkas";
 import { MAKS_BYTE_BUKTI, kenaliGambar } from "@/lib/bukti";
 import { kirimBuktiTransfer } from "@/lib/payments";
 import { satuDari, teks } from "@/lib/validation";
+import { sanityServerClient } from "@/sanity/lib/server";
 
 /** Unggah bukti transfer. Nominal dihitung server dari tagihan. */
 export const POST = rutePengguna(
@@ -26,6 +27,15 @@ export const POST = rutePengguna(
     const catatan = form.get("catatan")
       ? wajib(teks(form.get("catatan"), { maks: 300, label: "Catatan" }))
       : null;
+
+    // Diperiksa sebelum fotonya disimpan, supaya pesanan orang lain tidak bisa dipakai menitip berkas.
+    const pemilik = await sanityServerClient.fetch<string | null>(
+      `*[_type == "order" && _id == $id][0].user._ref`,
+      { id: orderId }
+    );
+    if (!pemilik || (user.role !== "admin" && pemilik !== user._id)) {
+      throw new GalatApi(404, "Pesanan tidak ditemukan");
+    }
 
     const bytes = new Uint8Array(await berkas.arrayBuffer());
     const ekstensi = kenaliGambar(bytes);

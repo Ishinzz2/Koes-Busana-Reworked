@@ -14,6 +14,10 @@ const JAM = 60 * MENIT;
 const masaBerlaku = (peristiwa?: string | null) =>
   peristiwa === "reset_sandi" ? JAM : peristiwa === "verifikasi_email" ? 24 * JAM : 72 * JAM;
 
+/** Tautan rahasia tidak perlu tertinggal di database setelah emailnya selesai diurus. */
+const hapusTautan = (peristiwa?: string | null) =>
+  peristiwa === "reset_sandi" || peristiwa === "verifikasi_email" ? { isi: "(tautan sudah dihapus)" } : {};
+
 type Antrean = {
   _id: string;
   _rev: string;
@@ -51,7 +55,7 @@ export async function prosesOutbox(): Promise<{ terkirim: number; gagal: number 
         await sanityServerClient
           .patch(n._id)
           .ifRevisionId(n._rev)
-          .set(basi ? { status: "gagal", error: "Kedaluwarsa sebelum terkirim" } : { cobaLagiAt: nanti(JEDA[0]) })
+          .set(basi ? { status: "gagal", error: "Kedaluwarsa sebelum terkirim", ...hapusTautan(n.peristiwa) } : { cobaLagiAt: nanti(JEDA[0]) })
           .commit();
       } catch {
         // Sedang dikirim proses lain.
@@ -67,9 +71,9 @@ export async function prosesOutbox(): Promise<{ terkirim: number; gagal: number 
         .patch(n._id)
         .set(
           hasil.ok
-            ? { status: "terkirim", sentAt: new Date().toISOString(), percobaan }
+            ? { status: "terkirim", sentAt: new Date().toISOString(), percobaan, ...hapusTautan(n.peristiwa) }
             : percobaan >= MAKS_PERCOBAAN
-              ? { status: "gagal", percobaan, error: hasil.alasan }
+              ? { status: "gagal", percobaan, error: hasil.alasan, ...hapusTautan(n.peristiwa) }
               : { percobaan, error: hasil.alasan, cobaLagiAt: nanti(JEDA[Math.max(0, percobaan - 1)]) }
         )
         .commit();

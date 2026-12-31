@@ -23,6 +23,7 @@ export type PeristiwaNotifikasi =
   | "dana_dikembalikan"
   | "admin_pesanan_baru"
   | "admin_pengingat"
+  | "galat_sistem"
   | "status_berubah"
   | "pesanan_selesai"
   | "reset_sandi"

@@ -109,7 +109,7 @@ Dokumen pelanggan memakai ID berawalan `privat.`, yang tidak bisa dibaca tanpa t
 2. Buat Blob store dengan akses **private** untuk bukti transfer.
 3. Isi `AUTH_SECRET`, `CRON_SECRET`, `NEXT_PUBLIC_SITE_URL`, data toko, dan rekening.
    Untuk email, jalankan `npm run atur-email` (lihat [Email](#5-email)).
-4. Disarankan mengisi Upstash Redis agar pembatas percobaan masuk berlaku di semua server.
+4. Opsional: isi Upstash Redis agar semua pembatas permintaan dihitung bersama dan lebih cepat.
 
 ### 4. Pemeriksaan tiap jam
 
@@ -129,6 +129,15 @@ Website mengirim email lewat akun Gmail toko, tanpa perlu domain:
 3. Jalankan `npm run atur-email`. Skrip mencoba masuk, mengirim email uji, lalu menyimpan nilainya di `.env.local` dan Vercel.
 
 Email yang gagal dicoba lagi sampai lima kali. Jumlah terkirim, menunggu, dan gagal tampil di `/admin/pengaturan`, lengkap dengan tombol email uji. Resend bisa menggantikan Gmail setelah punya domain (lihat `.env.example`).
+
+### 6. Cadangan dan keamanan
+
+- **Cadangan otomatis:** `/api/cron/cadangan` menyalin database tiap hari ke Vercel Blob privat dan menyimpan 14 hari terakhir. Butuh Blob store (langkah 3).
+- **Cadangan manual:** `npm run cadangkan` menyimpan data dan foto ke `.data/`. Pulihkan ke database kosong dengan `npm run cadangkan -- --pulihkan <folder>`; tambahkan `--uji` untuk mencoba tanpa menulis.
+- **Pemberitahuan gangguan:** galat di website produksi dikirim ke email admin, sekali sehari untuk tiap jenis.
+- **Ponsel 2FA hilang:** jalankan `npm run buat-admin` dengan email admin itu untuk mematikan verifikasi dua langkah.
+- Batas percobaan masuk disimpan di database, jadi berlaku di semua server. Upstash hanya mempercepatnya.
+- Sesi admin berlaku paling lama 12 jam.
 
 Variabel `NEXT_PUBLIC_*` dibaca saat build, jadi deploy ulang setelah mengubahnya.
 

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { sapuBatasWaktu } from "@/lib/batal-otomatis";
+import { bersihkanDataLama } from "@/lib/bersih";
 import { cronSah } from "@/lib/cron";
 import { logger } from "@/lib/logger";
 import { emailProviderSiap } from "@/lib/outbox";
@@ -16,6 +17,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Akses ditolak" }, { status: 401 });
   }
   const batas = await sapuBatasWaktu().catch(() => null);
+  await bersihkanDataLama().catch((galat) =>
+    logger.warn("Data lama gagal dibersihkan", { pesan: galat instanceof Error ? galat.message : String(galat) })
+  );
   if (!emailProviderSiap()) return NextResponse.json({ batas, dilewati: "Email belum diatur" });
   try {
     return NextResponse.json({ batas, ...(await prosesOutbox()) });

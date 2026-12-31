@@ -1,7 +1,9 @@
+import { cookies } from "next/headers";
 import { toDataURL } from "qrcode";
+import { buatToken, cabutSemuaSesi, cookieName, cookieOptions, umurSesi } from "@/lib/auth";
 import { sanityServerClient } from "@/sanity/lib/server";
 import { GalatApi, bacaJson, ruteAdmin, wajib } from "@/lib/api";
-import { buatSecretTotp, otpauthUrl, verifikasiTotp } from "@/lib/totp";
+import { buatSecretTotp, langkahTotp, otpauthUrl } from "@/lib/totp";
 import { satuDari } from "@/lib/validation";
 
 /**
@@ -30,23 +32,29 @@ export const POST = ruteAdmin(
     const akun = await sanityServerClient.fetch<{
       totpSecret?: string;
       totpSecretSementara?: string;
-    } | null>(`*[_type == "user" && _id == $id][0]{totpSecret, totpSecretSementara}`, {
+      totpLangkah?: number | null;
+    } | null>(`*[_type == "user" && _id == $id][0]{totpSecret, totpSecretSementara, totpLangkah}`, {
       id: user._id,
     });
     const rahasia = aksi === "aktifkan" ? akun?.totpSecretSementara : akun?.totpSecret;
     if (!rahasia) throw new GalatApi(409, "Muat ulang halaman lalu mulai lagi");
-    if (!verifikasiTotp(rahasia, o.kode)) {
-      throw new GalatApi(400, "Kode tidak cocok. Pastikan jam ponsel sudah benar.");
+    const langkah = langkahTotp(rahasia, o.kode);
+    if (langkah === null || (aksi === "matikan" && langkah <= (akun?.totpLangkah ?? 0))) {
+      throw new GalatApi(400, "Kode tidak cocok atau sudah dipakai. Tunggu kode berikutnya dan pastikan jam ponsel benar.");
     }
 
     const patch = sanityServerClient.patch(user._id);
     if (aksi === "aktifkan") {
       await patch
-        .set({ totpSecret: rahasia, twoFactorEnabled: true })
+        .set({ totpSecret: rahasia, twoFactorEnabled: true, totpLangkah: langkah })
         .unset(["totpSecretSementara"])
         .commit();
+      // Perangkat lain yang masuk sebelum 2FA aktif harus masuk ulang; yang ini tetap masuk.
+      const versi = await cabutSemuaSesi(user._id);
+      const umur = umurSesi(user.role, true);
+      (await cookies()).set(cookieName, buatToken(user._id, versi, umur), { ...cookieOptions, maxAge: umur });
     } else {
-      await patch.set({ twoFactorEnabled: false }).unset(["totpSecret"]).commit();
+      await patch.set({ twoFactorEnabled: false, totpLangkah: langkah }).unset(["totpSecret"]).commit();
     }
     return { aktif: aksi === "aktifkan" };
   }

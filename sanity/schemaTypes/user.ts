@@ -79,6 +79,7 @@ export const userType = defineType({
       hidden: true,
       description: "Base32, hanya diisi lewat endpoint aktivasi 2FA.",
     }),
+    defineField({ name: "totpLangkah", title: "Kode 2FA Terakhir", type: "number", hidden: true }),
     defineField({
       name: "emailVerified",
       title: "Email terverifikasi",

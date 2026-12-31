@@ -29,13 +29,15 @@ export function asalPermintaanSah(request: Request): boolean {
   );
   const situsResmi = hostDari(process.env.NEXT_PUBLIC_SITE_URL ?? null);
 
-  // Minimal satu penanda asal harus ada; tanpa itu permintaan ditolak.
-  if (!asal && !referer) return false;
+  // Browser modern menyebut sendiri bila permintaan datang dari situs lain.
+  if (request.headers.get("sec-fetch-site") === "cross-site") return false;
 
   const cocok = (h: string | null) =>
     h !== null && (h === target || h === situsResmi);
 
-  return cocok(asal) || cocok(referer);
+  // Referer hanya dipakai bila Origin memang tidak dikirim. Origin yang tidak cocok
+  // (termasuk "null" dari iframe terisolasi) selalu ditolak.
+  return request.headers.has("origin") ? cocok(asal) : cocok(referer);
 }
 
 export function tolakAsal(): NextResponse {

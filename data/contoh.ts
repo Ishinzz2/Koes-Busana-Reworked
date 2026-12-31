@@ -227,10 +227,11 @@ export const AKUN_CONTOH = {
   pelanggan: { email: "pelanggan@koesbusana.test", sandi: "pelanggan12345" },
 };
 
-/** Format sama dengan `hashPassword` di lib/auth.ts. */
+/** Format sama dengan `hashPassword` di lib/sandi.ts. */
 export function hashSandi(sandi: string): string {
   const garam = randomBytes(16).toString("hex");
-  return `scrypt$${garam}$${scryptSync(sandi, garam, 64).toString("hex")}`;
+  const biaya = { N: 32_768, r: 8, p: 3, maxmem: 96 * 1024 * 1024 };
+  return `scrypt2$${garam}$${scryptSync(sandi, garam, 64, biaya).toString("hex")}`;
 }
 
 export function idUserDari(email: string): string {

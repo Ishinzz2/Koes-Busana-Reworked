@@ -1,6 +1,7 @@
 import { NextResponse, after } from "next/server";
 import { sanityServerClient, writeConfigured } from "@/sanity/lib/server";
-import { cekRateLimit, kunciRateLimit } from "@/lib/rate-limit";
+import { kunciRateLimit } from "@/lib/rate-limit";
+import { cekRateLimitTahan } from "@/lib/rate-limit-tahan";
 import { periksaAsal } from "@/lib/csrf";
 import { email as validasiEmail } from "@/lib/validation";
 import { terbitkanToken } from "@/lib/auth-tokens";
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
   const csrf = periksaAsal(request);
   if (csrf) return csrf;
 
-  const rl = await cekRateLimit(kunciRateLimit(request, "lupa-sandi"), 5, 30 * 60_000);
+  const rl = await cekRateLimitTahan(kunciRateLimit(request, "lupa-sandi"), 5, 30 * 60_000);
   if (!rl.boleh) {
     return NextResponse.json(
       { error: "Terlalu banyak permintaan. Coba lagi nanti." },
@@ -47,6 +48,8 @@ export async function POST(request: Request) {
 
 async function kirimTautanReset(email: string) {
   try {
+    // Satu alamat paling banyak menerima tiga email per jam, dari IP mana pun.
+    if (!(await cekRateLimitTahan(`lupa-sandi:akun:${email}`, 3, 60 * 60_000)).boleh) return;
     const user = await sanityServerClient.fetch<{ _id: string } | null>(
       `*[_type == "user" && email == $email][0]{_id}`,
       { email }
