@@ -23,7 +23,7 @@ export async function ambilLatarBeranda(): Promise<LatarBeranda> {
   const b = await sanityPublicClient.fetch<BerandaDb | null>(
     `*[_type == "beranda"][0]{ "video": video.asset->url, "videoPonsel": videoPonsel.asset->url, gambar }`,
     {},
-    { next: { revalidate: 60 } }
+    { next: { revalidate: 300 } }
   );
   const gambar = b?.gambar?.asset ? { asset: b.gambar.asset } : null;
   const titik = b?.gambar?.hotspot;

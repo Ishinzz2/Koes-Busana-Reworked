@@ -17,7 +17,7 @@ import { ambilPengaturan } from "@/lib/pengaturan-server";
 import { siteUrl } from "@/lib/site";
 import { titikWajib } from "@/lib/ukuran";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export async function generateStaticParams() {
   return (await ambilSemuaProduk()).map(({ slug }) => ({ slug }));

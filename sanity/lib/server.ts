@@ -54,7 +54,10 @@ export const sanityServerClient: KlienServer = {
   transaction: transaksiAman,
 };
 
-/** Klien baca konten katalog: lewat CDN dan tanpa token. */
+/**
+ * Klien baca konten katalog, tanpa token. Tidak lewat CDN Sanity: isinya bisa tertinggal
+ * beberapa detik setelah Publish, dan hasilnya sudah disimpan di cache Next.
+ */
 export const sanityPublicClient: Pick<SanityClient, "fetch"> = modeLokal
   ? (klienLokal as unknown as SanityClient)
-  : createClient({ projectId, dataset, apiVersion, useCdn: true, perspective: "published" });
+  : createClient({ projectId, dataset, apiVersion, useCdn: false, perspective: "published" });
