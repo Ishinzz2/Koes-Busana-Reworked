@@ -33,7 +33,7 @@ export async function POST(request: Request) {
 
   try {
     const tersimpan = await cariTokenSah(token.data, "verifikasi_email");
-    if (!tersimpan) {
+    if (!tersimpan || !(await tandaiTokenDipakai(tersimpan))) {
       return NextResponse.json(
         { error: "Tautan verifikasi tidak sah atau sudah kedaluwarsa" },
         { status: 400 }
@@ -48,7 +48,6 @@ export async function POST(request: Request) {
       })
       .commit();
 
-    await tandaiTokenDipakai(tersimpan._id);
     logger.info("Email diverifikasi", { userId: tersimpan.userId });
     return NextResponse.json({ ok: true });
   } catch (galat) {

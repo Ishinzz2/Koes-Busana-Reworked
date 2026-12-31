@@ -40,7 +40,7 @@ export default function HalamanPrivasi() {
           isi: (
             <p>
               Data disimpan di Sanity dan Vercel. Pembayaran QRIS dan GoPay diproses Midtrans, yang
-              menerima nama, email, nomor WhatsApp, dan nominal. Email dikirim melalui Resend.
+              menerima nama, email, nomor WhatsApp, dan nominal. Email dikirim melalui layanan email pihak ketiga, misalnya Gmail.
             </p>
           ),
         },

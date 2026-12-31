@@ -1,7 +1,8 @@
 import "server-only";
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { getSessionUser, type UserSesi } from "@/lib/auth";
 import { periksaAsal } from "@/lib/csrf";
+import { laporkanGalat } from "@/lib/lapor-galat";
 import { logger } from "@/lib/logger";
 import { cekRateLimit, kunciRateLimit } from "@/lib/rate-limit";
 import type { Hasil } from "@/lib/validation";
@@ -88,6 +89,7 @@ async function jalankan<P>(
       );
     }
     logger.error(opsi.gagal, { pesan: pesanGalat(galat) });
+    after(() => laporkanGalat(opsi.gagal, galat));
     return NextResponse.json({ error: opsi.gagal }, { status: 500 });
   }
 }

@@ -15,7 +15,7 @@ import { folderData } from "@/lib/folder-data";
  * Asset Sanity sengaja tidak dipakai karena selalu bisa dibuka lewat URL.
  */
 
-const blobSiap = Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
+export const blobSiap = Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
 
 /** Vercel tidak punya disk permanen, jadi di sana Blob wajib ada. */
 export const penyimpananBuktiSiap = blobSiap || !process.env.VERCEL;

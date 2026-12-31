@@ -93,6 +93,7 @@ export const notificationType = defineType({
       to: [{ type: "order" }],
     }),
     defineField({ name: "percobaan", title: "Percobaan Kirim", type: "number", initialValue: 0 }),
+    defineField({ name: "cobaLagiAt", title: "Dicoba Lagi Pada", type: "datetime" }),
     defineField({ name: "error", title: "Error Terakhir", type: "text", rows: 2 }),
     defineField({ name: "createdAt", title: "Dibuat", type: "datetime" }),
     defineField({ name: "sentAt", title: "Terkirim Pada", type: "datetime" }),

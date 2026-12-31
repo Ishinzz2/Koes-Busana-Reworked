@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { cookies } from "next/headers";
 import { sanityServerClient, writeConfigured } from "@/sanity/lib/server";
 import {
@@ -6,9 +6,10 @@ import {
   buatToken,
   cookieName,
   cookieOptions,
-  hashPassword,
 } from "@/lib/auth";
-import { cekRateLimit, kunciRateLimit } from "@/lib/rate-limit";
+import { kunciRateLimit } from "@/lib/rate-limit";
+import { cekRateLimitTahan } from "@/lib/rate-limit-tahan";
+import { galatSandi, hashPassword } from "@/lib/sandi";
 import { periksaAsal } from "@/lib/csrf";
 import { email as validasiEmail, nomorWa, teks } from "@/lib/validation";
 import { idUser } from "@/lib/kunci";
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
   if (csrf) return csrf;
 
   // Anti pembuatan akun massal: 5 registrasi / 30 menit per IP.
-  const rl = await cekRateLimit(kunciRateLimit(request, "register"), 5, 30 * 60_000);
+  const rl = await cekRateLimitTahan(kunciRateLimit(request, "register"), 5, 30 * 60_000);
   if (!rl.boleh) {
     return NextResponse.json(
       { error: "Terlalu banyak percobaan pendaftaran. Coba lagi nanti." },
@@ -54,12 +55,8 @@ export async function POST(request: Request) {
   const wa = nomorWa(b.noWhatsapp);
   if (!wa.ok) return NextResponse.json({ error: wa.error }, { status: 400 });
   const password = typeof b.password === "string" ? b.password : "";
-  if (password.length < 8 || password.length > 200) {
-    return NextResponse.json(
-      { error: "Kata sandi minimal 8 karakter" },
-      { status: 400 }
-    );
-  }
+  const lemah = galatSandi(password, email.data);
+  if (lemah) return NextResponse.json({ error: lemah }, { status: 400 });
 
   try {
     // _id berasal dari email, jadi dua pendaftaran bersamaan dengan email yang
@@ -82,7 +79,7 @@ export async function POST(request: Request) {
       name: nama.data,
       email: email.data,
       noWhatsapp: wa.data,
-      passwordHash: hashPassword(password),
+      passwordHash: await hashPassword(password),
       role: "customer",
     });
 
@@ -91,7 +88,7 @@ export async function POST(request: Request) {
 
     logger.info("Registrasi akun", { userId: dokumen._id });
 
-    await kirimVerifikasiEmail(dokumen._id, email.data);
+    after(() => kirimVerifikasiEmail(dokumen._id, email.data));
 
     return NextResponse.json(
       {
@@ -110,7 +107,7 @@ export async function POST(request: Request) {
       pesan: galat instanceof Error ? galat.message : String(galat),
     });
     return NextResponse.json(
-      { error: "Gagal mendaftarkan akun. Periksa koneksi Sanity." },
+      { error: "Akun belum bisa dibuat karena ada gangguan. Coba lagi sebentar lagi." },
       { status: 500 }
     );
   }

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { NavAdmin } from "@/components/admin/nav-admin";
 import { Logo } from "@/components/situs/logo";
 import { PengaturanProvider } from "@/components/situs/pengaturan";
+import { Pesan } from "@/components/ui/halaman";
 import { TombolKeluar } from "@/components/akun/tombol-keluar";
 import { wajibAdmin } from "@/lib/guard";
 import { bagianPublik } from "@/lib/pengaturan";
@@ -25,6 +27,17 @@ export default async function LayoutAdmin({ children }: { children: ReactNode })
         <NavAdmin />
       </header>
       <main id="isi" className="wadah flex-1 py-6 md:py-12">
+        {!user.twoFactorEnabled && (
+          <div className="tanpa-cetak mb-6">
+            <Pesan judul="Akun admin belum terlindungi penuh">
+              Panel ini memuat data pelanggan dan uang.{" "}
+              <Link href="/admin/keamanan" className="font-semibold underline">
+                Aktifkan verifikasi dua langkah
+              </Link>
+              .
+            </Pesan>
+          </div>
+        )}
         <PengaturanProvider nilai={bagianPublik(await ambilPengaturan())}>{children}</PengaturanProvider>
       </main>
       <footer className="tanpa-cetak border-t border-line bg-panel">

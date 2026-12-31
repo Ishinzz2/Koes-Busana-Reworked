@@ -48,6 +48,7 @@ export async function terbitkanToken(
 
 export type TokenTersimpan = {
   _id: string;
+  _rev: string;
   userId: string;
   expiresAt?: string | null;
   usedAt?: string | null;
@@ -62,7 +63,7 @@ export async function cariTokenSah(
   }
   const dok = await sanityServerClient.fetch<TokenTersimpan | null>(
     `*[_type == "authToken" && jenis == $jenis && tokenHash == $hash][0]{
-      _id, expiresAt, usedAt, "userId": user._ref
+      _id, _rev, expiresAt, usedAt, "userId": user._ref
     }`,
     { jenis, hash: hashToken(tokenMentah) }
   );
@@ -70,9 +71,12 @@ export async function cariTokenSah(
   return tokenMasihSah(dok) ? dok : null;
 }
 
-export async function tandaiTokenDipakai(id: string): Promise<void> {
-  await sanityServerClient
-    .patch(id)
+/** False bila token baru saja dipakai permintaan lain. */
+export async function tandaiTokenDipakai(token: Pick<TokenTersimpan, "_id" | "_rev">): Promise<boolean> {
+  return sanityServerClient
+    .patch(token._id)
+    .ifRevisionId(token._rev)
     .set({ usedAt: new Date().toISOString() })
-    .commit();
+    .commit()
+    .then(() => true, () => false);
 }

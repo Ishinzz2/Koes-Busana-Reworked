@@ -1,10 +1,5 @@
 import "server-only";
-import {
-  createHmac,
-  randomBytes,
-  scryptSync,
-  timingSafeEqual,
-} from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import type { Alamat } from "@/lib/tipe";
 import { modeLokal, sanityServerClient } from "@/sanity/lib/server";
@@ -16,8 +11,15 @@ const secret =
   (modeLokal && !process.env.VERCEL ? "kunci-khusus-mode-lokal-koes-busana" : "");
 export const authConfigured = secret.length >= 16;
 
-const COOKIE_NAME = "koes_session";
-const SESSION_DETIK = 7 * 24 * 60 * 60; // 7 hari
+const produksi = process.env.NODE_ENV === "production";
+// Awalan __Host- membuat browser menolak cookie yang dipasang subdomain lain atau tanpa HTTPS.
+const COOKIE_NAME = produksi ? "__Host-koes_session" : "koes_session";
+const JAM = 60 * 60;
+const SESSION_DETIK = 7 * 24 * JAM;
+
+/** Admin memegang data semua pelanggan, jadi sesinya paling lama 12 jam. */
+export const umurSesi = (role: string | undefined, ingat: boolean) =>
+  role === "admin" ? 12 * JAM : ingat ? SESSION_DETIK : 24 * JAM;
 
 export type UserSesi = {
   _id: string;
@@ -30,27 +32,6 @@ export type UserSesi = {
   emailVerified?: boolean | null;
   twoFactorEnabled?: boolean | null;
 };
-
-export function hashPassword(kataSandi: string): string {
-  const salt = randomBytes(16).toString("hex");
-  const hash = scryptSync(kataSandi, salt, 64).toString("hex");
-  return `scrypt$${salt}$${hash}`;
-}
-
-export function verifyPassword(kataSandi: string, tersimpan: string): boolean {
-  const [algo, salt, hash] = tersimpan.split("$");
-  if (algo !== "scrypt" || !salt || !hash) return false;
-  try {
-    const kandidat = scryptSync(kataSandi, salt, 64);
-    const ekspektasi = Buffer.from(hash, "hex");
-    return (
-      kandidat.length === ekspektasi.length &&
-      timingSafeEqual(kandidat, ekspektasi)
-    );
-  } catch {
-    return false;
-  }
-}
 
 function signToken(userId: string, exp: number, tv: number): string {
   const payload = Buffer.from(
@@ -95,14 +76,14 @@ export function verifyToken(token: string): { uid: string; tv: number } | null {
   }
 }
 
-export function buatToken(userId: string, tokenVersion = 0): string {
-  return signToken(userId, Date.now() + SESSION_DETIK * 1000, tokenVersion);
+export function buatToken(userId: string, tokenVersion = 0, umurDetik = SESSION_DETIK): string {
+  return signToken(userId, Date.now() + umurDetik * 1000, tokenVersion);
 }
 
 export const cookieOptions = {
   httpOnly: true,
   sameSite: "lax" as const,
-  secure: process.env.NODE_ENV === "production",
+  secure: produksi,
   path: "/",
   maxAge: SESSION_DETIK,
 };

@@ -1,6 +1,7 @@
 import "server-only";
 import { sanityServerClient } from "@/sanity/lib/server";
 import { logger } from "@/lib/logger";
+import { penyediaEmail } from "@/lib/pengirim-email";
 
 /**
  * Outbox notifikasi transaksional.
@@ -22,6 +23,7 @@ export type PeristiwaNotifikasi =
   | "dana_dikembalikan"
   | "admin_pesanan_baru"
   | "admin_pengingat"
+  | "galat_sistem"
   | "status_berubah"
   | "pesanan_selesai"
   | "reset_sandi"
@@ -65,6 +67,4 @@ export async function antreNotifikasi(m: MasukanNotifikasi): Promise<void> {
 }
 
 /** Apakah provider email sungguhan sudah dikonfigurasi. */
-export function emailProviderSiap(): boolean {
-  return Boolean(process.env.RESEND_API_KEY?.trim());
-}
+export const emailProviderSiap = () => penyediaEmail() !== null;

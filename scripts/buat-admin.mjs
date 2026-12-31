@@ -40,8 +40,19 @@ function gagal(pesan) {
 const email = (await tanya.question("Email admin: ")).trim().toLowerCase();
 if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) gagal("Format email tidak valid.");
 
-const lama = await klien.fetch('*[_type == "user" && email == $email][0]{_id, name, role}', { email });
-if (lama) {
+const lama = await klien.fetch('*[_type == "user" && email == $email][0]{_id, name, role, twoFactorEnabled}', { email });
+if (lama?.role === "admin" && lama.twoFactorEnabled) {
+  const yakin = await tanya.question("Ponsel verifikasi dua langkah hilang? Matikan supaya bisa masuk lagi? (y/t) ");
+  if (yakin.trim().toLowerCase() !== "y") gagal("Dibatalkan.");
+  await klien
+    .patch(lama._id)
+    .set({ twoFactorEnabled: false })
+    .unset(["totpSecret"])
+    .setIfMissing({ tokenVersion: 0 })
+    .inc({ tokenVersion: 1 })
+    .commit();
+  console.log("Verifikasi dua langkah dimatikan dan semua sesi dikeluarkan. Aktifkan lagi di /admin/keamanan.");
+} else if (lama) {
   const yakin = await tanya.question(`Akun ${lama.name} sudah ada. Jadikan admin? (y/t) `);
   if (yakin.trim().toLowerCase() !== "y") gagal("Dibatalkan.");
   await klien.patch(lama._id).set({ role: "admin" }).commit();

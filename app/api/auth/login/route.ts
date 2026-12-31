@@ -6,18 +6,20 @@ import {
   buatToken,
   cookieName,
   cookieOptions,
-  verifyPassword,
+  umurSesi,
 } from "@/lib/auth";
-import { cekRateLimit, ambilIp } from "@/lib/rate-limit";
+import { ambilIp } from "@/lib/rate-limit";
+import { cekRateLimitTahan } from "@/lib/rate-limit-tahan";
+import { verifyPassword } from "@/lib/sandi";
 import { logger } from "@/lib/logger";
 import { periksaAsal } from "@/lib/csrf";
-import { verifikasiTotp } from "@/lib/totp";
+import { langkahTotp } from "@/lib/totp";
 import { email as validasiEmail } from "@/lib/validation";
 
 const cariUserQuery = `
   *[_type == "user" && email == $email][0] {
     _id, name, email, role, noWhatsapp, passwordHash,
-    tokenVersion, twoFactorEnabled, totpSecret
+    _rev, tokenVersion, twoFactorEnabled, totpSecret, totpLangkah
   }
 `;
 
@@ -39,23 +41,7 @@ export async function POST(request: Request) {
   const password = typeof body?.password === "string" ? body.password : "";
   const kodeTotp = typeof body?.kodeTotp === "string" ? body.kodeTotp : "";
 
-  // Kunci rate limit: per IP dan per email agar brute force satu akun
-  // tetap terbatas walau IP berputar.
-  const ip = ambilIp(request);
-  const rlIp = await cekRateLimit(`login:ip:${ip}`, 20, 15 * 60_000);
-  const rlEmail = mentahEmail
-    ? await cekRateLimit(`login:email:${mentahEmail}`, 8, 15 * 60_000)
-    : { boleh: true, resetDetik: 0, sisa: 0, backend: "memory" as const };
-  if (!rlIp.boleh || !rlEmail.boleh) {
-    const reset = Math.max(rlIp.resetDetik, rlEmail.resetDetik);
-    logger.warn("Login dibatasi rate limit", { ip });
-    return NextResponse.json(
-      { error: "Terlalu banyak percobaan masuk. Coba lagi nanti." },
-      { status: 429, headers: { "Retry-After": String(reset) } }
-    );
-  }
-
-  if (!mentahEmail || !password) {
+  if (!mentahEmail || !password || password.length > 200) {
     return NextResponse.json(
       { error: "Email dan kata sandi wajib diisi" },
       { status: 400 }
@@ -67,10 +53,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: email.error }, { status: 400 });
   }
 
+  // Tiga lapis: per IP, per akun dari satu IP, dan per akun dari semua IP. Lapis terakhir
+  // lebih longgar supaya orang lain tidak mudah mengunci akun admin.
+  const ip = ambilIp(request);
+  for (const [kunci, batas] of [
+    [`login:ip:${ip}`, 20],
+    [`login:akun-ip:${email.data}:${ip}`, 8],
+    [`login:akun:${email.data}`, 40],
+  ] as const) {
+    const rl = await cekRateLimitTahan(kunci, batas, 15 * 60_000);
+    if (rl.boleh) continue;
+    logger.warn("Login dibatasi rate limit");
+    return NextResponse.json(
+      { error: "Terlalu banyak percobaan masuk. Coba lagi nanti." },
+      { status: 429, headers: { "Retry-After": String(rl.resetDetik) } }
+    );
+  }
+
   try {
     // Baca segar (tanpa CDN) agar verifikasi kata sandi dan role akurat.
     const user = await sanityServerClient.fetch<{
       _id: string;
+      _rev: string;
       name: string;
       email: string;
       role?: string;
@@ -79,9 +83,11 @@ export async function POST(request: Request) {
       tokenVersion?: number | null;
       twoFactorEnabled?: boolean | null;
       totpSecret?: string | null;
+      totpLangkah?: number | null;
     } | null>(cariUserQuery, { email: email.data });
 
-    if (!user || !verifyPassword(password, user.passwordHash ?? "")) {
+    const cocok = await verifyPassword(password, user?.passwordHash);
+    if (!user || !cocok) {
       return NextResponse.json(
         { error: "Email atau kata sandi salah" },
         { status: 401 }
@@ -103,10 +109,21 @@ export async function POST(request: Request) {
           { status: 401 }
         );
       }
-      if (!verifikasiTotp(user.totpSecret, kodeTotp)) {
+      const langkah = langkahTotp(user.totpSecret, kodeTotp);
+      // Kode yang sudah pernah dipakai ditolak; `ifRevisionId` menahan dua permintaan bersamaan.
+      const diterima =
+        langkah !== null &&
+        langkah > (user.totpLangkah ?? 0) &&
+        (await sanityServerClient
+          .patch(user._id)
+          .ifRevisionId(user._rev)
+          .set({ totpLangkah: langkah })
+          .commit()
+          .then(() => true, () => false));
+      if (!diterima) {
         logger.warn("Kode 2FA salah", { userId: user._id });
         return NextResponse.json(
-          { error: "Kode 2FA tidak valid", butuh2fa: true },
+          { error: "Kode 2FA tidak valid atau sudah dipakai. Tunggu kode berikutnya.", butuh2fa: true },
           { status: 401 }
         );
       }
@@ -114,12 +131,12 @@ export async function POST(request: Request) {
 
     const store = await cookies();
     // Tanpa "Ingat saya", cookie hilang saat browser ditutup.
-    const { maxAge, ...opsiSesi } = cookieOptions;
-    store.set(
-      cookieName,
-      buatToken(user._id, user.tokenVersion ?? 0),
-      body?.ingat === true ? { ...opsiSesi, maxAge } : opsiSesi
-    );
+    const ingat = body?.ingat === true;
+    const umur = umurSesi(user.role, ingat);
+    store.set(cookieName, buatToken(user._id, user.tokenVersion ?? 0, umur), {
+      ...cookieOptions,
+      maxAge: ingat ? umur : undefined,
+    });
 
     logger.info("Login berhasil", { userId: user._id, role: user.role });
 
@@ -137,7 +154,7 @@ export async function POST(request: Request) {
       pesan: galat instanceof Error ? galat.message : String(galat),
     });
     return NextResponse.json(
-      { error: "Gagal memproses login. Periksa konfigurasi Sanity." },
+      { error: "Belum bisa masuk karena ada gangguan. Coba lagi sebentar lagi." },
       { status: 500 }
     );
   }

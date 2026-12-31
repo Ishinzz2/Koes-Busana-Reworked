@@ -67,24 +67,27 @@ export function kodeTotpSekarang(secret: string, waktuMs = Date.now()): string {
  * Verifikasi kode dengan toleransi satu langkah ke belakang/maju
  * (perbedaan jam perangkat maksimal ~30 detik).
  */
-export function verifikasiTotp(
-  secret: string,
-  kode: unknown,
-  waktuMs = Date.now()
-): boolean {
-  if (typeof kode !== "string") return false;
+export const verifikasiTotp = (secret: string, kode: unknown, waktuMs = Date.now()) =>
+  langkahTotp(secret, kode, waktuMs) !== null;
+
+/**
+ * Nomor langkah 30 detik dari kode yang cocok, atau null. Disimpan setelah dipakai
+ * supaya kode yang terlihat orang lain tidak bisa dipakai kedua kalinya.
+ */
+export function langkahTotp(secret: string, kode: unknown, waktuMs = Date.now()): number | null {
+  if (typeof kode !== "string") return null;
   const bersih = kode.replace(/\s/g, "");
-  if (!/^\d{6}$/.test(bersih)) return false;
+  if (!/^\d{6}$/.test(bersih)) return null;
   const rahasia = base32Decode(secret);
-  if (rahasia.length === 0) return false;
+  if (rahasia.length === 0) return null;
   const dasar = Math.floor(waktuMs / 1000);
   for (const geser of [-1, 0, 1]) {
     const kandidat = kodePada(dasar + geser * 30, rahasia);
     const a = Buffer.from(kandidat);
     const b = Buffer.from(bersih);
-    if (a.length === b.length && timingSafeEqual(a, b)) return true;
+    if (a.length === b.length && timingSafeEqual(a, b)) return Math.floor(dasar / 30) + geser;
   }
-  return false;
+  return null;
 }
 
 export function otpauthUrl(input: {
