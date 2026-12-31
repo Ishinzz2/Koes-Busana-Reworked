@@ -4,10 +4,12 @@ import { CRON_UJI } from "../playwright.config";
 
 // Alur pelanggan dan admin di browser sungguhan, di atas mode lokal.
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ request }) => {
   // Pengaman: berhenti sebelum menulis apa pun bila server ternyata memakai data asli.
-  await page.goto("/");
-  await expect(page.getByText("Mode lokal: data dan pembayaran hanya contoh")).toBeVisible();
+  // Studio hanya dialihkan ke panel admin di mode lokal.
+  const studio = await request.get("/studio", { maxRedirects: 0 });
+  expect(studio.status()).toBe(307);
+  expect(studio.headers().location).toBe("/admin");
 });
 
 async function masuk(page: Page, peran: keyof typeof AKUN_CONTOH, lanjut: string) {

@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { modeLokal } from "@/sanity/lib/konfigurasi";
 import { BahasaProvider } from "./bahasa";
 import { Footer } from "./footer";
 import { Header } from "./header";
@@ -21,11 +20,6 @@ export async function Kerangka({ children }: { children: ReactNode }) {
         >
           Langsung ke isi
         </a>
-        {modeLokal && (
-          <p className="tanpa-cetak bg-sand px-5 py-1.5 text-center text-xs leading-5 text-clay-deep">
-            Mode lokal: data dan pembayaran hanya contoh, tersimpan di komputer ini.
-          </p>
-        )}
         <Header />
         <main id="isi" tabIndex={-1} className="flex-1 outline-none">
           {children}
