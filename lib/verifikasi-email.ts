@@ -11,7 +11,7 @@ export async function kirimVerifikasiEmail(userId: string, email: string): Promi
     const { terkirim } = await kirimEmail({
       ke: email,
       subjek: "Verifikasi email Koes Busana",
-      teks: `Buka tautan berikut untuk memverifikasi email akun Koes Busana Anda:\n\n${tautan}\n\nTautan berlaku 24 jam dan hanya bisa dipakai satu kali.`,
+      teks: `Satu langkah lagi untuk mengaktifkan email akun Koes Busana Anda.\n\nVerifikasi email: ${tautan}\n\nTautan berlaku 24 jam dan hanya bisa dipakai satu kali.`,
       peristiwa: "verifikasi_email",
     });
     return terkirim;

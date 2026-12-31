@@ -107,7 +107,8 @@ Dokumen pelanggan memakai ID berawalan `privat.`, yang tidak bisa dibaca tanpa t
 
 1. Impor repositori. Pilih versi Node.js di pengaturan project sesuai `engines`.
 2. Buat Blob store dengan akses **private** untuk bukti transfer.
-3. Isi `AUTH_SECRET`, `CRON_SECRET`, `NEXT_PUBLIC_SITE_URL`, data toko, rekening, dan Resend.
+3. Isi `AUTH_SECRET`, `CRON_SECRET`, `NEXT_PUBLIC_SITE_URL`, data toko, dan rekening.
+   Untuk email, jalankan `npm run atur-email` (lihat [Email](#5-email)).
 4. Disarankan mengisi Upstash Redis agar pembatas percobaan masuk berlaku di semua server.
 
 ### 4. Pemeriksaan tiap jam
@@ -118,6 +119,16 @@ Dokumen pelanggan memakai ID berawalan `privat.`, yang tidak bisa dibaca tanpa t
 2. Tab **Secrets**: `CRON_SECRET`, sama persis dengan di Vercel.
 
 Jadwal hanya berjalan dari branch `main`, dan GitHub bisa terlambat beberapa menit. Selama `SITE_URL` kosong, pekerjaannya dilewati. Penjadwal lain juga bisa dipakai asal mengirim header `Authorization: Bearer <CRON_SECRET>`; pemanggilan berulang aman.
+
+### 5. Email
+
+Website mengirim email lewat akun Gmail toko, tanpa perlu domain:
+
+1. Aktifkan [verifikasi dua langkah](https://myaccount.google.com/signinoptions/twosv) di akun Gmail itu.
+2. Buat [sandi aplikasi](https://myaccount.google.com/apppasswords).
+3. Jalankan `npm run atur-email`. Skrip mencoba masuk, mengirim email uji, lalu menyimpan nilainya di `.env.local` dan Vercel.
+
+Email yang gagal dicoba lagi sampai lima kali. Jumlah terkirim, menunggu, dan gagal tampil di `/admin/pengaturan`, lengkap dengan tombol email uji. Resend bisa menggantikan Gmail setelah punya domain (lihat `.env.example`).
 
 Variabel `NEXT_PUBLIC_*` dibaca saat build, jadi deploy ulang setelah mengubahnya.
 

@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { sanityServerClient, writeConfigured } from "@/sanity/lib/server";
 import { cekRateLimit, kunciRateLimit } from "@/lib/rate-limit";
 import { periksaAsal } from "@/lib/csrf";
@@ -40,43 +40,38 @@ export async function POST(request: Request) {
 
   if (!writeConfigured) return NextResponse.json(jawaban);
 
+  // Dikerjakan setelah respons, supaya lama respons tidak membocorkan email mana yang terdaftar.
+  after(() => kirimTautanReset(email.data));
+  return NextResponse.json(jawaban);
+}
+
+async function kirimTautanReset(email: string) {
   try {
     const user = await sanityServerClient.fetch<{ _id: string } | null>(
       `*[_type == "user" && email == $email][0]{_id}`,
-      { email: email.data }
+      { email }
     );
-
     if (!user) {
       logger.info("Permintaan reset untuk email tidak terdaftar");
-      return NextResponse.json(jawaban);
+      return;
     }
-
     const token = await terbitkanToken(user._id, "reset_sandi");
-    const tautan = `${tautanAbsolut("/reset-sandi")}?token=${encodeURIComponent(token)}`;
-
-    const hasil = await kirimEmail({
-      ke: email.data,
+    await kirimEmail({
+      ke: email,
       subjek: "Atur ulang kata sandi Koes Busana",
       teks: [
         "Kami menerima permintaan untuk mengatur ulang kata sandi akun Koes Busana.",
         "",
-        `Buka tautan berikut: ${tautan}`,
+        `Buat kata sandi baru: ${tautanAbsolut("/reset-sandi")}?token=${encodeURIComponent(token)}`,
         "",
         "Tautan berlaku 60 menit dan hanya bisa dipakai satu kali.",
         "Bila Anda tidak meminta reset, abaikan email ini; kata sandi tidak berubah.",
       ].join("\n"),
       peristiwa: "reset_sandi",
     });
-
-    logger.info("Token reset sandi dibuat", { terkirim: hasil.terkirim });
-    return NextResponse.json(jawaban);
   } catch (galat) {
     logger.error("Gagal memproses permintaan reset", {
       pesan: galat instanceof Error ? galat.message : String(galat),
     });
-    return NextResponse.json(
-      { error: "Gagal memproses permintaan reset. Coba lagi." },
-      { status: 500 }
-    );
   }
 }

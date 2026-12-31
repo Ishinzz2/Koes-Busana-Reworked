@@ -16,7 +16,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Akses ditolak" }, { status: 401 });
   }
   const batas = await sapuBatasWaktu().catch(() => null);
-  if (!emailProviderSiap()) return NextResponse.json({ batas, dilewati: "RESEND_API_KEY kosong" });
+  if (!emailProviderSiap()) return NextResponse.json({ batas, dilewati: "Email belum diatur" });
   try {
     return NextResponse.json({ batas, ...(await prosesOutbox()) });
   } catch (galat) {

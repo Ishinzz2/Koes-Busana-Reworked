@@ -85,9 +85,15 @@ export function DataDiri({
             className="min-h-8 font-semibold underline"
             disabled={memuat}
             onClick={async () => {
-              if (await jalankan(() => kirim("/api/auth/resend-verification"))) {
-                setInfo("Tautan verifikasi diminta. Periksa kotak masuk dan folder spam.");
-              }
+              setInfo(null);
+              await jalankan(async () => {
+                const { terkirim } = await kirim<{ terkirim?: boolean }>("/api/auth/resend-verification");
+                setInfo(
+                  terkirim === false
+                    ? "Email sedang terkendala. Tautannya kami kirim begitu pulih."
+                    : "Tautan verifikasi dikirim. Periksa kotak masuk dan folder spam."
+                );
+              });
             }}
           >
             Kirim ulang tautan

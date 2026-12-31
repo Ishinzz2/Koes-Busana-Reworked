@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { cookies } from "next/headers";
 import { sanityServerClient, writeConfigured } from "@/sanity/lib/server";
 import {
@@ -91,7 +91,7 @@ export async function POST(request: Request) {
 
     logger.info("Registrasi akun", { userId: dokumen._id });
 
-    await kirimVerifikasiEmail(dokumen._id, email.data);
+    after(() => kirimVerifikasiEmail(dokumen._id, email.data));
 
     return NextResponse.json(
       {

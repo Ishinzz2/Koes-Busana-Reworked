@@ -23,12 +23,13 @@ export async function notifikasiPesanan(input: {
   isi: string;
 }): Promise<void> {
   try {
-    const tujuan = await sanityServerClient.fetch<string | null>(
-      `*[_type == "order" && _id == $id][0].user->email`,
+    const pesanan = await sanityServerClient.fetch<{ email: string | null; nomor: string } | null>(
+      `*[_type == "order" && _id == $id][0]{ "email": user->email, "nomor": nomorPesanan }`,
       { id: input.orderId }
     );
-    if (!tujuan) return;
-    await antreNotifikasi({ kanal: "email", tujuan, ...input });
+    if (!pesanan?.email) return;
+    const isi = `${input.isi}\n\nBuka pesanan: ${siteUrl}/pesanan-saya/${pesanan.nomor}`;
+    await antreNotifikasi({ kanal: "email", tujuan: pesanan.email, ...input, isi });
     if (emailProviderSiap()) after(prosesOutbox);
   } catch (galat) {
     logger.warn("Gagal mengantre notifikasi pesanan", {
